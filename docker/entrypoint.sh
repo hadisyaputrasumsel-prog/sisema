@@ -13,19 +13,14 @@ if [ -z "$APP_KEY" ]; then
     export APP_KEY=$(cat storage/app/.app_key)
 fi
 
-# Tunggu database siap lalu jalankan migrasi
-php -r '
-$host = getenv("DB_HOST") ?: "db";
-$port = getenv("DB_PORT") ?: "3306";
-for ($i = 0; $i < 30; $i++) {
-    if (@fsockopen($host, (int)$port)) exit(0);
-    sleep(2);
-}
-fwrite(STDERR, "Database tidak dapat dihubungi.\n");
-exit(1);
-'
-
-php artisan migrate --force
+# Tunggu MySQL siap menerima koneksi & migrasi
+for i in $(seq 1 30); do
+    if php artisan migrate --force; then
+        break
+    fi
+    echo "Menunggu MySQL siap ($i/30)..."
+    sleep 3
+done
 
 # Jalankan seeder hanya jika tabel users masih kosong
 USER_COUNT=$(php -r '
