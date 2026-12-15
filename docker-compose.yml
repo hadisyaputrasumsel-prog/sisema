@@ -46,10 +46,11 @@ services:
     volumes:
       - sisema_db:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
       timeout: 5s
-      retries: 15
+      retries: 20
+      start_period: 40s
 
 volumes:
   sisema_storage:
