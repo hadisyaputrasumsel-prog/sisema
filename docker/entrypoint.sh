@@ -5,6 +5,14 @@ set -e
 mkdir -p storage/app/private storage/framework/cache storage/framework/sessions storage/framework/views storage/logs
 chown -R www-data:www-data storage bootstrap/cache
 
+# Jika APP_KEY belum diisi di Portainer, buat otomatis dan simpan di volume persisten
+if [ -z "$APP_KEY" ]; then
+    if [ ! -f storage/app/.app_key ]; then
+        php -r 'echo "base64:" . base64_encode(random_bytes(32));' > storage/app/.app_key
+    fi
+    export APP_KEY=$(cat storage/app/.app_key)
+fi
+
 # Tunggu database siap lalu jalankan migrasi
 php -r '
 $host = getenv("DB_HOST") ?: "db";
