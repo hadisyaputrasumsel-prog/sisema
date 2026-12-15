@@ -3,7 +3,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: sisema-app
     restart: unless-stopped
     ports:
       - "${APP_PORT:-8080}:80"
@@ -36,7 +35,6 @@ services:
 
   db:
     image: mysql:8.0
-    container_name: sisema-db
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: "${DB_DATABASE:-sipsem}"
