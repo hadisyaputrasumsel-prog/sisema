@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Dosen;
+use App\Models\Pendaftaran;
+use App\Models\Setting;
+use App\Notifications\StatusPendaftaran;
+use Illuminate\Http\Request;
+
+class KaprodiController extends Controller
+{
+    /** Kaprodi hanya melihat prodinya sendiri; kaprodi tanpa prodi melihat semua. */
+    private function query(Request $request)
+    {
+        $q = Pendaftaran::with(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji']);
+        if ($prodi = $request->user()->prodi_id) {
+            $q->where('prodi_id', $prodi);
+        }
+
+        return $q;
+    }
+
+    public function index(Request $request)
+    {
+        $tab = $request->query('tab', 'perlu');
+        $periode = $request->query('periode', '');
+
+        $base = $this->query($request);
+        if ($periode !== '') {
+            $base->where('periode', $periode);
+        }
+
+        $list = $tab === 'terjadwal'
+            ? (clone $base)->where('status', 'terjadwal')->orderBy('tanggal_ujian')->orderBy('jam_ujian')->get()
+            : (clone $base)->where('status', 'terverifikasi')->oldest('diverifikasi_pada')->get();
+
+        $periodeAktif = Setting::periodeAktif();
+        $periodes = $this->query($request)->distinct()->orderByDesc('periode')->pluck('periode');
+        if (! $periodes->contains($periodeAktif)) {
+            $periodes = $periodes->prepend($periodeAktif);
+        }
+
+        return view('kaprodi.index', [
+            'tab' => $tab,
+            'periode' => $periode,
+            'periodes' => $periodes,
+            'list' => $list,
+            'nPerlu' => (clone $base)->where('status', 'terverifikasi')->count(),
+            'nJadwal' => (clone $base)->where('status', 'terjadwal')->count(),
+        ]);
+    }
+
+    public function edit(Request $request, Pendaftaran $pendaftaran)
+    {
+        $this->cekAkses($request, $pendaftaran);
+
+        $pendaftaran->load(['prodi', 'pembimbing.prodi', 'ketuaPenguji', 'penguji']);
+
+        $dosensQuery = Dosen::with('prodi')
+            ->aktif()
+            ->where('dosens.id', '!=', $pendaftaran->dosen_pembimbing_id)
+            ->where('dosens.prodi_id', $pendaftaran->prodi_id);
+
+        $dosens = $dosensQuery->get();
+        if ($dosens->isEmpty() && $pendaftaran->prodi?->fakultas) {
+            $dosens = Dosen::with('prodi')
+                ->aktif()
+                ->where('dosens.id', '!=', $pendaftaran->dosen_pembimbing_id)
+                ->where('prodis.fakultas', $pendaftaran->prodi->fakultas)
+                ->get();
+        }
+
+        return view('kaprodi.jadwal', [
+            'p' => $pendaftaran,
+            'dosens' => $dosens,
+        ]);
+    }
+
+    public function simpan(Request $request, Pendaftaran $pendaftaran)
+    {
+        $this->cekAkses($request, $pendaftaran);
+
+        $data = $request->validate([
+            'dosen_penguji_id' => ['required', 'exists:dosens,id'],
+            'tanggal_ujian' => ['required', 'date'],
+            'jam_ujian' => ['required', 'date_format:H:i'],
+            'jam_selesai' => ['nullable', 'date_format:H:i', 'after:jam_ujian'],
+            'ruang' => ['required', 'string', 'max:100'],
+        ], [
+            'jam_selesai.after' => 'Jam selesai harus lebih akhir dari jam mulai.',
+        ], [
+            'dosen_penguji_id' => 'dosen penguji',
+            'tanggal_ujian' => 'tanggal ujian',
+            'jam_ujian' => 'jam ujian',
+            'jam_selesai' => 'jam selesai',
+        ]);
+
+        if ($data['dosen_penguji_id'] == $pendaftaran->dosen_pembimbing_id) {
+            return back()->withInput()->withErrors(['dosen_penguji_id' => 'Penguji tidak boleh sama dengan pembimbing (ketua penguji).']);
+        }
+
+        $data['ketua_penguji_id'] = $pendaftaran->dosen_pembimbing_id;
+
+        $data['jam_selesai'] = ($data['jam_selesai'] ?? null)
+            ? $data['jam_selesai'].':00'
+            : date('H:i:s', strtotime($data['jam_ujian']) + 1800);
+        $data['jam_ujian'] .= ':00';
+
+        // Cegah bentrok: ruang, ketua penguji (pembimbing), atau penguji sama pada tanggal & jam yang sama.
+        $bentrok = Pendaftaran::where('id', '!=', $pendaftaran->id)
+            ->where('status', 'terjadwal')
+            ->whereDate('tanggal_ujian', $data['tanggal_ujian'])
+            ->where('jam_ujian', $data['jam_ujian'])
+            ->where(fn ($w) => $w->where('ruang', $data['ruang'])
+                ->orWhere('dosen_penguji_id', $data['dosen_penguji_id'])
+                ->orWhere('dosen_pembimbing_id', $pendaftaran->dosen_pembimbing_id)
+                ->orWhere('dosen_penguji_id', $pendaftaran->dosen_pembimbing_id)
+                ->orWhere('dosen_pembimbing_id', $data['dosen_penguji_id']))
+            ->first();
+
+        if ($bentrok) {
+            return back()->withInput()->withErrors(['jam_ujian' => "Bentrok dengan jadwal {$bentrok->nama} ({$bentrok->nim}): ruang atau penguji sama pada jam yang sama."]);
+        }
+
+        $pendaftaran->update($data + ['status' => 'terjadwal', 'dijadwalkan_oleh' => $request->user()->id]);
+        $pendaftaran->user->notify(new StatusPendaftaran($pendaftaran->fresh(['pembimbing', 'ketuaPenguji', 'penguji'])));
+
+        return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Jadwal ujian '.$pendaftaran->nama.' tersimpan dan mahasiswa sudah diberi tahu lewat email.');
+    }
+
+    public function cetakJadwal(Request $request)
+    {
+        $periode = $request->query('periode', '');
+        $q = $this->query($request)->where('status', 'terjadwal');
+        if ($periode !== '') {
+            $q->where('periode', $periode);
+        }
+
+        return view('cetak.jadwal', [
+            'list' => $q->orderBy('tanggal_ujian')->orderBy('ruang')->orderBy('jam_ujian')->get(),
+            'prodi' => $request->user()->prodi,
+            'periode' => $periode ?: Setting::periodeAktif(),
+        ]);
+    }
+
+    private function cekAkses(Request $request, Pendaftaran $p): void
+    {
+        abort_unless(in_array($p->status, ['terverifikasi', 'terjadwal']), 404);
+        $prodi = $request->user()->prodi_id;
+        abort_if($prodi && $p->prodi_id !== $prodi, 403);
+    }
+
+    // ---------- Data dosen ----------
+    public function dosen(Request $request)
+    {
+        $q = Dosen::with('prodi')
+            ->leftJoin('prodis', 'prodis.id', '=', 'dosens.prodi_id')
+            ->select('dosens.*')
+            ->orderByDesc('dosens.aktif')
+            ->orderBy('prodis.nama')
+            ->orderBy('dosens.nama');
+
+        if ($prodi = $request->user()->prodi_id) {
+            $q->where('dosens.prodi_id', $prodi);
+        }
+
+        return view('kaprodi.dosen', ['dosens' => $q->get()]);
+    }
+
+    public function tambahDosen(Request $request)
+    {
+        $data = $request->validate(['nama' => ['required', 'string', 'max:255'], 'nidn' => ['nullable', 'string', 'max:20']]);
+        Dosen::create($data + ['prodi_id' => $request->user()->prodi_id]);
+
+        return back()->with('ok', 'Dosen ditambahkan.');
+    }
+
+    public function toggleDosen(Request $request, Dosen $dosen)
+    {
+        $prodi = $request->user()->prodi_id;
+        abort_if($prodi && $dosen->prodi_id !== $prodi, 403);
+
+        $dosen->update(['aktif' => ! $dosen->aktif]);
+
+        return back()->with('ok', $dosen->nama.($dosen->aktif ? ' diaktifkan.' : ' dinonaktifkan.'));
+    }
+}

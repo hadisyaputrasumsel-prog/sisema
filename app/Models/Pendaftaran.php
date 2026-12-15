@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Pendaftaran extends Model
+{
+    /** Kelengkapan berkas sesuai Formulir Pendaftaran Seminar KKL/Magang. */
+    public const BERKAS = [
+        'Menunjukkan lembar Konsultasi persetujuan ujian seminar KKL / Magang dari Dosen Pembimbing',
+        'Menunjukkan Lembar Penilaian yang telah diisi oleh Pembimbing Lapangan KKL / Magang (A1 & A2)',
+        'Membawa 2 eksemplar draft laporan KKL / Magang',
+        'Membawa Berita Acara dan print-out lembar penilaian ujian seminar KKL/Magang',
+    ];
+
+    /** Berkas yang diunggah secara digital oleh mahasiswa. */
+    public const BERKAS_UNGGAH = [
+        'File lembar Konsultasi persetujuan ujian seminar KKL / Magang dari Dosen Pembimbing',
+        'File Lembar Penilaian yang telah diisi oleh Pembimbing Lapangan KKL / Magang (A1 & A2)',
+        'File draft laporan KKL / Magang',
+    ];
+
+    public const STATUS = [
+        'menunggu' => ['Menunggu verifikasi', 'kuning'],
+        'dikembalikan' => ['Perlu dilengkapi', 'merah'],
+        'terverifikasi' => ['Terverifikasi, menunggu jadwal', 'biru'],
+        'terjadwal' => ['Terjadwal', 'hijau'],
+    ];
+
+    public const JENIS = ['KKL', 'Magang', 'Proposal Skripsi', 'Skripsi'];
+
+    protected $fillable = [
+        'user_id', 'nama', 'nim', 'prodi_id', 'semester', 'jenis', 'periode', 'no_hp', 'dosen_pembimbing_id', 'judul', 'berkas',
+        'status', 'ceklist', 'catatan', 'verifikator_id', 'diverifikasi_pada',
+        'dosen_penguji_id', 'ketua_penguji_id', 'tanggal_ujian', 'jam_ujian', 'jam_selesai', 'ruang', 'dijadwalkan_oleh',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'berkas' => 'array',
+            'ceklist' => 'array',
+            'diverifikasi_pada' => 'datetime',
+            'tanggal_ujian' => 'date',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function prodi(): BelongsTo
+    {
+        return $this->belongsTo(Prodi::class);
+    }
+
+    public function pembimbing(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'dosen_pembimbing_id');
+    }
+
+    public function penguji(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'dosen_penguji_id');
+    }
+
+    public function ketuaPenguji(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'ketua_penguji_id');
+    }
+
+    public function verifikator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verifikator_id');
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS[$this->status][0] ?? $this->status;
+    }
+
+    public function statusWarna(): string
+    {
+        return self::STATUS[$this->status][1] ?? 'abu';
+    }
+
+    public function bisaDiubahMahasiswa(): bool
+    {
+        return in_array($this->status, ['menunggu', 'dikembalikan'], true);
+    }
+
+    public function jamUjianSingkat(): ?string
+    {
+        return $this->jam_ujian ? substr($this->jam_ujian, 0, 5) : null;
+    }
+
+    public function jamSelesaiSingkat(): ?string
+    {
+        if ($this->jam_selesai) {
+            return substr($this->jam_selesai, 0, 5);
+        }
+
+        if (! $this->jam_ujian) {
+            return null;
+        }
+
+        return date('H:i', strtotime($this->jam_ujian) + 1800);
+    }
+
+    public function waktuUjian(): ?string
+    {
+        $mulai = $this->jamUjianSingkat();
+        $selesai = $this->jamSelesaiSingkat();
+
+        if (! $mulai) {
+            return null;
+        }
+
+        return str_replace(':', '.', $mulai).' - '.str_replace(':', '.', $selesai);
+    }
+
+    public function namaKetuaPenguji(): ?string
+    {
+        return $this->ketuaPenguji?->nama ?? $this->pembimbing?->nama;
+    }
+}

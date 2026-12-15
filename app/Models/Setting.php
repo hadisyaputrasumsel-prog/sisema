@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Schema;
+
+class Setting extends Model
+{
+    protected $primaryKey = 'key';
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
+    protected $fillable = ['key', 'value'];
+
+    public static function getValue(string $key, ?string $default = null): ?string
+    {
+        return static::where('key', $key)->value('value') ?? $default;
+    }
+
+    public static function setValue(string $key, ?string $value): void
+    {
+        static::updateOrCreate(['key' => $key], ['value' => $value]);
+    }
+
+    public static function periodeAktif(): string
+    {
+        return static::getValue('periode_aktif') ?: config('sipsem.periode');
+    }
+
+    public static function mailSettings(): array
+    {
+        $rows = static::whereIn('key', [
+            'mail_mailer', 'mail_host', 'mail_port', 'mail_scheme',
+            'mail_username', 'mail_password', 'mail_from_address', 'mail_from_name',
+        ])->pluck('value', 'key');
+
+        $password = null;
+        if (! empty($rows['mail_password'])) {
+            try {
+                $password = Crypt::decryptString($rows['mail_password']);
+            } catch (\Throwable) {
+                $password = null;
+            }
+        }
+
+        return [
+            'mail_mailer' => $rows['mail_mailer'] ?? config('mail.default'),
+            'mail_host' => $rows['mail_host'] ?? config('mail.mailers.smtp.host'),
+            'mail_port' => $rows['mail_port'] ?? config('mail.mailers.smtp.port'),
+            'mail_scheme' => $rows['mail_scheme'] ?? config('mail.mailers.smtp.scheme'),
+            'mail_username' => $rows['mail_username'] ?? config('mail.mailers.smtp.username'),
+            'has_password' => ! empty($rows['mail_password']),
+            'mail_password' => $password,
+            'mail_from_address' => $rows['mail_from_address'] ?? config('mail.from.address'),
+            'mail_from_name' => $rows['mail_from_name'] ?? config('mail.from.name'),
+        ];
+    }
+
+    public static function applyMailConfig(): void
+    {
+        try {
+            if (! Schema::hasTable('settings')) {
+                return;
+            }
+
+            $rows = static::where('key', 'like', 'mail_%')->pluck('value', 'key');
+            if ($rows->isEmpty()) {
+                return;
+            }
+
+            if (! empty($rows['mail_mailer'])) {
+                config(['mail.default' => $rows['mail_mailer']]);
+            }
+            if ($rows->has('mail_host')) {
+                config(['mail.mailers.smtp.host' => $rows['mail_host']]);
+            }
+            if ($rows->has('mail_port')) {
+                config(['mail.mailers.smtp.port' => $rows['mail_port'] ? (int) $rows['mail_port'] : null]);
+            }
+            if ($rows->has('mail_scheme')) {
+                config(['mail.mailers.smtp.scheme' => $rows['mail_scheme'] ?: null]);
+            }
+            if ($rows->has('mail_username')) {
+                config(['mail.mailers.smtp.username' => $rows['mail_username']]);
+            }
+            if (! empty($rows['mail_password'])) {
+                config(['mail.mailers.smtp.password' => Crypt::decryptString($rows['mail_password'])]);
+            }
+            if (! empty($rows['mail_from_address'])) {
+                config(['mail.from.address' => $rows['mail_from_address']]);
+            }
+            if (! empty($rows['mail_from_name'])) {
+                config(['mail.from.name' => $rows['mail_from_name']]);
+            }
+        } catch (\Throwable) {
+            // Abaikan saat database belum siap (mis. sebelum migrasi)
+        }
+    }
+}

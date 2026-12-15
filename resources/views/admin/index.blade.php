@@ -1,0 +1,77 @@
+@extends('layouts.app')
+@section('title', 'Verifikasi berkas')
+@section('content')
+<div class="card">
+    <div class="baris antara">
+        <div>
+            <b>Konfigurasi Periode Aktif:</b> <span class="badge b-biru">{{ $periodeAktif }}</span>
+            <div class="muted">Semua pendaftaran baru mahasiswa otomatis tercatat pada periode ini.</div>
+        </div>
+        <form method="POST" action="{{ route('admin.periode.simpan') }}" class="baris">
+            @csrf
+            @php
+                $opsiPeriode = collect([
+                    '2025/2026 Ganjil',
+                    '2025/2026 Genap',
+                    '2026/2027 Ganjil',
+                    '2026/2027 Genap',
+                    '2027/2028 Ganjil',
+                    '2027/2028 Genap',
+                    '2028/2029 Ganjil',
+                    '2028/2029 Genap',
+                ]);
+                if (! $opsiPeriode->contains($periodeAktif)) {
+                    $opsiPeriode = $opsiPeriode->prepend($periodeAktif);
+                }
+            @endphp
+            <select name="periode_aktif" style="width:210px" required>
+                @foreach ($opsiPeriode as $opsi)
+                    <option value="{{ $opsi }}" @selected(old('periode_aktif', $periodeAktif) === $opsi)>{{ $opsi }}</option>
+                @endforeach
+            </select>
+            <button class="kecil">Simpan periode</button>
+        </form>
+    </div>
+</div>
+<div class="card">
+    <div class="baris antara">
+        <h1 style="margin:0">Verifikasi berkas pendaftaran</h1>
+        <form method="GET" class="baris">
+            <input type="hidden" name="status" value="{{ $status }}">
+            <select name="periode" onchange="this.form.submit()" style="width:auto">
+                <option value="">Semua periode</option>
+                @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
+            </select>
+            <input name="cari" value="{{ request('cari') }}" placeholder="Cari nama / NIM" style="width:200px">
+            <button class="sek kecil">Cari</button>
+        </form>
+    </div>
+    <div class="tabs" style="margin-top:14px">
+        @foreach (['menunggu' => 'Menunggu', 'dikembalikan' => 'Dikembalikan', 'terverifikasi' => 'Terverifikasi', 'terjadwal' => 'Terjadwal', 'semua' => 'Semua'] as $k => $t)
+            <a href="{{ route('admin.index', ['status' => $k, 'periode' => $periode]) }}" @class(['aktif' => $status === $k])>{{ $t }} ({{ $k === 'semua' ? $jumlah->sum() : ($jumlah[$k] ?? 0) }})</a>
+        @endforeach
+    </div>
+    @if ($list->isEmpty())
+        <p class="muted">Belum ada data.</p>
+    @else
+    <table>
+        <tr><th>NIM</th><th>Nama</th><th>Jenis</th><th>Judul</th><th>Berkas</th><th>Status</th><th></th></tr>
+        @foreach ($list as $p)
+        <tr>
+            <td>{{ $p->nim }}</td>
+            <td>{{ $p->nama }}<br><span class="muted">{{ $p->prodi->nama }} · smt {{ $p->semester }}</span></td>
+            <td>{{ $p->jenis }}<br><span class="muted">{{ $p->periode }}</span></td>
+            <td style="max-width:300px">{{ $p->judul }}</td>
+            <td style="white-space:nowrap">{{ count(array_filter($p->berkas ?? [])) }}/{{ count(\App\Models\Pendaftaran::BERKAS_UNGGAH) }} file</td>
+            <td>@include('partials.status')</td>
+            <td style="white-space:nowrap">
+                <a class="btn kecil" href="{{ route('admin.show', $p) }}">{{ in_array($p->status, ['menunggu','dikembalikan']) ? 'Checklist' : 'Lihat' }}</a>
+                <a class="btn sek kecil" target="_blank" href="{{ route('cetak.checklist', $p) }}">Cetak formulir</a>
+            </td>
+        </tr>
+        @endforeach
+    </table>
+    <div class="pagination baris">@if ($list->previousPageUrl())<a class="btn sek kecil" href="{{ $list->previousPageUrl() }}">&laquo; Sebelumnya</a>@endif @if ($list->nextPageUrl())<a class="btn sek kecil" href="{{ $list->nextPageUrl() }}">Berikutnya &raquo;</a>@endif</div>
+    @endif
+</div>
+@endsection

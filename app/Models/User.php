@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable implements MustVerifyEmail
+{
+    use HasFactory, Notifiable;
+
+    public const ROLES = [
+        'mahasiswa' => 'Mahasiswa',
+        'admin' => 'Admin (Verifikator)',
+        'kaprodi' => 'Ketua Program Studi',
+    ];
+
+    protected $fillable = ['name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'nidn'];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+
+    public function prodi(): BelongsTo
+    {
+        return $this->belongsTo(Prodi::class);
+    }
+
+    public function pendaftaran(): HasOne
+    {
+        return $this->hasOne(Pendaftaran::class)->latestOfMany();
+    }
+
+    public function isRole(string ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
+
+    public function homeRoute(): string
+    {
+        return match ($this->role) {
+            'admin' => 'admin.index',
+            'kaprodi' => 'kaprodi.index',
+            default => 'mahasiswa.index',
+        };
+    }
+}

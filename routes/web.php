@@ -1,0 +1,70 @@
+<?php
+
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\KaprodiController;
+use App\Http\Controllers\MahasiswaController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', fn () => auth()->check()
+    ? redirect()->route(auth()->user()->homeRoute())
+    : redirect()->route('login'));
+
+// ---------- Tamu ----------
+Route::middleware('guest')->group(function () {
+    Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/masuk', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::get('/daftar-akun', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/daftar-akun', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::get('/lupa-sandi', [AuthController::class, 'showForgot'])->name('password.request');
+    Route::post('/lupa-sandi', [AuthController::class, 'sendReset'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/atur-ulang-sandi/{token}', [AuthController::class, 'showReset'])->name('password.reset');
+    Route::post('/atur-ulang-sandi', [AuthController::class, 'reset'])->name('password.update');
+});
+
+// ---------- Login ----------
+Route::middleware('auth')->group(function () {
+    Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/verifikasi-email', [AuthController::class, 'verifyNotice'])->name('verification.notice');
+    Route::get('/verifikasi-email/{id}/{hash}', [AuthController::class, 'verify'])->middleware('signed')->name('verification.verify');
+    Route::post('/verifikasi-email/kirim-ulang', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1')->name('verification.send');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::middleware('role:mahasiswa')->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
+        Route::get('/', [MahasiswaController::class, 'index'])->name('index');
+        Route::post('/pendaftaran', [MahasiswaController::class, 'simpan'])->name('simpan');
+    });
+
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', [AdminController::class, 'index'])->name('index');
+        Route::post('/periode', [AdminController::class, 'simpanPeriode'])->name('periode.simpan');
+        Route::get('/pendaftaran/{pendaftaran}', [AdminController::class, 'show'])->name('show');
+        Route::post('/pendaftaran/{pendaftaran}/verifikasi', [AdminController::class, 'verifikasi'])->name('verifikasi');
+        Route::post('/pendaftaran/{pendaftaran}/kembalikan', [AdminController::class, 'kembalikan'])->name('kembalikan');
+        Route::get('/pengguna', [AdminController::class, 'pengguna'])->name('pengguna');
+        Route::get('/mahasiswa', [AdminController::class, 'mahasiswa'])->name('mahasiswa');
+        Route::post('/mahasiswa/{user}/verifikasi-email', [AdminController::class, 'verifikasiEmailMahasiswa'])->name('mahasiswa.verifikasi');
+        Route::get('/pengaturan', [AdminController::class, 'pengaturan'])->name('pengaturan');
+        Route::post('/pengaturan', [AdminController::class, 'simpanPengaturan'])->name('pengaturan.simpan');
+        Route::post('/pengaturan/tes-email', [AdminController::class, 'tesEmail'])->name('pengaturan.tes');
+        Route::post('/pengguna', [AdminController::class, 'tambahPengguna'])->name('pengguna.tambah');
+        Route::patch('/pengguna/{user}', [AdminController::class, 'ubahPengguna'])->name('pengguna.ubah');
+        Route::delete('/pengguna/{user}', [AdminController::class, 'hapusPengguna'])->name('pengguna.hapus');
+    });
+
+    // Dokumen checklist hanya bisa dicetak oleh admin
+    Route::get('/cetak/checklist/{pendaftaran}', [AdminController::class, 'cetak'])->middleware('role:admin')->name('cetak.checklist');
+    // Berkas unggahan mahasiswa bisa dilihat oleh pemilik, admin, dan kaprodi
+    Route::get('/berkas/{pendaftaran}/{index}', [MahasiswaController::class, 'berkas'])->whereNumber('index')->name('berkas.lihat');
+
+    Route::middleware('role:kaprodi')->prefix('kaprodi')->name('kaprodi.')->group(function () {
+        Route::get('/', [KaprodiController::class, 'index'])->name('index');
+        Route::get('/jadwal/{pendaftaran}', [KaprodiController::class, 'edit'])->name('jadwal');
+        Route::post('/jadwal/{pendaftaran}', [KaprodiController::class, 'simpan'])->name('jadwal.simpan');
+        Route::get('/cetak-jadwal', [KaprodiController::class, 'cetakJadwal'])->name('cetak.jadwal');
+        Route::get('/dosen', [KaprodiController::class, 'dosen'])->name('dosen');
+        Route::post('/dosen', [KaprodiController::class, 'tambahDosen'])->name('dosen.tambah');
+        Route::patch('/dosen/{dosen}', [KaprodiController::class, 'toggleDosen'])->name('dosen.toggle');
+    });
+});

@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Prodi;
+use App\Models\User;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+
+class AuthController extends Controller
+{
+    public function showLogin()
+    {
+        return view('auth.login');
+    }
+
+    public function login(Request $request)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required'],
+        ]);
+
+        if (! Auth::attempt($data, $request->boolean('remember'))) {
+            return back()->withErrors(['email' => 'Email atau kata sandi salah.'])->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route($request->user()->homeRoute()));
+    }
+
+    public function showRegister()
+    {
+        return view('auth.register', ['prodis' => Prodi::orderBy('nama')->get()]);
+    }
+
+    public function register(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'nim' => ['required', 'string', 'max:30', 'unique:users,nim'],
+            'no_hp' => ['nullable', 'string', 'max:20'],
+            'prodi_id' => ['required', 'exists:prodis,id'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'confirmed', PasswordRule::min(8)],
+        ], [], [
+            'name' => 'nama', 'nim' => 'NIM', 'no_hp' => 'nomor WhatsApp', 'prodi_id' => 'program studi', 'password' => 'kata sandi',
+        ]);
+
+        $user = User::create($data + ['role' => 'mahasiswa']);
+
+        event(new Registered($user)); // mengirim email verifikasi
+        Auth::login($user);
+
+        return redirect()->route('verification.notice');
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    }
+
+    // ---------- Verifikasi email ----------
+    public function verifyNotice(Request $request)
+    {
+        return $request->user()->hasVerifiedEmail()
+            ? redirect()->route($request->user()->homeRoute())
+            : view('auth.verify-email');
+    }
+
+    public function verify(EmailVerificationRequest $request)
+    {
+        $request->fulfill();
+
+        return redirect()->route($request->user()->homeRoute())->with('ok', 'Email berhasil diverifikasi.');
+    }
+
+    public function resendVerification(Request $request)
+    {
+        $request->user()->sendEmailVerificationNotification();
+
+        return back()->with('ok', 'Link verifikasi baru sudah dikirim ke email Anda.');
+    }
+
+    // ---------- Lupa kata sandi ----------
+    public function showForgot()
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendReset(Request $request)
+    {
+        $request->validate(['email' => ['required', 'email']]);
+        Password::sendResetLink($request->only('email'));
+
+        // Pesan sama untuk email terdaftar/tidak, agar daftar email tidak bocor.
+        return back()->with('ok', 'Jika email terdaftar, link atur ulang kata sandi sudah dikirim.');
+    }
+
+    public function showReset(Request $request, string $token)
+    {
+        return view('auth.reset-password', ['token' => $token, 'email' => $request->query('email')]);
+    }
+
+    public function reset(Request $request)
+    {
+        $request->validate([
+            'token' => ['required'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'confirmed', PasswordRule::min(8)],
+        ]);
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) {
+                $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+                event(new PasswordReset($user));
+            }
+        );
+
+        return $status === Password::PASSWORD_RESET
+            ? redirect()->route('login')->with('ok', 'Kata sandi berhasil diubah. Silakan masuk.')
+            : back()->withErrors(['email' => 'Link atur ulang tidak valid atau sudah kedaluwarsa.']);
+    }
+}

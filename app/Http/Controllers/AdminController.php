@@ -1,0 +1,267 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Pendaftaran;
+use App\Models\Prodi;
+use App\Models\Setting;
+use App\Models\User;
+use App\Notifications\StatusPendaftaran;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+
+class AdminController extends Controller
+{
+    public function index(Request $request)
+    {
+        $status = $request->query('status', 'menunggu');
+        $periode = $request->query('periode', '');
+        $q = Pendaftaran::with(['prodi', 'pembimbing'])->latest('updated_at');
+        if ($status !== 'semua') {
+            $q->where('status', $status);
+        }
+        if ($periode !== '') {
+            $q->where('periode', $periode);
+        }
+        if ($cari = $request->query('cari')) {
+            $q->where(fn ($w) => $w->where('nama', 'like', "%$cari%")->orWhere('nim', 'like', "%$cari%"));
+        }
+
+        $jumlahQuery = Pendaftaran::query();
+        if ($periode !== '') {
+            $jumlahQuery->where('periode', $periode);
+        }
+
+        $periodeAktif = Setting::periodeAktif();
+        $periodes = Pendaftaran::distinct()->orderByDesc('periode')->pluck('periode');
+        if (! $periodes->contains($periodeAktif)) {
+            $periodes = $periodes->prepend($periodeAktif);
+        }
+
+        return view('admin.index', [
+            'list' => $q->paginate(20)->withQueryString(),
+            'status' => $status,
+            'periode' => $periode,
+            'periodeAktif' => $periodeAktif,
+            'periodes' => $periodes,
+            'jumlah' => $jumlahQuery->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
+        ]);
+    }
+
+    public function simpanPeriode(Request $request)
+    {
+        $data = $request->validate([
+            'periode_aktif' => ['required', 'string', 'max:50'],
+        ], [], ['periode_aktif' => 'periode aktif']);
+
+        Setting::setValue('periode_aktif', trim($data['periode_aktif']));
+
+        return back()->with('ok', 'Periode aktif berhasil diubah menjadi '.trim($data['periode_aktif']).'.');
+    }
+
+    public function show(Pendaftaran $pendaftaran)
+    {
+        return view('admin.show', ['p' => $pendaftaran->load(['prodi', 'pembimbing.prodi', 'penguji', 'verifikator'])]);
+    }
+
+    public function verifikasi(Request $request, Pendaftaran $pendaftaran)
+    {
+        abort_unless(in_array($pendaftaran->status, ['menunggu', 'dikembalikan']), 422);
+
+        $n = count(Pendaftaran::BERKAS);
+        $request->validate([
+            'ceklist' => ['required', 'array', "size:$n"],
+            'ceklist.*' => ['accepted'],
+        ], [
+            'ceklist.required' => 'Semua berkas harus dicentang sebelum diverifikasi.',
+            'ceklist.size' => 'Semua berkas harus dicentang sebelum diverifikasi.',
+            'ceklist.*.accepted' => 'Semua berkas harus dicentang sebelum diverifikasi.',
+        ]);
+
+        $pendaftaran->update([
+            'ceklist' => array_fill(0, $n, true),
+            'status' => 'terverifikasi',
+            'catatan' => null,
+            'verifikator_id' => $request->user()->id,
+            'diverifikasi_pada' => now(),
+        ]);
+        $pendaftaran->user->notify(new StatusPendaftaran($pendaftaran));
+
+        return redirect()->route('admin.show', $pendaftaran)->with('ok', 'Berkas terverifikasi. Data sudah diteruskan ke Kaprodi.');
+    }
+
+    public function kembalikan(Request $request, Pendaftaran $pendaftaran)
+    {
+        abort_unless(in_array($pendaftaran->status, ['menunggu', 'dikembalikan']), 422);
+
+        $request->validate(['catatan' => ['required', 'string', 'max:1000']], ['catatan.required' => 'Tulis catatan berkas apa yang kurang.']);
+
+        $ceklist = [];
+        foreach (array_keys(Pendaftaran::BERKAS) as $i) {
+            $ceklist[$i] = (bool) $request->input("ceklist.$i");
+        }
+
+        $pendaftaran->update(['ceklist' => $ceklist, 'status' => 'dikembalikan', 'catatan' => $request->catatan]);
+        $pendaftaran->user->notify(new StatusPendaftaran($pendaftaran));
+
+        return redirect()->route('admin.index')->with('ok', 'Pendaftaran dikembalikan ke mahasiswa dengan catatan.');
+    }
+
+    public function cetak(Request $request, Pendaftaran $pendaftaran)
+    {
+        if ($request->user()->isRole('kaprodi')) {
+            abort_unless(in_array($pendaftaran->status, ['terverifikasi', 'terjadwal']), 404);
+            $prodi = $request->user()->prodi_id;
+            abort_if($prodi && $pendaftaran->prodi_id !== $prodi, 403);
+        }
+
+        return view('cetak.checklist', ['p' => $pendaftaran->load(['prodi', 'pembimbing', 'penguji', 'verifikator'])]);
+    }
+
+    // ---------- Kelola akun admin & kaprodi ----------
+    public function pengguna()
+    {
+        return view('admin.pengguna', [
+            'users' => User::whereIn('role', ['admin', 'kaprodi'])->with('prodi')->orderBy('role')->get(),
+            'prodis' => Prodi::orderBy('nama')->get(),
+        ]);
+    }
+
+    public function tambahPengguna(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'role' => ['required', Rule::in(['admin', 'kaprodi'])],
+            'prodi_id' => ['nullable', 'required_if:role,kaprodi', 'exists:prodis,id'],
+            'nidn' => ['nullable', 'string', 'max:20'],
+            'password' => ['required', PasswordRule::min(8)],
+        ], ['prodi_id.required_if' => 'Kaprodi harus memiliki program studi.']);
+
+        $user = User::create($data);
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        return back()->with('ok', 'Akun '.$user->name.' berhasil dibuat.');
+    }
+
+    public function ubahPengguna(Request $request, User $user)
+    {
+        abort_if($user->role === 'mahasiswa', 403);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'nidn' => ['nullable', 'string', 'max:20'],
+            'prodi_id' => ['nullable', 'exists:prodis,id'],
+            'password' => ['nullable', PasswordRule::min(8)],
+        ]);
+
+        if (empty($data['password'])) {
+            unset($data['password']);
+        }
+
+        $user->update($data);
+
+        return back()->with('ok', 'Akun '.$user->name.' berhasil diperbarui.');
+    }
+
+    public function hapusPengguna(Request $request, User $user)
+    {
+        abort_if($user->id === $request->user()->id || $user->role === 'mahasiswa', 403);
+        $user->delete();
+
+        return back()->with('ok', 'Akun dihapus.');
+    }
+
+    // ---------- Daftar mahasiswa ----------
+    public function mahasiswa(Request $request)
+    {
+        $q = User::where('role', 'mahasiswa')
+            ->with(['prodi', 'pendaftaran'])
+            ->latest();
+
+        if ($prodi = $request->query('prodi_id')) {
+            $q->where('prodi_id', $prodi);
+        }
+        if ($cari = $request->query('cari')) {
+            $q->where(fn ($w) => $w->where('name', 'like', "%$cari%")
+                ->orWhere('nim', 'like', "%$cari%")
+                ->orWhere('email', 'like', "%$cari%"));
+        }
+
+        return view('admin.mahasiswa', [
+            'list' => $q->paginate(20)->withQueryString(),
+            'prodis' => Prodi::orderBy('nama')->get(),
+        ]);
+    }
+
+    public function verifikasiEmailMahasiswa(User $user)
+    {
+        abort_unless($user->role === 'mahasiswa', 403);
+        if (! $user->hasVerifiedEmail()) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        return back()->with('ok', 'Email '.$user->name.' berhasil diverifikasi.');
+    }
+
+    // ---------- Pengaturan Email / SMTP ----------
+    public function pengaturan()
+    {
+        return view('admin.pengaturan', ['mail' => Setting::mailSettings()]);
+    }
+
+    public function simpanPengaturan(Request $request)
+    {
+        $data = $request->validate([
+            'mail_mailer' => ['required', Rule::in(['log', 'smtp'])],
+            'mail_host' => ['nullable', 'required_if:mail_mailer,smtp', 'string', 'max:255'],
+            'mail_port' => ['nullable', 'required_if:mail_mailer,smtp', 'integer', 'between:1,65535'],
+            'mail_scheme' => ['nullable', Rule::in(['smtp', 'smtps'])],
+            'mail_username' => ['nullable', 'string', 'max:255'],
+            'mail_password' => ['nullable', 'string', 'max:255'],
+            'mail_from_address' => ['required', 'email', 'max:255'],
+            'mail_from_name' => ['required', 'string', 'max:255'],
+        ], [], [
+            'mail_mailer' => 'mode pengiriman',
+            'mail_host' => 'SMTP host',
+            'mail_port' => 'SMTP port',
+            'mail_from_address' => 'email pengirim',
+            'mail_from_name' => 'nama pengirim',
+        ]);
+
+        foreach (['mail_mailer', 'mail_host', 'mail_port', 'mail_scheme', 'mail_username', 'mail_from_address', 'mail_from_name'] as $k) {
+            Setting::setValue($k, isset($data[$k]) ? (string) $data[$k] : null);
+        }
+
+        if (! empty($data['mail_password'])) {
+            Setting::setValue('mail_password', Crypt::encryptString($data['mail_password']));
+        }
+
+        Setting::applyMailConfig();
+
+        return back()->with('ok', 'Pengaturan email berhasil disimpan.');
+    }
+
+    public function tesEmail(Request $request)
+    {
+        $data = $request->validate(['tujuan' => ['required', 'email']]);
+        Setting::applyMailConfig();
+
+        try {
+            Mail::raw('Ini adalah email uji coba dari '.config('app.name').' ('.config('app.url').'). Jika Anda menerima pesan ini, konfigurasi SMTP sudah berhasil.', function ($m) use ($data) {
+                $m->to($data['tujuan'])->subject('Tes Konfigurasi Email '.config('app.name'));
+            });
+        } catch (\Throwable $e) {
+            return back()->withErrors(['tujuan' => 'Gagal mengirim email: '.$e->getMessage()]);
+        }
+
+        $mode = config('mail.default') === 'log'
+            ? 'Mode masih "log" — isi email tes ditulis ke storage/logs/laravel.log.'
+            : 'Email tes berhasil dikirim ke '.$data['tujuan'].'.';
+
+        return back()->with('ok', $mode);
+    }
+}

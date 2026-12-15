@@ -1,0 +1,226 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Dosen;
+use App\Models\Pendaftaran;
+use App\Models\Prodi;
+use App\Models\User;
+use App\Notifications\StatusPendaftaran;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Tests\TestCase;
+
+class AlurSeminarTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+        Notification::fake();
+    }
+
+    private function dataForm(array $ubah = []): array
+    {
+        return $ubah + [
+            'nama' => 'Muhammad Mufli', 'nim' => '24552010039P', 'prodi_id' => Prodi::where('nama', 'Ilmu Komputer (S1)')->first()->id, 'semester' => 7,
+            'jenis' => 'KKL', 'no_hp' => '0812', 'dosen_pembimbing_id' => Dosen::first()->id, 'judul' => 'Analisis Arsip Digital',
+        ];
+    }
+
+    public function test_alur_lengkap_registrasi_sampai_terjadwal(): void
+    {
+        // 1. Registrasi -> email verifikasi terkirim
+        $this->post('/daftar-akun', [
+            'name' => 'Muhammad Mufli', 'nim' => '24552010039P', 'prodi_id' => Prodi::where('nama', 'Ilmu Komputer (S1)')->first()->id,
+            'email' => 'mufli@example.com', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
+        ])->assertRedirect(route('verification.notice'));
+
+        $mhs = User::where('email', 'mufli@example.com')->first();
+        Notification::assertSentTo($mhs, VerifyEmail::class);
+
+        // Belum verifikasi -> tidak bisa ke formulir
+        $this->get('/mahasiswa')->assertRedirect(route('verification.notice'));
+
+        // 2. Klik link verifikasi
+        $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $mhs->id, 'hash' => sha1($mhs->email)]);
+        $this->get($url)->assertRedirect(route('mahasiswa.index'));
+        $mhs = $mhs->fresh();
+        $this->assertTrue($mhs->hasVerifiedEmail());
+
+        // 3. Isi formulir
+        $this->get('/mahasiswa')->assertOk()->assertSee('Formulir Pendaftaran');
+        $this->post('/mahasiswa/pendaftaran', $this->dataForm())->assertRedirect(route('mahasiswa.index'));
+        $p = Pendaftaran::first();
+        $this->assertSame('menunggu', $p->status);
+
+        // Mahasiswa tidak boleh ke halaman admin
+        $this->get('/admin')->assertForbidden();
+
+        // 4. Admin: cetak formulir saat menunggu bisa, verifikasi tanpa centang semua -> gagal
+        $admin = User::where('role', 'admin')->first();
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Muhammad Mufli');
+        $this->get("/cetak/checklist/{$p->id}")->assertOk()->assertSee('Formulir Pendaftaran Seminar');
+        $this->post("/admin/pendaftaran/{$p->id}/verifikasi", ['ceklist' => [0 => 1, 1 => 1]])->assertSessionHasErrors();
+
+        // Kembalikan dengan catatan
+        $this->post("/admin/pendaftaran/{$p->id}/kembalikan", ['ceklist' => [0 => 1], 'catatan' => 'Lembar penilaian A2 belum ada'])->assertRedirect();
+        $this->assertSame('dikembalikan', $p->fresh()->status);
+        Notification::assertSentTo($mhs, StatusPendaftaran::class);
+
+        // Mahasiswa kirim ulang
+        $this->actingAs($mhs)->get('/mahasiswa')->assertSee('Lembar penilaian A2 belum ada');
+        $this->post('/mahasiswa/pendaftaran', $this->dataForm(['judul' => 'Judul revisi']))->assertRedirect();
+        $this->assertSame('menunggu', $p->fresh()->status);
+
+        // Admin verifikasi lengkap & cetak
+        $this->actingAs($admin)->post("/admin/pendaftaran/{$p->id}/verifikasi", ['ceklist' => [1, 1, 1, 1]])->assertRedirect();
+        $this->assertSame('terverifikasi', $p->fresh()->status);
+        $this->get("/cetak/checklist/{$p->id}")->assertOk()->assertSee('Formulir Pendaftaran Seminar')->assertSee('Heru');
+
+        // Mahasiswa tidak bisa ubah lagi
+        $this->actingAs($mhs)->post('/mahasiswa/pendaftaran', $this->dataForm())->assertForbidden();
+
+        // 5. Kaprodi atur jadwal
+        $kaprodi = User::where('role', 'kaprodi')->first();
+        $penguji = Dosen::create(['nama' => 'Rina Kartika, M.T.', 'prodi_id' => $kaprodi->prodi_id]);
+        $this->actingAs($kaprodi)->get('/kaprodi')->assertOk()->assertSee('Muhammad Mufli');
+
+        // Penguji = pembimbing ditolak
+        $this->post("/kaprodi/jadwal/{$p->id}", ['dosen_penguji_id' => $p->dosen_pembimbing_id, 'tanggal_ujian' => '2026-12-21', 'jam_ujian' => '09:00', 'ruang' => 'Lab 2'])
+            ->assertSessionHasErrors('dosen_penguji_id');
+
+        $this->post("/kaprodi/jadwal/{$p->id}", ['dosen_penguji_id' => $penguji->id, 'tanggal_ujian' => '2026-12-21', 'jam_ujian' => '09:00', 'ruang' => 'Lab 2'])
+            ->assertRedirect();
+        $p->refresh();
+        $this->assertSame('terjadwal', $p->status);
+        $this->assertSame('09:00', $p->jamUjianSingkat());
+
+        $this->get('/kaprodi?tab=terjadwal')->assertSee('Lab 2');
+        $this->get('/kaprodi/cetak-jadwal')
+            ->assertOk()
+            ->assertSee('JADWAL UJIAN SEMINAR KULIAH KERJA LAPANGAN (KKL) / MAGANG')
+            ->assertSee('Ruang Lab 2')
+            ->assertSee('09.00 - 09.30')
+            ->assertSee('Ketua Penguji')
+            ->assertSee('Rina Kartika');
+        $this->get("/cetak/checklist/{$p->id}")->assertForbidden();
+        $this->actingAs($admin)->get("/cetak/checklist/{$p->id}")->assertOk()->assertSee('Rina Kartika');
+
+        // Mahasiswa melihat jadwalnya
+        $this->actingAs($mhs)->get('/mahasiswa')->assertSee('Rina Kartika')->assertSee('Lab 2');
+    }
+
+    public function test_jadwal_bentrok_ditolak(): void
+    {
+        $kaprodi = User::where('role', 'kaprodi')->first();
+        $penguji = Dosen::create(['nama' => 'Penguji A', 'prodi_id' => $kaprodi->prodi_id]);
+        $buat = function (string $nim) {
+            $u = User::create(['name' => $nim, 'email' => "$nim@x.com", 'password' => 'x12345678', 'nim' => $nim]);
+
+            return $u->pendaftaran()->create($this->dataForm(['nim' => $nim, 'nama' => $nim]) + ['status' => 'terverifikasi', 'ceklist' => [true, true, true, true]]);
+        };
+        $a = $buat('A1');
+        $b = $buat('B1');
+        $jadwal = ['dosen_penguji_id' => $penguji->id, 'tanggal_ujian' => '2026-12-22', 'jam_ujian' => '10:00', 'ruang' => 'Lab 1'];
+
+        $this->actingAs($kaprodi)->post("/kaprodi/jadwal/{$a->id}", $jadwal)->assertSessionHasNoErrors();
+        $this->post("/kaprodi/jadwal/{$b->id}", $jadwal)->assertSessionHasErrors('jam_ujian');
+        $this->post("/kaprodi/jadwal/{$b->id}", ['jam_ujian' => '13:00'] + $jadwal)->assertSessionHasNoErrors();
+    }
+
+    public function test_kaprodi_prodi_lain_tidak_bisa_akses(): void
+    {
+        $manajemen = Prodi::where('nama', 'Manajemen (S1)')->first();
+        $kaprodiManajemen = User::create(['name' => 'Kaprodi Manajemen', 'email' => 'mnj@x.com', 'password' => 'x12345678', 'role' => 'kaprodi', 'prodi_id' => $manajemen->id]);
+        $kaprodiManajemen->forceFill(['email_verified_at' => now()])->save();
+        $u = User::create(['name' => 'M', 'email' => 'm@x.com', 'password' => 'x12345678', 'nim' => 'N1']);
+        $p = $u->pendaftaran()->create($this->dataForm() + ['status' => 'terverifikasi']);
+
+        $this->actingAs($kaprodiManajemen)->get('/kaprodi')->assertDontSee($p->judul);
+        $this->get("/kaprodi/jadwal/{$p->id}")->assertForbidden();
+    }
+
+    public function test_halaman_login_dan_daftar_tampil(): void
+    {
+        $this->get('/')->assertRedirect('/masuk');
+        $this->get('/masuk')->assertOk()->assertSee('Masuk');
+        $this->get('/daftar-akun')->assertOk()->assertSee('Ilmu Komputer (S1)');
+        $this->get('/lupa-sandi')->assertOk();
+    }
+
+    public function test_mahasiswa_bisa_upload_dan_lihat_dokumen(): void
+    {
+        Storage::fake('local');
+
+        $mhs = User::create(['name' => 'Sari', 'email' => 'sari@x.com', 'password' => 'rahasia123', 'nim' => '24552010099', 'role' => 'mahasiswa']);
+        $mhs->forceFill(['email_verified_at' => now()])->save();
+
+        $lain = User::create(['name' => 'Budi', 'email' => 'budi@x.com', 'password' => 'rahasia123', 'nim' => '24552010098', 'role' => 'mahasiswa']);
+        $lain->forceFill(['email_verified_at' => now()])->save();
+
+        $file = UploadedFile::fake()->create('konsultasi.pdf', 100, 'application/pdf');
+        $this->actingAs($mhs)->post('/mahasiswa/pendaftaran', $this->dataForm(['berkas' => [0 => $file]]))
+            ->assertRedirect(route('mahasiswa.index'));
+
+        $p = Pendaftaran::first();
+        $this->assertNotEmpty($p->berkas[0]);
+        Storage::disk('local')->assertExists($p->berkas[0]);
+
+        // Pemilik & admin bisa melihat, mahasiswa lain ditolak
+        $this->get("/berkas/{$p->id}/0")->assertOk();
+        $this->actingAs(User::where('role', 'admin')->first())->get("/berkas/{$p->id}/0")->assertOk();
+        $this->actingAs($lain)->get("/berkas/{$p->id}/0")->assertForbidden();
+    }
+
+    public function test_admin_bisa_ubah_periode_aktif(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $this->actingAs($admin)->post('/admin/periode', ['periode_aktif' => '2026/2027 Genap'])->assertRedirect();
+
+        $mhs = User::create(['name' => 'Siti', 'email' => 'siti@x.com', 'password' => 'rahasia123', 'nim' => '24552010077', 'role' => 'mahasiswa']);
+        $mhs->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($mhs)->post('/mahasiswa/pendaftaran', $this->dataForm(['nim' => '24552010077', 'nama' => 'Siti']))
+            ->assertRedirect(route('mahasiswa.index'));
+
+        $this->assertSame('2026/2027 Genap', Pendaftaran::where('nim', '24552010077')->first()->periode);
+    }
+
+    public function test_admin_bisa_lihat_daftar_mahasiswa_dan_verifikasi_email(): void
+    {
+        $mhs = User::create(['name' => 'Rizky', 'email' => 'rizky@x.com', 'password' => 'rahasia123', 'nim' => '24552010088', 'role' => 'mahasiswa']);
+        $admin = User::where('role', 'admin')->first();
+
+        $this->actingAs($admin)->get('/admin/mahasiswa')->assertOk()->assertSee('Rizky')->assertSee('Belum verifikasi');
+        $this->post("/admin/mahasiswa/{$mhs->id}/verifikasi-email")->assertRedirect();
+        $this->assertTrue($mhs->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_admin_bisa_atur_pengaturan_email(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+
+        $this->actingAs($admin)->get('/admin/pengaturan')->assertOk()->assertSee('Pengaturan Email');
+        $this->post('/admin/pengaturan', [
+            'mail_mailer' => 'smtp',
+            'mail_host' => 'smtp.gmail.com',
+            'mail_port' => 587,
+            'mail_scheme' => 'smtp',
+            'mail_username' => 'noreply@uss.ac.id',
+            'mail_password' => 'rahasia-smtp',
+            'mail_from_address' => 'noreply@uss.ac.id',
+            'mail_from_name' => 'SISEMA USS',
+        ])->assertRedirect();
+
+        $this->assertSame('smtp', config('mail.default'));
+        $this->assertSame('smtp.gmail.com', config('mail.mailers.smtp.host'));
+        $this->assertSame('rahasia-smtp', config('mail.mailers.smtp.password'));
+    }
+}

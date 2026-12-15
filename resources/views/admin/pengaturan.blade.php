@@ -1,0 +1,99 @@
+@extends('layouts.app')
+@section('title', 'Pengaturan email')
+@section('content')
+<div class="card">
+    <h1>Pengaturan Email &amp; SMTP</h1>
+    <p class="muted">Atur pengiriman email verifikasi akun mahasiswa dan notifikasi jadwal ujian langsung dari sini. Password SMTP disimpan terenkripsi.</p>
+
+    <form method="POST" action="{{ route('admin.pengaturan.simpan') }}">
+        @csrf
+        <div class="grid2">
+            <div>
+                <label for="mail_mailer">Mode pengiriman</label>
+                <select id="mail_mailer" name="mail_mailer">
+                    <option value="log" @selected(old('mail_mailer', $mail['mail_mailer']) === 'log')>Log lokal (uji coba, ditulis ke laravel.log)</option>
+                    <option value="smtp" @selected(old('mail_mailer', $mail['mail_mailer']) === 'smtp')>SMTP (kirim email sungguhan)</option>
+                </select>
+            </div>
+            <div>
+                <label for="mail_scheme">Enkripsi / Skema</label>
+                <select id="mail_scheme" name="mail_scheme">
+                    <option value="" @selected(old('mail_scheme', $mail['mail_scheme']) === null || old('mail_scheme', $mail['mail_scheme']) === '')>Otomatis (STARTTLS / port 587)</option>
+                    <option value="smtp" @selected(old('mail_scheme', $mail['mail_scheme']) === 'smtp')>smtp (STARTTLS)</option>
+                    <option value="smtps" @selected(old('mail_scheme', $mail['mail_scheme']) === 'smtps')>smtps (SSL / port 465)</option>
+                </select>
+            </div>
+            <div>
+                <label for="mail_host">SMTP Host</label>
+                <input id="mail_host" name="mail_host" value="{{ old('mail_host', $mail['mail_host']) }}" placeholder="mis. smtp.gmail.com">
+            </div>
+            <div>
+                <label for="mail_port">SMTP Port</label>
+                <input id="mail_port" name="mail_port" type="number" value="{{ old('mail_port', $mail['mail_port']) }}" placeholder="587">
+            </div>
+            <div>
+                <label for="mail_username">Username / Email SMTP</label>
+                <input id="mail_username" name="mail_username" value="{{ old('mail_username', $mail['mail_username']) }}" placeholder="mis. akun@gmail.com">
+            </div>
+            <div>
+                <label for="mail_password">Password / App Password SMTP</label>
+                <input id="mail_password" name="mail_password" type="password" placeholder="{{ $mail['has_password'] ? 'Sudah tersimpan (kosongkan jika tidak diubah)' : 'Masukkan App Password' }}">
+            </div>
+            <div>
+                <label for="mail_from_address">Email pengirim</label>
+                <input id="mail_from_address" name="mail_from_address" type="email" value="{{ old('mail_from_address', $mail['mail_from_address']) }}" required>
+            </div>
+            <div>
+                <label for="mail_from_name">Nama pengirim</label>
+                <input id="mail_from_name" name="mail_from_name" value="{{ old('mail_from_name', $mail['mail_from_name']) }}" required>
+            </div>
+        </div>
+        <div style="margin-top:16px">
+            <button>Simpan pengaturan email</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Uji Kirim Email</h2>
+    <p class="muted">Pastikan pengaturan di atas sudah disimpan, lalu kirim email percobaan untuk memastikan SMTP berfungsi.</p>
+    <form method="POST" action="{{ route('admin.pengaturan.tes') }}" class="baris">
+        @csrf
+        <input name="tujuan" type="email" value="{{ old('tujuan', auth()->user()->email) }}" placeholder="Email tujuan tes" style="max-width:320px" required>
+        <button class="sek">Kirim email tes</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Panduan Pengisian SMTP</h2>
+    <table>
+        <tr>
+            <th>Layanan Email</th>
+            <th>SMTP Host</th>
+            <th>Port &amp; Skema</th>
+            <th>Keterangan Username &amp; Password</th>
+        </tr>
+        <tr>
+            <td><b>Gmail / Google Workspace</b><br><span class="muted">termasuk @uss.ac.id via Google</span></td>
+            <td><code>smtp.gmail.com</code></td>
+            <td><code>587</code> (Otomatis / <code>smtp</code>)<br>atau <code>465</code> (<code>smtps</code>)</td>
+            <td>Isi Username dengan email lengkap. Password wajib memakai <b>App Password 16 digit</b> (aktifkan Verifikasi 2 Langkah di akun Google &rarr; Keamanan &rarr; Sandi aplikasi), bukan password login biasa.</td>
+        </tr>
+        <tr>
+            <td><b>Email Hosting / cPanel</b><br><span class="muted">server domain kampus</span></td>
+            <td><code>mail.uss.ac.id</code><br><span class="muted">atau sesuai host cPanel</span></td>
+            <td><code>465</code> (<code>smtps</code>)<br>atau <code>587</code> (<code>smtp</code>)</td>
+            <td>Gunakan email &amp; password akun email yang dibuat pada menu Email Accounts di cPanel.</td>
+        </tr>
+        <tr>
+            <td><b>Microsoft 365 / Outlook</b></td>
+            <td><code>smtp.office365.com</code></td>
+            <td><code>587</code> (<code>smtp</code>)</td>
+            <td>Gunakan email &amp; password akun Microsoft 365 (atau App Password jika MFA aktif).</td>
+        </tr>
+    </table>
+    <div class="alert info" style="margin-top:14px;margin-bottom:0">
+        <b>Catatan setelah deploy:</b> pastikan <code>APP_URL</code> di file <code>.env</code> server diisi sesuai domain asli aplikasi (mis. <code>https://seminar.uss.ac.id</code>) agar link verifikasi di dalam email mengarah ke alamat yang benar.
+    </div>
+</div>
+@endsection

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title', 'Beranda') · {{ config('app.name') }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('img/logo.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body>
+<header class="top">
+    <div class="top-inner">
+        <a class="brand" href="{{ url('/') }}">
+            @if (file_exists(public_path('img/logo.png')))
+                <img src="{{ asset('img/logo.png') }}" alt="Logo {{ config('sipsem.universitas') }}" class="brand-logo">
+            @endif
+            <span>{{ config('app.name') }}
+                <small>Sistem Seminar Mahasiswa (KKL / Magang / Proposal Skripsi / Skripsi) · {{ auth()->user()?->prodi?->fakultas ?? config('sipsem.universitas') }}</small>
+            </span>
+        </a>
+        @auth
+            <nav>
+                <span class="user-pill">{{ auth()->user()->name }} · {{ \App\Models\User::ROLES[auth()->user()->role] }}</span>
+                <form method="POST" action="{{ route('logout') }}">@csrf<button class="sek kecil">Keluar</button></form>
+            </nav>
+        @endauth
+    </div>
+</header>
+@php
+    $showSidebar = auth()->check() && auth()->user()->hasVerifiedEmail();
+@endphp
+<div @class(['app-shell' => $showSidebar])>
+    @if ($showSidebar)
+        <aside class="sidebar">
+            @if (auth()->user()->isRole('admin'))
+                <div class="sidebar-title">Menu Admin</div>
+                <nav class="sidebar-nav">
+                    <a href="{{ route('admin.index') }}" @class(['aktif' => request()->routeIs('admin.index', 'admin.show')])>Verifikasi Berkas</a>
+                    <a href="{{ route('admin.mahasiswa') }}" @class(['aktif' => request()->routeIs('admin.mahasiswa')])>Daftar Mahasiswa</a>
+                    <a href="{{ route('admin.pengguna') }}" @class(['aktif' => request()->routeIs('admin.pengguna')])>Akun Admin &amp; Kaprodi</a>
+                    <a href="{{ route('admin.pengaturan') }}" @class(['aktif' => request()->routeIs('admin.pengaturan')])>Pengaturan Email</a>
+                </nav>
+            @elseif (auth()->user()->isRole('kaprodi'))
+                <div class="sidebar-title">Menu Kaprodi</div>
+                <nav class="sidebar-nav">
+                    <a href="{{ route('kaprodi.index') }}" @class(['aktif' => request()->routeIs('kaprodi.index', 'kaprodi.jadwal')])>Jadwal Ujian</a>
+                    <a href="{{ route('kaprodi.dosen') }}" @class(['aktif' => request()->routeIs('kaprodi.dosen')])>Data Dosen</a>
+                </nav>
+            @else
+                <div class="sidebar-title">Menu Mahasiswa</div>
+                <nav class="sidebar-nav">
+                    <a href="{{ route('mahasiswa.index') }}" @class(['aktif' => request()->routeIs('mahasiswa.index')])>Pendaftaran Seminar</a>
+                </nav>
+            @endif
+        </aside>
+    @endif
+    <main>
+        @if (session('ok'))<div class="alert ok">{{ session('ok') }}</div>@endif
+        @if ($errors->any())
+            <div class="alert err">Periksa kembali isian berikut:<ul>@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+        @endif
+        @yield('content')
+    </main>
+</div>
+<footer class="foot">
+    &copy; {{ date('Y') }} {{ config('app.name') }} — Sistem Seminar Mahasiswa · {{ config('sipsem.universitas') }}
+</footer>
+</body>
+</html>
