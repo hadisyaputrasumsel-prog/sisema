@@ -48,6 +48,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/pengaturan', [AdminController::class, 'pengaturan'])->name('pengaturan');
         Route::post('/pengaturan', [AdminController::class, 'simpanPengaturan'])->name('pengaturan.simpan');
         Route::post('/pengaturan/tes-email', [AdminController::class, 'tesEmail'])->name('pengaturan.tes');
+        Route::get('/informasi', [AdminController::class, 'informasi'])->name('informasi');
+        Route::post('/informasi', [AdminController::class, 'tambahInformasi'])->name('informasi.tambah');
+        Route::delete('/informasi/{index}', [AdminController::class, 'hapusInformasi'])->whereNumber('index')->name('informasi.hapus');
         Route::post('/pengguna', [AdminController::class, 'tambahPengguna'])->name('pengguna.tambah');
         Route::patch('/pengguna/{user}', [AdminController::class, 'ubahPengguna'])->name('pengguna.ubah');
         Route::delete('/pengguna/{user}', [AdminController::class, 'hapusPengguna'])->name('pengguna.hapus');

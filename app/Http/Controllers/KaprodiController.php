@@ -48,6 +48,9 @@ class KaprodiController extends Controller
             'list' => $list,
             'nPerlu' => (clone $base)->where('status', 'terverifikasi')->count(),
             'nJadwal' => (clone $base)->where('status', 'terjadwal')->count(),
+            'tanggalPenting' => $request->user()->prodi_id
+                ? Setting::tanggalPentingUntuk($request->user()->prodi_id)
+                : Setting::tanggalPenting(),
         ]);
     }
 

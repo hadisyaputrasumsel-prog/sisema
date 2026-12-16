@@ -31,6 +31,34 @@ class Setting extends Model
         return static::getValue('periode_aktif') ?: config('sipsem.periode');
     }
 
+    public static function tanggalPenting(): array
+    {
+        try {
+            if (! Schema::hasTable('settings')) {
+                return [];
+            }
+            $raw = static::getValue('tanggal_penting');
+            $data = $raw ? json_decode($raw, true) : [];
+
+            return is_array($data) ? array_values($data) : [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    public static function tanggalPentingUntuk(?int $prodiId = null): array
+    {
+        return array_values(array_filter(
+            static::tanggalPenting(),
+            fn (array $item) => empty($item['prodi_id']) || ($prodiId && (int) $item['prodi_id'] === $prodiId)
+        ));
+    }
+
+    public static function simpanTanggalPenting(array $items): void
+    {
+        static::setValue('tanggal_penting', json_encode(array_values($items), JSON_UNESCAPED_UNICODE));
+    }
+
     public static function mailSettings(): array
     {
         $rows = static::whereIn('key', [

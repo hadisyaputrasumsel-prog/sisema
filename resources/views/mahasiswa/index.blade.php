@@ -15,6 +15,22 @@
     ]);
 @endphp
 
+@if (! empty($tanggalPenting))
+<div class="card" style="border-left:4px solid var(--aksen)">
+    <h2 style="margin-bottom:8px">Informasi &amp; Tanggal Penting</h2>
+    <table>
+        <tr><th style="width:190px">Tanggal</th><th>Kegiatan / Informasi</th><th>Keterangan</th></tr>
+        @foreach ($tanggalPenting as $tp)
+            <tr>
+                <td><b>{{ $tp['tanggal'] }}</b></td>
+                <td>{{ $tp['judul'] }}</td>
+                <td class="muted">{{ $tp['keterangan'] ?: '-' }}</td>
+            </tr>
+        @endforeach
+    </table>
+</div>
+@endif
+
 @foreach ($riwayat as $item)
 @php
     $tahap = ['menunggu' => 1, 'dikembalikan' => 1, 'terverifikasi' => 2, 'terjadwal' => 3][$item->status ?? ''] ?? 0;

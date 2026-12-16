@@ -1,6 +1,21 @@
 @extends('layouts.app')
 @section('title', 'Jadwal ujian')
 @section('content')
+@if (! empty($tanggalPenting))
+<div class="card" style="border-left:4px solid var(--aksen)">
+    <h2 style="margin-bottom:8px">Informasi &amp; Tanggal Penting</h2>
+    <table>
+        <tr><th style="width:190px">Tanggal</th><th>Kegiatan / Informasi</th><th>Keterangan</th></tr>
+        @foreach ($tanggalPenting as $tp)
+            <tr>
+                <td><b>{{ $tp['tanggal'] }}</b></td>
+                <td>{{ $tp['judul'] }}</td>
+                <td class="muted">{{ $tp['keterangan'] ?: '-' }}</td>
+            </tr>
+        @endforeach
+    </table>
+</div>
+@endif
 <div class="card">
     <div class="baris antara">
         <h1 style="margin:0">Penjadwalan ujian seminar @if(auth()->user()->prodi)<span class="muted">· {{ auth()->user()->prodi->nama }}</span>@endif</h1>

@@ -265,4 +265,35 @@ class AlurSeminarTest extends TestCase
             ->assertRedirect(route('admin.show', $proposal));
         $this->assertSame('terverifikasi', $proposal->fresh()->status);
     }
+
+    public function test_admin_bisa_kelola_tanggal_penting(): void
+    {
+        $ilkom = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $manajemen = Prodi::where('nama', 'Manajemen (S1)')->first();
+        $admin = User::where('role', 'admin')->first();
+        $this->actingAs($admin)->get('/admin/informasi')->assertOk()->assertSee('Informasi');
+
+        $this->post('/admin/informasi', [
+            'prodi_id' => $ilkom->id,
+            'tanggal' => '20 Desember 2026',
+            'judul' => 'Batas Pendaftaran Ilkom',
+            'keterangan' => 'Wajib unggah semua berkas',
+        ])->assertRedirect();
+
+        $mhsIlkom = User::create(['name' => 'Tono', 'email' => 'tono@x.com', 'password' => 'rahasia123', 'nim' => '24552010066', 'prodi_id' => $ilkom->id, 'role' => 'mahasiswa']);
+        $mhsIlkom->forceFill(['email_verified_at' => now()])->save();
+
+        $mhsMnj = User::create(['name' => 'Budi', 'email' => 'budi2@x.com', 'password' => 'rahasia123', 'nim' => '24552010067', 'prodi_id' => $manajemen->id, 'role' => 'mahasiswa']);
+        $mhsMnj->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($mhsIlkom)->get('/mahasiswa')->assertOk()
+            ->assertSee('20 Desember 2026')
+            ->assertSee('Batas Pendaftaran Ilkom');
+
+        // Mahasiswa prodi lain tidak melihat tanggal penting khusus Ilkom
+        $this->actingAs($mhsMnj)->get('/mahasiswa')->assertOk()->assertDontSee('Batas Pendaftaran Ilkom');
+
+        $this->actingAs($admin)->delete('/admin/informasi/0')->assertRedirect();
+        $this->actingAs($mhsIlkom)->get('/mahasiswa')->assertOk()->assertDontSee('Batas Pendaftaran Ilkom');
+    }
 }

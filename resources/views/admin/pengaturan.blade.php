@@ -92,6 +92,16 @@
             <td>Gunakan email &amp; password akun Microsoft 365 (atau App Password jika MFA aktif).</td>
         </tr>
     </table>
+    <div style="margin-top:14px;padding:12px 14px;background:#f8fafc;border:1px solid var(--garis);border-radius:9px">
+        <b>Langkah membuat App Password 16 digit di Google / Gmail:</b>
+        <ol style="margin:6px 0 0 18px;padding:0;font-size:13.5px;line-height:1.6">
+            <li>Buka <code>myaccount.google.com</code> &rarr; menu <b>Keamanan</b> &rarr; aktifkan <b>Verifikasi 2 Langkah</b> sampai berstatus aktif.</li>
+            <li>Setelah aktif, buka langsung <code>myaccount.google.com/apppasswords</code> (atau cari <b>Sandi aplikasi</b> di kolom pencarian Akun Google).</li>
+            <li>Isi nama aplikasi (mis. <code>SISEMA USS</code>) lalu klik <b>Buat</b>.</li>
+            <li>Salin 16 karakter sandi aplikasi (tanpa spasi) ke kolom <b>Password / App Password SMTP</b> di atas, lalu klik <b>Simpan pengaturan email</b>.</li>
+            <li>Jika memakai akun Google Workspace kampus dan menu Sandi aplikasi tidak muncul, gunakan akun Gmail biasa atau minta Admin Google Workspace mengaktifkan App Passwords.</li>
+        </ol>
+    </div>
     <div class="alert info" style="margin-top:14px;margin-bottom:0">
         <b>Catatan setelah deploy:</b> pastikan <code>APP_URL</code> di file <code>.env</code> server diisi sesuai domain asli aplikasi (mis. <code>https://seminar.uss.ac.id</code>) agar link verifikasi di dalam email mengarah ke alamat yang benar.
     </div>

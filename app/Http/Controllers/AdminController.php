@@ -264,4 +264,49 @@ class AdminController extends Controller
 
         return back()->with('ok', $mode);
     }
+
+    // ---------- Informasi & Tanggal Penting ----------
+    public function informasi()
+    {
+        return view('admin.informasi', [
+            'items' => Setting::tanggalPenting(),
+            'prodis' => Prodi::orderBy('nama')->pluck('nama', 'id'),
+        ]);
+    }
+
+    public function tambahInformasi(Request $request)
+    {
+        $data = $request->validate([
+            'prodi_id' => ['nullable', 'exists:prodis,id'],
+            'tanggal' => ['required', 'string', 'max:100'],
+            'judul' => ['required', 'string', 'max:255'],
+            'keterangan' => ['nullable', 'string', 'max:500'],
+        ], [], [
+            'prodi_id' => 'program studi',
+            'tanggal' => 'tanggal',
+            'judul' => 'kegiatan / informasi',
+            'keterangan' => 'keterangan',
+        ]);
+
+        $items = Setting::tanggalPenting();
+        $items[] = [
+            'prodi_id' => ! empty($data['prodi_id']) ? (int) $data['prodi_id'] : null,
+            'tanggal' => trim($data['tanggal']),
+            'judul' => trim($data['judul']),
+            'keterangan' => isset($data['keterangan']) ? trim($data['keterangan']) : null,
+        ];
+        Setting::simpanTanggalPenting($items);
+
+        return back()->with('ok', 'Informasi tanggal penting berhasil ditambahkan.');
+    }
+
+    public function hapusInformasi(int $index)
+    {
+        $items = Setting::tanggalPenting();
+        abort_unless(array_key_exists($index, $items), 404);
+        unset($items[$index]);
+        Setting::simpanTanggalPenting($items);
+
+        return back()->with('ok', 'Informasi dihapus.');
+    }
 }

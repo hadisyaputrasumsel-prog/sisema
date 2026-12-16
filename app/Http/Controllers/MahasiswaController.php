@@ -43,6 +43,7 @@ class MahasiswaController extends Controller
             'prodis' => Prodi::orderBy('nama')->get(),
             'dosens' => $dosens,
             'periodeAktif' => Setting::periodeAktif(),
+            'tanggalPenting' => Setting::tanggalPentingUntuk($user->prodi_id),
         ]);
     }
 
