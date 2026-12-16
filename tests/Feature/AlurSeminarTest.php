@@ -223,4 +223,46 @@ class AlurSeminarTest extends TestCase
         $this->assertSame('smtp.gmail.com', config('mail.mailers.smtp.host'));
         $this->assertSame('rahasia-smtp', config('mail.mailers.smtp.password'));
     }
+
+    public function test_mahasiswa_terjadwal_bisa_daftar_seminar_berikutnya(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $mhs = User::create(['name' => 'Dina', 'email' => 'dina@x.com', 'password' => 'rahasia123', 'nim' => '24552010055', 'prodi_id' => $prodi->id, 'role' => 'mahasiswa']);
+        $mhs->forceFill(['email_verified_at' => now()])->save();
+
+        $penguji = Dosen::where('prodi_id', $prodi->id)->where('id', '!=', Dosen::first()->id)->first();
+        $mhs->pendaftarans()->create($this->dataForm(['nama' => 'Dina', 'nim' => '24552010055', 'jenis' => 'KKL']) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $penguji->id,
+            'tanggal_ujian' => '2026-12-21',
+            'jam_ujian' => '09:00:00',
+            'ruang' => 'Lab 1',
+        ]);
+
+        // Jenis sama di periode sama ditolak
+        $this->actingAs($mhs)->post('/mahasiswa/pendaftaran', $this->dataForm(['nama' => 'Dina', 'nim' => '24552010055', 'jenis' => 'KKL']))
+            ->assertSessionHasErrors('jenis');
+
+        // Jenis berbeda (Proposal Skripsi) tanpa pembimbing 2 ditolak, dengan pembimbing 2 berhasil
+        $this->actingAs($mhs)->post('/mahasiswa/pendaftaran', $this->dataForm(['nama' => 'Dina', 'nim' => '24552010055', 'jenis' => 'Proposal Skripsi', 'judul' => 'Sistem Deteksi Spam']))
+            ->assertSessionHasErrors('dosen_pembimbing_2_id');
+
+        $this->actingAs($mhs)->post('/mahasiswa/pendaftaran', $this->dataForm([
+            'nama' => 'Dina',
+            'nim' => '24552010055',
+            'jenis' => 'Proposal Skripsi',
+            'dosen_pembimbing_2_id' => $penguji->id,
+            'judul' => 'Sistem Deteksi Spam',
+        ]))->assertRedirect(route('mahasiswa.index'));
+
+        $this->assertSame(2, $mhs->pendaftarans()->count());
+        $this->get('/mahasiswa')->assertOk()->assertSee('Proposal Skripsi')->assertSee('KKL');
+
+        // Admin bisa verifikasi Proposal Skripsi dengan 3 item checklist sesuai jenis
+        $proposal = $mhs->pendaftarans()->where('jenis', 'Proposal Skripsi')->first();
+        $admin = User::where('role', 'admin')->first();
+        $this->actingAs($admin)->post("/admin/pendaftaran/{$proposal->id}/verifikasi", ['ceklist' => [1, 1, 1]])
+            ->assertRedirect(route('admin.show', $proposal));
+        $this->assertSame('terverifikasi', $proposal->fresh()->status);
+    }
 }

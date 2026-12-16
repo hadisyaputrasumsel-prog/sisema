@@ -7,7 +7,10 @@
     <dl class="data">
         <dt>Mahasiswa</dt><dd>{{ $p->nama }} ({{ $p->nim }})</dd>
         <dt>Program studi</dt><dd>{{ $p->prodi->nama }} · {{ $p->jenis }}</dd>
-        <dt>Pembimbing (Ketua Penguji)</dt><dd>{{ $p->pembimbing->nama }}@if($p->pembimbing->prodi) <span class="muted">({{ $p->pembimbing->prodi->nama }})</span>@endif</dd>
+        <dt>{{ $p->pembimbing2 ? 'Pembimbing 1 (Ketua Penguji)' : 'Pembimbing (Ketua Penguji)' }}</dt><dd>{{ $p->pembimbing->nama }}@if($p->pembimbing->prodi) <span class="muted">({{ $p->pembimbing->prodi->nama }})</span>@endif</dd>
+        @if ($p->pembimbing2)
+            <dt>Pembimbing 2</dt><dd>{{ $p->pembimbing2->nama }}@if($p->pembimbing2->prodi) <span class="muted">({{ $p->pembimbing2->prodi->nama }})</span>@endif</dd>
+        @endif
         <dt>Judul</dt><dd>{{ $p->judul }}</dd>
     </dl>
     <form method="POST" action="{{ route('kaprodi.jadwal.simpan', $p) }}">

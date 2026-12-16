@@ -28,9 +28,18 @@ class MahasiswaController extends Controller
                 ->get();
         }
 
+        $riwayat = $user->pendaftarans()
+            ->with(['pembimbing.prodi', 'pembimbing2.prodi', 'ketuaPenguji', 'penguji', 'prodi'])
+            ->get();
+
+        $aktif = $riwayat->first(fn ($item) => $item->bisaDiubahMahasiswa());
+        $menungguJadwal = $riwayat->first(fn ($item) => $item->status === 'terverifikasi');
+
         return view('mahasiswa.index', [
             'user' => $user,
-            'p' => $user->pendaftaran()->with(['pembimbing.prodi', 'penguji', 'prodi'])->first(),
+            'riwayat' => $riwayat,
+            'p' => $aktif ?? $menungguJadwal,
+            'kunci' => ! $aktif && (bool) $menungguJadwal,
             'prodis' => Prodi::orderBy('nama')->get(),
             'dosens' => $dosens,
             'periodeAktif' => Setting::periodeAktif(),
@@ -40,11 +49,14 @@ class MahasiswaController extends Controller
     public function simpan(Request $request)
     {
         $user = $request->user();
-        $p = $user->pendaftaran()->first();
+        $p = $user->pendaftarans()->whereIn('status', ['menunggu', 'dikembalikan'])->latest()->first();
+        $menungguJadwal = ! $p && $user->pendaftarans()->where('status', 'terverifikasi')->exists();
 
-        abort_if($p && ! $p->bisaDiubahMahasiswa(), 403, 'Pendaftaran sudah diverifikasi dan tidak bisa diubah.');
+        abort_if($menungguJadwal, 403, 'Pendaftaran sudah diverifikasi dan sedang menunggu jadwal Kaprodi.');
 
-        $maxBerkas = count(Pendaftaran::BERKAS) - 1;
+        $berkasList = Pendaftaran::berkasUntuk($request->input('jenis'));
+        $berkasUnggah = Pendaftaran::berkasUnggahUntuk($request->input('jenis'));
+
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'nim' => ['required', 'string', 'max:30'],
@@ -53,18 +65,45 @@ class MahasiswaController extends Controller
             'jenis' => ['required', Rule::in(Pendaftaran::JENIS)],
             'no_hp' => ['required', 'string', 'max:20'],
             'dosen_pembimbing_id' => ['required', Rule::exists('dosens', 'id')->where('aktif', true)],
+            'dosen_pembimbing_2_id' => [
+                'nullable',
+                'required_if:jenis,Proposal Skripsi,Skripsi',
+                'different:dosen_pembimbing_id',
+                Rule::exists('dosens', 'id')->where('aktif', true),
+            ],
             'judul' => ['required', 'string', 'max:500'],
-            'berkas' => ['nullable', 'array', 'max:'.count(Pendaftaran::BERKAS_UNGGAH)],
+            'berkas' => ['nullable', 'array', 'max:'.count($berkasUnggah)],
             'berkas.*' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ], [
+            'dosen_pembimbing_2_id.required_if' => 'Dosen pembimbing 2 wajib dipilih untuk Proposal Skripsi dan Skripsi.',
+            'dosen_pembimbing_2_id.different' => 'Dosen pembimbing 2 tidak boleh sama dengan pembimbing 1.',
             'berkas.*.mimes' => 'Berkas harus berupa file PDF, JPG, atau PNG.',
             'berkas.*.max' => 'Ukuran setiap berkas maksimal 5 MB.',
         ], [
-            'prodi_id' => 'program studi', 'no_hp' => 'nomor HP', 'dosen_pembimbing_id' => 'dosen pembimbing', 'judul' => 'judul laporan',
+            'prodi_id' => 'program studi', 'no_hp' => 'nomor HP', 'dosen_pembimbing_id' => 'dosen pembimbing 1', 'dosen_pembimbing_2_id' => 'dosen pembimbing 2', 'judul' => 'judul laporan',
         ]);
 
+        if (! in_array($data['jenis'], ['Proposal Skripsi', 'Skripsi'], true)) {
+            $data['dosen_pembimbing_2_id'] = null;
+        }
+
+        $periode = $p?->periode ?? Setting::periodeAktif();
+
+        if (! $p) {
+            $duplikat = $user->pendaftarans()
+                ->where('jenis', $data['jenis'])
+                ->where('periode', $periode)
+                ->exists();
+
+            if ($duplikat) {
+                return back()->withInput()->withErrors([
+                    'jenis' => "Anda sudah terdaftar untuk seminar {$data['jenis']} pada periode {$periode}. Pilih jenis seminar lain.",
+                ]);
+            }
+        }
+
         $berkas = $p?->berkas ?? [];
-        foreach (array_keys(Pendaftaran::BERKAS_UNGGAH) as $i) {
+        foreach (array_keys($berkasUnggah) as $i) {
             if ($request->hasFile("berkas.$i")) {
                 if (! empty($berkas[$i])) {
                     Storage::disk('local')->delete($berkas[$i]);
@@ -78,15 +117,15 @@ class MahasiswaController extends Controller
         if ($user->prodi_id) {
             $data['prodi_id'] = $user->prodi_id;
         }
-        $data['periode'] = $p?->periode ?? Setting::periodeAktif();
+        $data['periode'] = $periode;
         $data['status'] = 'menunggu';
 
         if ($p) {
             $p->update($data);
             $pesan = 'Formulir berhasil dikirim ulang. Silakan tunggu verifikasi admin.';
         } else {
-            $user->pendaftaran()->create($data + ['ceklist' => array_fill(0, $maxBerkas + 1, false)]);
-            $pesan = 'Pendaftaran berhasil dikirim. Silakan tunggu verifikasi admin.';
+            $user->pendaftarans()->create($data + ['ceklist' => array_fill(0, count($berkasList), false)]);
+            $pesan = 'Pendaftaran seminar '.$data['jenis'].' berhasil dikirim. Silakan tunggu verifikasi admin.';
         }
 
         return redirect()->route('mahasiswa.index')->with('ok', $pesan);
@@ -96,7 +135,7 @@ class MahasiswaController extends Controller
     {
         $user = $request->user();
         abort_unless($user->isRole('admin', 'kaprodi') || $pendaftaran->user_id === $user->id, 403);
-        abort_unless(array_key_exists($index, Pendaftaran::BERKAS_UNGGAH), 404, 'Berkas tidak ditemukan.');
+        abort_unless(array_key_exists($index, Pendaftaran::berkasUnggahUntuk($pendaftaran->jenis)), 404, 'Berkas tidak ditemukan.');
 
         $path = $pendaftaran->berkas[$index] ?? null;
         abort_unless($path && Storage::disk('local')->exists($path), 404, 'Berkas tidak ditemukan.');

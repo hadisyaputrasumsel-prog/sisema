@@ -64,14 +64,14 @@ class AdminController extends Controller
 
     public function show(Pendaftaran $pendaftaran)
     {
-        return view('admin.show', ['p' => $pendaftaran->load(['prodi', 'pembimbing.prodi', 'penguji', 'verifikator'])]);
+        return view('admin.show', ['p' => $pendaftaran->load(['prodi', 'pembimbing.prodi', 'pembimbing2.prodi', 'penguji', 'verifikator'])]);
     }
 
     public function verifikasi(Request $request, Pendaftaran $pendaftaran)
     {
         abort_unless(in_array($pendaftaran->status, ['menunggu', 'dikembalikan']), 422);
 
-        $n = count(Pendaftaran::BERKAS);
+        $n = count(Pendaftaran::berkasUntuk($pendaftaran->jenis));
         $request->validate([
             'ceklist' => ['required', 'array', "size:$n"],
             'ceklist.*' => ['accepted'],
@@ -100,7 +100,7 @@ class AdminController extends Controller
         $request->validate(['catatan' => ['required', 'string', 'max:1000']], ['catatan.required' => 'Tulis catatan berkas apa yang kurang.']);
 
         $ceklist = [];
-        foreach (array_keys(Pendaftaran::BERKAS) as $i) {
+        foreach (array_keys(Pendaftaran::berkasUntuk($pendaftaran->jenis)) as $i) {
             $ceklist[$i] = (bool) $request->input("ceklist.$i");
         }
 
@@ -118,7 +118,7 @@ class AdminController extends Controller
             abort_if($prodi && $pendaftaran->prodi_id !== $prodi, 403);
         }
 
-        return view('cetak.checklist', ['p' => $pendaftaran->load(['prodi', 'pembimbing', 'penguji', 'verifikator'])]);
+        return view('cetak.checklist', ['p' => $pendaftaran->load(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'verifikator'])]);
     }
 
     // ---------- Kelola akun admin & kaprodi ----------

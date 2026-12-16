@@ -55,18 +55,20 @@ class KaprodiController extends Controller
     {
         $this->cekAkses($request, $pendaftaran);
 
-        $pendaftaran->load(['prodi', 'pembimbing.prodi', 'ketuaPenguji', 'penguji']);
+        $pendaftaran->load(['prodi', 'pembimbing.prodi', 'pembimbing2.prodi', 'ketuaPenguji', 'penguji']);
+
+        $excludeIds = array_filter([$pendaftaran->dosen_pembimbing_id, $pendaftaran->dosen_pembimbing_2_id]);
 
         $dosensQuery = Dosen::with('prodi')
             ->aktif()
-            ->where('dosens.id', '!=', $pendaftaran->dosen_pembimbing_id)
+            ->whereNotIn('dosens.id', $excludeIds)
             ->where('dosens.prodi_id', $pendaftaran->prodi_id);
 
         $dosens = $dosensQuery->get();
         if ($dosens->isEmpty() && $pendaftaran->prodi?->fakultas) {
             $dosens = Dosen::with('prodi')
                 ->aktif()
-                ->where('dosens.id', '!=', $pendaftaran->dosen_pembimbing_id)
+                ->whereNotIn('dosens.id', $excludeIds)
                 ->where('prodis.fakultas', $pendaftaran->prodi->fakultas)
                 ->get();
         }
@@ -96,8 +98,8 @@ class KaprodiController extends Controller
             'jam_selesai' => 'jam selesai',
         ]);
 
-        if ($data['dosen_penguji_id'] == $pendaftaran->dosen_pembimbing_id) {
-            return back()->withInput()->withErrors(['dosen_penguji_id' => 'Penguji tidak boleh sama dengan pembimbing (ketua penguji).']);
+        if ($data['dosen_penguji_id'] == $pendaftaran->dosen_pembimbing_id || ($pendaftaran->dosen_pembimbing_2_id && $data['dosen_penguji_id'] == $pendaftaran->dosen_pembimbing_2_id)) {
+            return back()->withInput()->withErrors(['dosen_penguji_id' => 'Penguji tidak boleh sama dengan dosen pembimbing.']);
         }
 
         $data['ketua_penguji_id'] = $pendaftaran->dosen_pembimbing_id;

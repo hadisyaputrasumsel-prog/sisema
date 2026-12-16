@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Pendaftaran extends Model
 {
-    /** Kelengkapan berkas sesuai Formulir Pendaftaran Seminar KKL/Magang. */
+    /** Kelengkapan berkas sesuai Formulir Pendaftaran Seminar KKL/Magang (default). */
     public const BERKAS = [
         'Menunjukkan lembar Konsultasi persetujuan ujian seminar KKL / Magang dari Dosen Pembimbing',
         'Menunjukkan Lembar Penilaian yang telah diisi oleh Pembimbing Lapangan KKL / Magang (A1 & A2)',
@@ -15,12 +15,44 @@ class Pendaftaran extends Model
         'Membawa Berita Acara dan print-out lembar penilaian ujian seminar KKL/Magang',
     ];
 
-    /** Berkas yang diunggah secara digital oleh mahasiswa. */
+    /** Berkas yang diunggah secara digital oleh mahasiswa (default KKL/Magang). */
     public const BERKAS_UNGGAH = [
         'File lembar Konsultasi persetujuan ujian seminar KKL / Magang dari Dosen Pembimbing',
         'File Lembar Penilaian yang telah diisi oleh Pembimbing Lapangan KKL / Magang (A1 & A2)',
         'File draft laporan KKL / Magang',
     ];
+
+    public static function berkasUntuk(?string $jenis): array
+    {
+        return match ($jenis) {
+            'Proposal Skripsi' => [
+                'Menunjukkan lembar Konsultasi persetujuan ujian Proposal Skripsi dari Dosen Pembimbing 1 & 2',
+                'Membawa 2 eksemplar draft Proposal Skripsi',
+                'Membawa Berita Acara dan print-out lembar penilaian ujian Proposal Skripsi',
+            ],
+            'Skripsi' => [
+                'Menunjukkan lembar Konsultasi persetujuan ujian Skripsi dari Dosen Pembimbing 1 & 2',
+                'Membawa 2 eksemplar draft Skripsi',
+                'Membawa Berita Acara dan print-out lembar penilaian ujian Skripsi',
+            ],
+            default => self::BERKAS,
+        };
+    }
+
+    public static function berkasUnggahUntuk(?string $jenis): array
+    {
+        return match ($jenis) {
+            'Proposal Skripsi' => [
+                'File lembar Konsultasi persetujuan ujian Proposal Skripsi dari Dosen Pembimbing 1 & 2',
+                'File draft Proposal Skripsi',
+            ],
+            'Skripsi' => [
+                'File lembar Konsultasi persetujuan ujian Skripsi dari Dosen Pembimbing 1 & 2',
+                'File draft Skripsi',
+            ],
+            default => self::BERKAS_UNGGAH,
+        };
+    }
 
     public const STATUS = [
         'menunggu' => ['Menunggu verifikasi', 'kuning'],
@@ -32,7 +64,7 @@ class Pendaftaran extends Model
     public const JENIS = ['KKL', 'Magang', 'Proposal Skripsi', 'Skripsi'];
 
     protected $fillable = [
-        'user_id', 'nama', 'nim', 'prodi_id', 'semester', 'jenis', 'periode', 'no_hp', 'dosen_pembimbing_id', 'judul', 'berkas',
+        'user_id', 'nama', 'nim', 'prodi_id', 'semester', 'jenis', 'periode', 'no_hp', 'dosen_pembimbing_id', 'dosen_pembimbing_2_id', 'judul', 'berkas',
         'status', 'ceklist', 'catatan', 'verifikator_id', 'diverifikasi_pada',
         'dosen_penguji_id', 'ketua_penguji_id', 'tanggal_ujian', 'jam_ujian', 'jam_selesai', 'ruang', 'dijadwalkan_oleh',
     ];
@@ -60,6 +92,11 @@ class Pendaftaran extends Model
     public function pembimbing(): BelongsTo
     {
         return $this->belongsTo(Dosen::class, 'dosen_pembimbing_id');
+    }
+
+    public function pembimbing2(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'dosen_pembimbing_2_id');
     }
 
     public function penguji(): BelongsTo

@@ -62,7 +62,7 @@
             <td>{{ $p->nama }}<br><span class="muted">{{ $p->prodi->nama }} · smt {{ $p->semester }}</span></td>
             <td>{{ $p->jenis }}<br><span class="muted">{{ $p->periode }}</span></td>
             <td style="max-width:300px">{{ $p->judul }}</td>
-            <td style="white-space:nowrap">{{ count(array_filter($p->berkas ?? [])) }}/{{ count(\App\Models\Pendaftaran::BERKAS_UNGGAH) }} file</td>
+            <td style="white-space:nowrap">{{ count(array_filter($p->berkas ?? [])) }}/{{ count(\App\Models\Pendaftaran::berkasUnggahUntuk($p->jenis)) }} file</td>
             <td>@include('partials.status')</td>
             <td style="white-space:nowrap">
                 <a class="btn kecil" href="{{ route('admin.show', $p) }}">{{ in_array($p->status, ['menunggu','dikembalikan']) ? 'Checklist' : 'Lihat' }}</a>

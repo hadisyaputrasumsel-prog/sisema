@@ -2,40 +2,69 @@
 @section('title', 'Pendaftaran seminar')
 @section('content')
 @php
-    $v = $p ?? new \App\Models\Pendaftaran(['nama' => $user->name, 'nim' => $user->nim, 'no_hp' => $user->no_hp, 'prodi_id' => $user->prodi_id, 'jenis' => 'KKL']);
-    $kunci = $p && ! $p->bisaDiubahMahasiswa();
-    $tahap = ['menunggu' => 1, 'dikembalikan' => 1, 'terverifikasi' => 2, 'terjadwal' => 3][$p->status ?? ''] ?? 0;
+    $terakhir = $riwayat->first();
+    $jenisDipakai = $riwayat->where('periode', $periodeAktif)->pluck('jenis')->all();
+    $jenisDefault = collect(\App\Models\Pendaftaran::JENIS)->first(fn ($j) => ! in_array($j, $jenisDipakai, true)) ?? 'KKL';
+    $v = $p ?? new \App\Models\Pendaftaran([
+        'nama' => $terakhir?->nama ?? $user->name,
+        'nim' => $terakhir?->nim ?? $user->nim,
+        'no_hp' => $terakhir?->no_hp ?? $user->no_hp,
+        'semester' => $terakhir?->semester,
+        'prodi_id' => $user->prodi_id,
+        'jenis' => $jenisDefault,
+    ]);
 @endphp
 
-@if ($p)
+@foreach ($riwayat as $item)
+@php
+    $tahap = ['menunggu' => 1, 'dikembalikan' => 1, 'terverifikasi' => 2, 'terjadwal' => 3][$item->status ?? ''] ?? 0;
+@endphp
 <div class="card">
-    <div class="baris antara"><h2 style="margin:0">Status pendaftaran</h2>@include('partials.status')</div>
+    <div class="baris antara">
+        <div>
+            <h2 style="margin:0">Status pendaftaran · {{ $item->jenis }}</h2>
+            <div class="muted">{{ $item->judul }} · Periode {{ $item->periode }}</div>
+        </div>
+        @include('partials.status', ['p' => $item])
+    </div>
     <div class="langkah">
         <span @class(['ok' => $tahap >= 1])>1. Formulir dikirim</span>
         <span @class(['ok' => $tahap >= 2])>2. Berkas diverifikasi admin</span>
         <span @class(['ok' => $tahap >= 3])>3. Jadwal ditetapkan Kaprodi</span>
     </div>
-    @if ($p->status === 'menunggu')
+    @if ($item->status === 'menunggu')
         <div class="alert info">Pendaftaran sedang menunggu verifikasi admin. Pastikan semua berkas sudah diunggah (atau dibawa ke admin bila perlu).</div>
-    @elseif ($p->status === 'dikembalikan')
-        <div class="alert err"><b>Catatan admin:</b> {{ $p->catatan }}<br>Lengkapi berkas, perbaiki formulir bila perlu, lalu kirim ulang.</div>
-    @elseif ($p->status === 'terverifikasi')
+    @elseif ($item->status === 'dikembalikan')
+        <div class="alert err"><b>Catatan admin:</b> {{ $item->catatan }}<br>Lengkapi berkas, perbaiki formulir bila perlu, lalu kirim ulang di bawah.</div>
+    @elseif ($item->status === 'terverifikasi')
         <div class="alert info">Berkas sudah lengkap. Tunggu Ketua Program Studi menetapkan jadwal ujian. Anda juga akan diberi tahu lewat email.</div>
-    @elseif ($p->status === 'terjadwal')
+    @elseif ($item->status === 'terjadwal')
         <table>
             <tr><th>Hari/Tanggal</th><th>Waktu</th><th>Ruang</th><th>Ketua Penguji</th><th>Dosen Penguji</th></tr>
-            <tr><td>{{ $p->tanggal_ujian->translatedFormat('l, j F Y') }}</td><td>{{ $p->waktuUjian() }} WIB</td><td>{{ $p->ruang }}</td><td>{{ $p->namaKetuaPenguji() }}</td><td>{{ $p->penguji?->nama }}</td></tr>
+            <tr><td>{{ $item->tanggal_ujian->translatedFormat('l, j F Y') }}</td><td>{{ $item->waktuUjian() }} WIB</td><td>{{ $item->ruang }}</td><td>{{ $item->namaKetuaPenguji() }}</td><td>{{ $item->penguji?->nama }}</td></tr>
         </table>
     @endif
 </div>
-@endif
+@endforeach
 
 <div class="card">
     <div class="baris antara">
-        <h2 style="margin:0">Formulir Pendaftaran Seminar KKL / Magang / Proposal Skripsi / Skripsi</h2>
+        <h2 style="margin:0">
+            @if ($p && $p->bisaDiubahMahasiswa())
+                Perbaiki Formulir Pendaftaran ({{ $p->jenis }})
+            @elseif ($riwayat->isNotEmpty() && ! $kunci)
+                Daftar Seminar Baru (KKL / Magang / Proposal Skripsi / Skripsi)
+            @else
+                Formulir Pendaftaran Seminar KKL / Magang / Proposal Skripsi / Skripsi
+            @endif
+        </h2>
         <span class="badge b-biru">Periode {{ $p->periode ?? $periodeAktif }}</span>
     </div>
-    @if ($kunci)<p class="muted">Formulir sudah diverifikasi sehingga tidak bisa diubah lagi.</p>@endif
+    @if ($kunci)
+        <p class="muted" style="margin-top:8px">Formulir sudah diverifikasi dan sedang menunggu penetapan jadwal oleh Kaprodi.</p>
+    @elseif ($riwayat->isNotEmpty() && ! $p)
+        <p class="muted" style="margin-top:8px">Pendaftaran sebelumnya sudah terjadwal. Anda dapat langsung mendaftar untuk jenis seminar berikutnya (mis. Proposal Skripsi atau Skripsi).</p>
+    @endif
     <form method="POST" action="{{ route('mahasiswa.simpan') }}" enctype="multipart/form-data">
         @csrf
         <fieldset @disabled($kunci) style="border:0;padding:0;margin:0">
@@ -47,10 +76,10 @@
                 <input type="hidden" name="prodi_id" value="{{ $user->prodi_id ?? $v->prodi_id }}"></div>
             <div><label>Semester</label><input name="semester" type="number" min="1" max="14" value="{{ old('semester', $v->semester) }}" required></div>
             <div><label>Jenis</label>
-                <select name="jenis">@foreach (\App\Models\Pendaftaran::JENIS as $j)<option @selected(old('jenis', $v->jenis) === $j)>{{ $j }}</option>@endforeach</select></div>
+                <select name="jenis" id="jenis-seminar" onchange="toggleJenisSeminar()">@foreach (\App\Models\Pendaftaran::JENIS as $j)<option @selected(old('jenis', $v->jenis) === $j)>{{ $j }}</option>@endforeach</select></div>
             <div><label>No. HP / WhatsApp</label><input name="no_hp" value="{{ old('no_hp', $v->no_hp) }}" required></div>
         </div>
-        <label>Dosen pembimbing</label>
+        <label id="label-pembimbing-1">Dosen pembimbing</label>
         <select name="dosen_pembimbing_id" required>
             <option value="">-- pilih --</option>
             @foreach ($dosens->groupBy(fn ($d) => $d->prodi?->nama ?? 'Lainnya') as $prodiNama => $items)
@@ -62,6 +91,21 @@
             @endforeach
             @if ($kunci && $p->pembimbing && ! $p->pembimbing->aktif)<option selected>{{ $p->pembimbing->nama }}@if($p->pembimbing->prodi) — {{ $p->pembimbing->prodi->nama }}@endif</option>@endif
         </select>
+
+        <div id="wrap-pembimbing-2" style="display:none">
+            <label>Dosen pembimbing 2</label>
+            <select name="dosen_pembimbing_2_id" id="dosen_pembimbing_2_id">
+                <option value="">-- pilih --</option>
+                @foreach ($dosens->groupBy(fn ($d) => $d->prodi?->nama ?? 'Lainnya') as $prodiNama => $items)
+                    <optgroup label="{{ $prodiNama }}">
+                        @foreach ($items as $d)
+                            <option value="{{ $d->id }}" @selected(old('dosen_pembimbing_2_id', $v->dosen_pembimbing_2_id) == $d->id)>{{ $d->nama }}@if($d->prodi) — {{ $d->prodi->nama }}@endif</option>
+                        @endforeach
+                    </optgroup>
+                @endforeach
+                @if ($kunci && $p->pembimbing2 && ! $p->pembimbing2->aktif)<option selected>{{ $p->pembimbing2->nama }}@if($p->pembimbing2->prodi) — {{ $p->pembimbing2->prodi->nama }}@endif</option>@endif
+            </select>
+        </div>
         <label>Judul laporan</label>
         <textarea name="judul" required>{{ old('judul', $v->judul) }}</textarea>
         </fieldset>
@@ -69,20 +113,62 @@
         <div style="margin-top:16px">
             <label style="font-size:15px">Unggah Dokumen Persyaratan (PDF, JPG, atau PNG · maks. 5 MB per file)</label>
             <div class="ceklist" style="margin-top:8px">
-                @foreach (\App\Models\Pendaftaran::BERKAS_UNGGAH as $i => $b)
-                    <div style="padding:10px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:8px">
-                        <div style="margin-bottom:6px"><b>{{ $i + 1 }}.</b> {{ $b }}</div>
+                @foreach (\App\Models\Pendaftaran::berkasUnggahUntuk('KKL') as $i => $b)
+                    <div id="berkas-slot-{{ $i }}" style="padding:10px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:8px">
+                        <div style="margin-bottom:6px"><b>{{ $i + 1 }}.</b> <span id="berkas-label-{{ $i }}">{{ $b }}</span></div>
                         @if ($p && !empty($p->berkas[$i]))
                             <div style="margin-bottom:6px"><a class="btn sek kecil" target="_blank" href="{{ route('berkas.lihat', [$p, $i]) }}">Lihat file terunggah</a></div>
                         @endif
                         @unless ($kunci)
-                            <input type="file" name="berkas[{{ $i }}]" accept=".pdf,.jpg,.jpeg,.png" style="margin-bottom:0">
+                            <input type="file" id="berkas-input-{{ $i }}" name="berkas[{{ $i }}]" accept=".pdf,.jpg,.jpeg,.png" style="margin-bottom:0">
                         @endunless
                     </div>
                 @endforeach
             </div>
         </div>
-        @unless ($kunci)<div style="margin-top:14px"><button>{{ $p ? 'Simpan & kirim ulang' : 'Kirim pendaftaran' }}</button></div>@endunless
+        @unless ($kunci)
+            <div style="margin-top:14px">
+                <button>{{ $p ? 'Simpan & kirim ulang' : ($riwayat->isNotEmpty() ? 'Kirim pendaftaran baru' : 'Kirim pendaftaran') }}</button>
+            </div>
+        @endunless
     </form>
 </div>
+@php
+    $petaBerkasUnggah = collect(\App\Models\Pendaftaran::JENIS)
+        ->mapWithKeys(fn ($j) => [$j => \App\Models\Pendaftaran::berkasUnggahUntuk($j)]);
+@endphp
+<script>
+    const petaBerkasUnggah = @json($petaBerkasUnggah);
+
+    function toggleJenisSeminar() {
+        const jenis = document.getElementById('jenis-seminar')?.value || 'KKL';
+        const isSkripsi = jenis === 'Proposal Skripsi' || jenis === 'Skripsi';
+        const wrap = document.getElementById('wrap-pembimbing-2');
+        const sel2 = document.getElementById('dosen_pembimbing_2_id');
+        const lbl1 = document.getElementById('label-pembimbing-1');
+        if (wrap) wrap.style.display = isSkripsi ? 'block' : 'none';
+        if (sel2) sel2.required = isSkripsi;
+        if (lbl1) lbl1.textContent = isSkripsi ? 'Dosen pembimbing 1' : 'Dosen pembimbing';
+
+        const daftar = petaBerkasUnggah[jenis] || petaBerkasUnggah['KKL'] || [];
+        for (let i = 0; i < 3; i++) {
+            const slot = document.getElementById('berkas-slot-' + i);
+            const lbl = document.getElementById('berkas-label-' + i);
+            const inp = document.getElementById('berkas-input-' + i);
+            if (!slot) continue;
+            if (i < daftar.length) {
+                slot.style.display = 'block';
+                if (lbl) lbl.textContent = daftar[i];
+                if (inp) inp.disabled = false;
+            } else {
+                slot.style.display = 'none';
+                if (inp) {
+                    inp.value = '';
+                    inp.disabled = true;
+                }
+            }
+        }
+    }
+    toggleJenisSeminar();
+</script>
 @endsection

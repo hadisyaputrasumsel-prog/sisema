@@ -12,7 +12,10 @@
         <dt>Jenis</dt><dd>{{ $p->jenis }}</dd>
         <dt>Periode</dt><dd>{{ $p->periode }}</dd>
         <dt>No. HP</dt><dd>{{ $p->no_hp }}</dd>
-        <dt>Dosen pembimbing</dt><dd>{{ $p->pembimbing->nama }}@if($p->pembimbing->prodi) <span class="muted">({{ $p->pembimbing->prodi->nama }})</span>@endif</dd>
+        <dt>{{ $p->pembimbing2 ? 'Dosen pembimbing 1' : 'Dosen pembimbing' }}</dt><dd>{{ $p->pembimbing->nama }}@if($p->pembimbing->prodi) <span class="muted">({{ $p->pembimbing->prodi->nama }})</span>@endif</dd>
+        @if ($p->pembimbing2)
+            <dt>Dosen pembimbing 2</dt><dd>{{ $p->pembimbing2->nama }}@if($p->pembimbing2->prodi) <span class="muted">({{ $p->pembimbing2->prodi->nama }})</span>@endif</dd>
+        @endif
         <dt>Judul laporan</dt><dd>{{ $p->judul }}</dd>
         <dt>Didaftarkan</dt><dd>{{ $p->created_at->translatedFormat('j F Y H:i') }}</dd>
     </dl>
@@ -23,7 +26,8 @@
     <form method="POST" action="{{ route('admin.verifikasi', $p) }}" id="fcek">
         @csrf
         <div class="ceklist">
-            @foreach (\App\Models\Pendaftaran::BERKAS as $i => $b)
+            @php $berkasUnggah = \App\Models\Pendaftaran::berkasUnggahUntuk($p->jenis); @endphp
+            @foreach (\App\Models\Pendaftaran::berkasUntuk($p->jenis) as $i => $b)
                 @php
                     $file = $p->berkas[$i] ?? null;
                     $ext = $file ? strtolower(pathinfo($file, PATHINFO_EXTENSION)) : null;
@@ -36,7 +40,7 @@
                             <span>{{ $i + 1 }}. {{ $b }}</span>
                         </label>
                         <div class="baris" style="gap:6px">
-                            @if (! array_key_exists($i, \App\Models\Pendaftaran::BERKAS_UNGGAH))
+                            @if (! array_key_exists($i, $berkasUnggah))
                                 <span class="badge b-abu">Berkas fisik</span>
                             @elseif ($file)
                                 <span class="badge b-hijau">Diunggah</span>
