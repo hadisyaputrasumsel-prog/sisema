@@ -4,6 +4,7 @@
 <div class="card">
     <h1>Akun admin &amp; Kaprodi</h1>
     <p class="muted">Mahasiswa membuat akun sendiri. Akun admin dan Kaprodi dikelola di sini.</p>
+    <div class="table-wrap">
     <table>
         <tr>
             <th>Nama &amp; NUPTK</th>
@@ -70,6 +71,7 @@
         </tr>
         @endforeach
     </table>
+    </div>
     <script>
         function toggleEdit(id) {
             const row = document.getElementById('edit-' + id);

@@ -54,6 +54,7 @@
     @if ($list->isEmpty())
         <p class="muted">Belum ada data.</p>
     @else
+    <div class="table-wrap">
     <table>
         <tr><th>NIM</th><th>Nama</th><th>Jenis</th><th>Judul</th><th>Berkas</th><th>Status</th><th></th></tr>
         @foreach ($list as $p)
@@ -71,6 +72,7 @@
         </tr>
         @endforeach
     </table>
+    </div>
     <div class="pagination baris">@if ($list->previousPageUrl())<a class="btn sek kecil" href="{{ $list->previousPageUrl() }}">&laquo; Sebelumnya</a>@endif @if ($list->nextPageUrl())<a class="btn sek kecil" href="{{ $list->nextPageUrl() }}">Berikutnya &raquo;</a>@endif</div>
     @endif
 </div>

@@ -157,6 +157,7 @@ header.top nav form {
     margin: 0;
     padding: 0;
     max-width: none;
+    min-width: 0;
 }
 
 aside.sidebar {
@@ -389,6 +390,12 @@ button.kecil {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0 16px;
+}
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 /* Tabel */
