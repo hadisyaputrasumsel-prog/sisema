@@ -50,6 +50,7 @@ class KaprodiController extends Controller
             'periodes' => $periodes,
             'list' => $list,
             'nPerlu' => (clone $base)->where('status', 'terverifikasi')->count(),
+            'nDraf' => (clone $base)->where('status', 'terverifikasi')->whereNotNull('tanggal_ujian')->count(),
             'nJadwal' => (clone $base)->where('status', 'terjadwal')->count(),
             'tanggalPenting' => $request->user()->prodi_id
                 ? Setting::tanggalPentingUntuk($request->user()->prodi_id)
@@ -115,9 +116,10 @@ class KaprodiController extends Controller
             : date('H:i:s', strtotime($data['jam_ujian']) + 1800);
         $data['jam_ujian'] .= ':00';
 
-        // Cegah bentrok: ruang, ketua penguji (pembimbing), atau penguji sama pada tanggal & jam yang sama.
+        // Cegah bentrok (termasuk dengan draf jadwal lain): ruang, ketua penguji, atau penguji sama pada tanggal & jam yang sama.
         $bentrok = Pendaftaran::where('id', '!=', $pendaftaran->id)
-            ->where('status', 'terjadwal')
+            ->whereIn('status', ['terverifikasi', 'terjadwal'])
+            ->whereNotNull('tanggal_ujian')
             ->whereDate('tanggal_ujian', $data['tanggal_ujian'])
             ->where('jam_ujian', $data['jam_ujian'])
             ->where(fn ($w) => $w->where('ruang', $data['ruang'])
@@ -131,7 +133,47 @@ class KaprodiController extends Controller
             return back()->withInput()->withErrors(['jam_ujian' => "Bentrok dengan jadwal {$bentrok->nama} ({$bentrok->nim}): ruang atau penguji sama pada jam yang sama."]);
         }
 
-        $pendaftaran->update($data + ['status' => 'terjadwal', 'dijadwalkan_oleh' => $request->user()->id]);
+        $sudahFinal = $pendaftaran->status === 'terjadwal';
+        $pendaftaran->update($data + ['dijadwalkan_oleh' => $request->user()->id]);
+
+        if ($sudahFinal) {
+            $this->kirimNotifikasiTerjadwal($pendaftaran);
+
+            return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Perubahan jadwal '.$pendaftaran->nama.' tersimpan dan notifikasi dikirim ulang.');
+        }
+
+        return redirect()->route('kaprodi.index')->with('ok', 'Draf jadwal '.$pendaftaran->nama.' tersimpan (belum dipublish). Klik Finalkan & Publish jika sudah final.');
+    }
+
+    public function finalkan(Request $request, Pendaftaran $pendaftaran)
+    {
+        $this->cekAkses($request, $pendaftaran);
+        abort_unless($pendaftaran->tanggal_ujian && $pendaftaran->dosen_penguji_id, 422, 'Atur jadwal terlebih dahulu sebelum memfinalkan.');
+
+        $pendaftaran->update(['status' => 'terjadwal', 'dijadwalkan_oleh' => $request->user()->id]);
+        $this->kirimNotifikasiTerjadwal($pendaftaran);
+
+        return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Jadwal '.$pendaftaran->nama.' berhasil difinalkan, dipublish, dan notifikasi dikirim ke mahasiswa & admin.');
+    }
+
+    public function finalkanSemua(Request $request)
+    {
+        $draf = $this->query($request)
+            ->where('status', 'terverifikasi')
+            ->whereNotNull('tanggal_ujian')
+            ->whereNotNull('dosen_penguji_id')
+            ->get();
+
+        foreach ($draf as $p) {
+            $p->update(['status' => 'terjadwal', 'dijadwalkan_oleh' => $request->user()->id]);
+            $this->kirimNotifikasiTerjadwal($p);
+        }
+
+        return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', $draf->count().' jadwal berhasil difinalkan, dipublish, dan dinotifikasikan.');
+    }
+
+    private function kirimNotifikasiTerjadwal(Pendaftaran $pendaftaran): void
+    {
         $fresh = $pendaftaran->fresh(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji']);
         $pendaftaran->user->notify(new StatusPendaftaran($fresh));
 
@@ -141,8 +183,6 @@ class KaprodiController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
-
-        return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Jadwal ujian '.$pendaftaran->nama.' tersimpan dan mahasiswa sudah diberi tahu lewat email.');
     }
 
     public function cetakJadwal(Request $request)

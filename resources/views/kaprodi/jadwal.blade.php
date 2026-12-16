@@ -34,8 +34,14 @@
             <div><label>Jam mulai</label><input type="time" name="jam_ujian" value="{{ old('jam_ujian', $p->jamUjianSingkat() ?? '08:30') }}" required></div>
             <div><label>Jam selesai</label><input type="time" name="jam_selesai" value="{{ old('jam_selesai', $p->jamSelesaiSingkat() ?? '09:00') }}" required></div>
         </div>
-        <p class="muted">Sistem menolak jadwal yang bentrok (ruang atau penguji sama di tanggal dan jam yang sama). Mahasiswa diberi tahu lewat email setelah disimpan.</p>
-        <button>Simpan jadwal</button>
+        <p class="muted">
+            @if ($p->status === 'terjadwal')
+                Jadwal ini sudah dipublish. Menyimpan perubahan akan langsung memperbarui jadwal dan mengirim ulang notifikasi ke mahasiswa &amp; admin.
+            @else
+                Jadwal disimpan sebagai <b>draf</b> terlebih dahulu (belum dipublish dan belum mengirim email) sampai Anda menekan <b>Finalkan &amp; Publish</b>. Sistem tetap menolak jadwal yang bentrok.
+            @endif
+        </p>
+        <button>{{ $p->status === 'terjadwal' ? 'Simpan perubahan jadwal' : 'Simpan sebagai draf' }}</button>
     </form>
 </div>
 @endsection

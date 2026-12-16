@@ -100,12 +100,21 @@ class AlurSeminarTest extends TestCase
         $this->post("/kaprodi/jadwal/{$p->id}", ['dosen_penguji_id' => $p->dosen_pembimbing_id, 'tanggal_ujian' => '2026-12-21', 'jam_ujian' => '09:00', 'ruang' => 'Lab 2'])
             ->assertSessionHasErrors('dosen_penguji_id');
 
+        // Simpan sebagai draf dulu -> belum final, belum notif ke mahasiswa & admin
         $this->post("/kaprodi/jadwal/{$p->id}", ['dosen_penguji_id' => $penguji->id, 'tanggal_ujian' => '2026-12-21', 'jam_ujian' => '09:00', 'ruang' => 'Lab 2'])
-            ->assertRedirect();
+            ->assertRedirect(route('kaprodi.index'));
+        $p->refresh();
+        $this->assertSame('terverifikasi', $p->status);
+        $this->assertSame('09:00', $p->jamUjianSingkat());
+        Notification::assertNotSentTo($admin, NotifikasiPetugas::class, fn ($n) => $n->event === 'terjadwal');
+        $this->actingAs($mhs)->get('/mahasiswa')->assertDontSee('Lab 2');
+
+        // Finalkan & Publish -> status terjadwal, notif dikirim ke mahasiswa & admin
+        $this->actingAs($kaprodi)->post("/kaprodi/jadwal/{$p->id}/finalkan")->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
         $p->refresh();
         $this->assertSame('terjadwal', $p->status);
-        $this->assertSame('09:00', $p->jamUjianSingkat());
         Notification::assertSentTo($admin, NotifikasiPetugas::class, fn ($n) => $n->event === 'terjadwal');
+        Notification::assertSentTo($mhs, StatusPendaftaran::class, fn ($n) => $n->p->status === 'terjadwal');
 
         $this->get('/kaprodi?tab=terjadwal')->assertSee('Lab 2');
         $this->get('/kaprodi/cetak-jadwal')

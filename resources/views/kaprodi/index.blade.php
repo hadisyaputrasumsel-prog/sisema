@@ -27,6 +27,12 @@
                     @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
                 </select>
             </form>
+            @if ($nDraf > 0)
+                <form method="POST" action="{{ route('kaprodi.jadwal.finalkan_semua') }}" onsubmit="return confirm('Finalkan & publish {{ $nDraf }} draf jadwal sekarang? Notifikasi email akan dikirim ke mahasiswa dan admin.')">
+                    @csrf
+                    <button class="kecil">Finalkan &amp; Publish Semua ({{ $nDraf }})</button>
+                </form>
+            @endif
             @if ($nJadwal)<a class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode]) }}">Cetak rekap jadwal</a>@endif
         </div>
     </div>
@@ -37,6 +43,7 @@
     @if ($list->isEmpty())
         <p class="muted">Belum ada data.</p>
     @elseif ($tab === 'terjadwal')
+        <div class="table-wrap">
         <table>
             <tr><th>Hari/Tanggal</th><th>Waktu</th><th>Ruang</th><th>Mahasiswa</th><th>Ketua Penguji</th><th>Penguji</th><th></th></tr>
             @foreach ($list as $p)
@@ -45,15 +52,39 @@
                 <td style="white-space:nowrap"><a class="btn sek kecil" href="{{ route('kaprodi.jadwal', $p) }}">Ubah</a></td></tr>
             @endforeach
         </table>
+        </div>
     @else
+        <div class="table-wrap">
         <table>
-            <tr><th>NIM</th><th>Nama</th><th>Jenis</th><th>Judul</th><th>Pembimbing</th><th>Diverifikasi</th><th></th></tr>
+            <tr><th>Mahasiswa</th><th>Jenis &amp; Judul</th><th>Pembimbing</th><th>Draf Jadwal</th><th></th></tr>
             @foreach ($list as $p)
-            <tr><td>{{ $p->nim }}</td><td>{{ $p->nama }}<br><span class="muted">{{ $p->prodi->nama }}</span></td><td>{{ $p->jenis }}<br><span class="muted">{{ $p->periode }}</span></td><td style="max-width:260px">{{ $p->judul }}</td>
-                <td>{{ $p->pembimbing->nama }}</td><td>{{ $p->diverifikasi_pada?->translatedFormat('j M Y') }}</td>
-                <td><a class="btn kecil" href="{{ route('kaprodi.jadwal', $p) }}">Atur jadwal</a></td></tr>
+            <tr>
+                <td><b>{{ $p->nama }}</b><br><span class="muted">{{ $p->nim }} · {{ $p->prodi->nama }}</span></td>
+                <td style="max-width:250px;white-space:normal">{{ $p->jenis }} · {{ $p->periode }}<br><span class="muted">{{ $p->judul }}</span></td>
+                <td>{{ $p->pembimbing->nama }}</td>
+                <td>
+                    @if ($p->tanggal_ujian)
+                        <span class="badge b-kuning">Draf (belum dipublish)</span>
+                        <div class="muted" style="margin-top:4px">{{ $p->tanggal_ujian->translatedFormat('j M Y') }} · {{ $p->waktuUjian() }} · {{ $p->ruang }}<br>Penguji: {{ $p->penguji?->nama }}</div>
+                    @else
+                        <span class="muted">Belum diatur</span>
+                    @endif
+                </td>
+                <td style="white-space:nowrap">
+                    <div class="baris" style="gap:6px">
+                        <a class="btn {{ $p->tanggal_ujian ? 'sek' : '' }} kecil" href="{{ route('kaprodi.jadwal', $p) }}">{{ $p->tanggal_ujian ? 'Ubah draf' : 'Atur jadwal' }}</a>
+                        @if ($p->tanggal_ujian && $p->dosen_penguji_id)
+                            <form method="POST" action="{{ route('kaprodi.jadwal.finalkan', $p) }}" onsubmit="return confirm('Finalkan & publish jadwal {{ $p->nama }}?')">
+                                @csrf
+                                <button class="kecil">Finalkan &amp; Publish</button>
+                            </form>
+                        @endif
+                    </div>
+                </td>
+            </tr>
             @endforeach
         </table>
+        </div>
     @endif
 </div>
 @endsection
