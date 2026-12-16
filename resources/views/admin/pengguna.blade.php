@@ -40,6 +40,10 @@
                             <input name="name" value="{{ $u->name }}" required>
                         </div>
                         <div>
+                            <label>Email</label>
+                            <input name="email" type="email" value="{{ $u->email }}" required>
+                        </div>
+                        <div>
                             <label>NUPTK (opsional)</label>
                             <input name="nidn" value="{{ $u->nidn }}" placeholder="16 digit NUPTK">
                         </div>
