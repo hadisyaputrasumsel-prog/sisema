@@ -75,10 +75,13 @@ class Setting extends Model
             }
         }
 
+        $host = $rows['mail_host'] ?? config('mail.mailers.smtp.host');
+        $port = $rows['mail_port'] ?? config('mail.mailers.smtp.port');
+
         return [
             'mail_mailer' => $rows['mail_mailer'] ?? config('mail.default'),
-            'mail_host' => $rows['mail_host'] ?? config('mail.mailers.smtp.host'),
-            'mail_port' => $rows['mail_port'] ?? config('mail.mailers.smtp.port'),
+            'mail_host' => ($host === '127.0.0.1' || empty($host)) ? 'smtp.gmail.com' : $host,
+            'mail_port' => ($port == 2525 || empty($port)) ? 587 : $port,
             'mail_scheme' => $rows['mail_scheme'] ?? config('mail.mailers.smtp.scheme'),
             'mail_username' => $rows['mail_username'] ?? config('mail.mailers.smtp.username'),
             'has_password' => ! empty($rows['mail_password']),
@@ -123,6 +126,10 @@ class Setting extends Model
             }
             if (! empty($rows['mail_from_name'])) {
                 config(['mail.from.name' => $rows['mail_from_name']]);
+            }
+
+            if (app()->bound('mail.manager')) {
+                app('mail.manager')->forgetMailers();
             }
         } catch (\Throwable) {
             // Abaikan saat database belum siap (mis. sebelum migrasi)
