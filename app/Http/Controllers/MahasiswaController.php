@@ -6,7 +6,10 @@ use App\Models\Dosen;
 use App\Models\Pendaftaran;
 use App\Models\Prodi;
 use App\Models\Setting;
+use App\Models\User;
+use App\Notifications\NotifikasiPetugas;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -125,8 +128,15 @@ class MahasiswaController extends Controller
             $p->update($data);
             $pesan = 'Formulir berhasil dikirim ulang. Silakan tunggu verifikasi admin.';
         } else {
-            $user->pendaftarans()->create($data + ['ceklist' => array_fill(0, count($berkasList), false)]);
+            $p = $user->pendaftarans()->create($data + ['ceklist' => array_fill(0, count($berkasList), false)]);
             $pesan = 'Pendaftaran seminar '.$data['jenis'].' berhasil dikirim. Silakan tunggu verifikasi admin.';
+        }
+
+        try {
+            $admins = User::where('role', 'admin')->get();
+            Notification::send($admins, new NotifikasiPetugas($p->fresh(['prodi']), 'daftar_baru'));
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         return redirect()->route('mahasiswa.index')->with('ok', $pesan);

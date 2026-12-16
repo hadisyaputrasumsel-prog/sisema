@@ -6,6 +6,7 @@ use App\Models\Dosen;
 use App\Models\Pendaftaran;
 use App\Models\Prodi;
 use App\Models\User;
+use App\Notifications\NotifikasiPetugas;
 use App\Notifications\StatusPendaftaran;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -54,17 +55,18 @@ class AlurSeminarTest extends TestCase
         $mhs = $mhs->fresh();
         $this->assertTrue($mhs->hasVerifiedEmail());
 
-        // 3. Isi formulir
+        // 3. Isi formulir -> notif ke admin
+        $admin = User::where('role', 'admin')->first();
         $this->get('/mahasiswa')->assertOk()->assertSee('Formulir Pendaftaran');
         $this->post('/mahasiswa/pendaftaran', $this->dataForm())->assertRedirect(route('mahasiswa.index'));
         $p = Pendaftaran::first();
         $this->assertSame('menunggu', $p->status);
+        Notification::assertSentTo($admin, NotifikasiPetugas::class, fn ($n) => $n->event === 'daftar_baru');
 
         // Mahasiswa tidak boleh ke halaman admin
         $this->get('/admin')->assertForbidden();
 
         // 4. Admin: cetak formulir saat menunggu bisa, verifikasi tanpa centang semua -> gagal
-        $admin = User::where('role', 'admin')->first();
         $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Muhammad Mufli');
         $this->get("/cetak/checklist/{$p->id}")->assertOk()->assertSee('Formulir Pendaftaran Seminar');
         $this->post("/admin/pendaftaran/{$p->id}/verifikasi", ['ceklist' => [0 => 1, 1 => 1]])->assertSessionHasErrors();
@@ -79,9 +81,11 @@ class AlurSeminarTest extends TestCase
         $this->post('/mahasiswa/pendaftaran', $this->dataForm(['judul' => 'Judul revisi']))->assertRedirect();
         $this->assertSame('menunggu', $p->fresh()->status);
 
-        // Admin verifikasi lengkap & cetak
+        // Admin verifikasi lengkap & cetak -> notif ke kaprodi prodi terkait
+        $kaprodi = User::where('role', 'kaprodi')->first();
         $this->actingAs($admin)->post("/admin/pendaftaran/{$p->id}/verifikasi", ['ceklist' => [1, 1, 1, 1]])->assertRedirect();
         $this->assertSame('terverifikasi', $p->fresh()->status);
+        Notification::assertSentTo($kaprodi, NotifikasiPetugas::class, fn ($n) => $n->event === 'siap_jadwal');
         $this->get("/cetak/checklist/{$p->id}")->assertOk()->assertSee('Formulir Pendaftaran Seminar')->assertSee('Heru');
 
         // Mahasiswa tidak bisa ubah lagi
@@ -101,6 +105,7 @@ class AlurSeminarTest extends TestCase
         $p->refresh();
         $this->assertSame('terjadwal', $p->status);
         $this->assertSame('09:00', $p->jamUjianSingkat());
+        Notification::assertSentTo($admin, NotifikasiPetugas::class, fn ($n) => $n->event === 'terjadwal');
 
         $this->get('/kaprodi?tab=terjadwal')->assertSee('Lab 2');
         $this->get('/kaprodi/cetak-jadwal')

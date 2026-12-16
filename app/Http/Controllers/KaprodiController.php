@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Dosen;
 use App\Models\Pendaftaran;
 use App\Models\Setting;
+use App\Models\User;
+use App\Notifications\NotifikasiPetugas;
 use App\Notifications\StatusPendaftaran;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 class KaprodiController extends Controller
 {
@@ -129,7 +132,15 @@ class KaprodiController extends Controller
         }
 
         $pendaftaran->update($data + ['status' => 'terjadwal', 'dijadwalkan_oleh' => $request->user()->id]);
-        $pendaftaran->user->notify(new StatusPendaftaran($pendaftaran->fresh(['pembimbing', 'ketuaPenguji', 'penguji'])));
+        $fresh = $pendaftaran->fresh(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji']);
+        $pendaftaran->user->notify(new StatusPendaftaran($fresh));
+
+        try {
+            $admins = User::where('role', 'admin')->get();
+            Notification::send($admins, new NotifikasiPetugas($fresh, 'terjadwal'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Jadwal ujian '.$pendaftaran->nama.' tersimpan dan mahasiswa sudah diberi tahu lewat email.');
     }

@@ -6,10 +6,12 @@ use App\Models\Pendaftaran;
 use App\Models\Prodi;
 use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\NotifikasiPetugas;
 use App\Notifications\StatusPendaftaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
@@ -90,6 +92,15 @@ class AdminController extends Controller
         ]);
         $pendaftaran->user->notify(new StatusPendaftaran($pendaftaran));
 
+        try {
+            $kaprodis = User::where('role', 'kaprodi')
+                ->where(fn ($q) => $q->where('prodi_id', $pendaftaran->prodi_id)->orWhereNull('prodi_id'))
+                ->get();
+            Notification::send($kaprodis, new NotifikasiPetugas($pendaftaran->fresh(['prodi', 'pembimbing']), 'siap_jadwal'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return redirect()->route('admin.show', $pendaftaran)->with('ok', 'Berkas terverifikasi. Data sudah diteruskan ke Kaprodi.');
     }
 
@@ -106,6 +117,15 @@ class AdminController extends Controller
 
         $pendaftaran->update(['ceklist' => $ceklist, 'status' => 'dikembalikan', 'catatan' => $request->catatan]);
         $pendaftaran->user->notify(new StatusPendaftaran($pendaftaran));
+
+        try {
+            $kaprodis = User::where('role', 'kaprodi')
+                ->where(fn ($q) => $q->where('prodi_id', $pendaftaran->prodi_id)->orWhereNull('prodi_id'))
+                ->get();
+            Notification::send($kaprodis, new NotifikasiPetugas($pendaftaran->fresh(['prodi', 'pembimbing']), 'siap_jadwal'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return redirect()->route('admin.index')->with('ok', 'Pendaftaran dikembalikan ke mahasiswa dengan catatan.');
     }
