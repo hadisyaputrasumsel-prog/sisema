@@ -117,6 +117,12 @@ class AlurSeminarTest extends TestCase
         Notification::assertSentTo($mhs, StatusPendaftaran::class, fn ($n) => $n->p->status === 'terjadwal');
 
         $this->get('/kaprodi?tab=terjadwal')->assertSee('Lab 2');
+
+        // Jadwal final bisa ditarik kembali ke draf lalu difinalkan lagi
+        $this->post("/kaprodi/jadwal/{$p->id}/tarik")->assertRedirect(route('kaprodi.index'));
+        $this->assertSame('terverifikasi', $p->fresh()->status);
+        $this->post("/kaprodi/jadwal/{$p->id}/finalkan")->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
+        $this->assertSame('terjadwal', $p->fresh()->status);
         $this->get('/kaprodi/cetak-jadwal')
             ->assertOk()
             ->assertSee('JADWAL UJIAN SEMINAR KULIAH KERJA LAPANGAN (KKL) / MAGANG')

@@ -156,6 +156,16 @@ class KaprodiController extends Controller
         return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Jadwal '.$pendaftaran->nama.' berhasil difinalkan, dipublish, dan notifikasi dikirim ke mahasiswa & admin.');
     }
 
+    public function tarik(Request $request, Pendaftaran $pendaftaran)
+    {
+        $this->cekAkses($request, $pendaftaran);
+        abort_unless($pendaftaran->status === 'terjadwal', 422);
+
+        $pendaftaran->update(['status' => 'terverifikasi']);
+
+        return redirect()->route('kaprodi.index')->with('ok', 'Jadwal '.$pendaftaran->nama.' ditarik kembali ke draf.');
+    }
+
     public function finalkanSemua(Request $request)
     {
         $draf = $this->query($request)

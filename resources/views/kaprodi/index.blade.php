@@ -49,7 +49,15 @@
             @foreach ($list as $p)
             <tr><td>{{ $p->tanggal_ujian->translatedFormat('l, j M Y') }}</td><td style="white-space:nowrap">{{ $p->waktuUjian() }}</td><td>{{ $p->ruang }}</td>
                 <td>{{ $p->nama }}<br><span class="muted">{{ $p->nim }} · {{ $p->jenis }}</span></td><td>{{ $p->namaKetuaPenguji() }}</td><td>{{ $p->penguji?->nama }}</td>
-                <td style="white-space:nowrap"><a class="btn sek kecil" href="{{ route('kaprodi.jadwal', $p) }}">Ubah</a></td></tr>
+                <td style="white-space:nowrap">
+                    <div class="baris" style="gap:6px">
+                        <a class="btn sek kecil" href="{{ route('kaprodi.jadwal', $p) }}">Ubah</a>
+                        <form method="POST" action="{{ route('kaprodi.jadwal.tarik', $p) }}" onsubmit="return confirm('Tarik jadwal {{ $p->nama }} kembali ke draf?')">
+                            @csrf
+                            <button class="sek kecil">Tarik ke draf</button>
+                        </form>
+                    </div>
+                </td></tr>
             @endforeach
         </table>
         </div>
