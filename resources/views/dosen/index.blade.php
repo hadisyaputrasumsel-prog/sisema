@@ -57,6 +57,7 @@
                     <th>Peran Anda</th>
                     <th>Judul</th>
                     <th>Berkas</th>
+                    <th>Berita Acara</th>
                 </tr>
                 @foreach ($list as $p)
                 <tr>
@@ -83,6 +84,18 @@
                             <span class="muted">-</span>
                         @endif
                     </td>
+                    <td style="white-space:nowrap">
+                        @if ($p->hasil_status)
+                            <span class="badge b-hijau">Nilai {{ $p->hasil_nilai }}</span>
+                            <div class="muted" style="margin-top:4px">{{ $p->hasil_status }}</div>
+                        @endif
+                        <div class="baris" style="gap:6px;margin-top:4px">
+                            <a class="btn {{ $p->hasil_status ? 'sek' : '' }} kecil" href="{{ route('dosen.berita_acara', $p) }}">{{ $p->hasil_status ? 'Ubah' : 'Input Berita Acara' }}</a>
+                            @if ($p->berita_acara_file)
+                                <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', $p) }}">Scan</a>
+                            @endif
+                        </div>
+                    </td>
                 </tr>
                 @endforeach
             </table>
@@ -96,6 +109,7 @@
                     <th>Peran</th>
                     <th>Status &amp; Jadwal</th>
                     <th>Berkas</th>
+                    <th>Berita Acara</th>
                 </tr>
                 @foreach ($list as $p)
                 <tr>
@@ -133,6 +147,22 @@
                             </div>
                         @else
                             <span class="muted">Belum ada</span>
+                        @endif
+                    </td>
+                    <td style="white-space:nowrap">
+                        @if ($p->status === 'terjadwal')
+                            @if ($p->hasil_status)
+                                <span class="badge b-hijau">Nilai {{ $p->hasil_nilai }}</span>
+                                <div class="muted" style="margin-top:4px">{{ $p->hasil_status }}</div>
+                            @endif
+                            <div class="baris" style="gap:6px;margin-top:4px">
+                                <a class="btn {{ $p->hasil_status ? 'sek' : '' }} kecil" href="{{ route('dosen.berita_acara', $p) }}">{{ $p->hasil_status ? 'Ubah' : 'Input Berita Acara' }}</a>
+                                @if ($p->berita_acara_file)
+                                    <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', $p) }}">Scan</a>
+                                @endif
+                            </div>
+                        @else
+                            <span class="muted">Menunggu ujian terjadwal</span>
                         @endif
                     </td>
                 </tr>

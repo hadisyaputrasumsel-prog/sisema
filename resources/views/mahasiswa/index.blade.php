@@ -59,6 +59,15 @@
             <tr><th>Hari/Tanggal</th><th>Waktu</th><th>Ruang</th><th>Ketua Penguji</th><th>Dosen Penguji</th></tr>
             <tr><td>{{ $item->tanggal_ujian->translatedFormat('l, j F Y') }}</td><td>{{ $item->waktuUjian() }} WIB</td><td>{{ $item->ruang }}</td><td>{{ $item->namaKetuaPenguji() }}</td><td>{{ $item->penguji?->nama }}</td></tr>
         </table>
+        @if ($item->hasil_status)
+            <div class="alert ok" style="margin-top:12px;margin-bottom:0">
+                <b>Hasil Ujian Seminar ({{ $item->tanggal_berita_acara?->translatedFormat('j F Y') }}):</b>
+                {{ $item->hasil_status }} · <b>Nilai: {{ $item->hasil_nilai }}</b>@if($item->nilai_angka) ({{ $item->nilai_angka }})@endif
+                @if ($item->berita_acara_file)
+                    <div style="margin-top:6px"><a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', $item) }}">Lihat Scan Berita Acara</a></div>
+                @endif
+            </div>
+        @endif
     @endif
 </div>
 @endforeach

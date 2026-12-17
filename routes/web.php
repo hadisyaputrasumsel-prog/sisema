@@ -39,6 +39,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:dosen,kaprodi')->prefix('dosen')->name('dosen.')->group(function () {
         Route::get('/', [DosenController::class, 'index'])->name('index');
+        Route::get('/berita-acara/{pendaftaran}', [DosenController::class, 'beritaAcara'])->name('berita_acara');
+        Route::post('/berita-acara/{pendaftaran}', [DosenController::class, 'simpanBeritaAcara'])->name('berita_acara.simpan');
     });
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
@@ -65,6 +67,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/cetak/checklist/{pendaftaran}', [AdminController::class, 'cetak'])->middleware('role:admin')->name('cetak.checklist');
     // Berkas unggahan mahasiswa bisa dilihat oleh pemilik, admin, dan kaprodi
     Route::get('/berkas/{pendaftaran}/{index}', [MahasiswaController::class, 'berkas'])->whereNumber('index')->name('berkas.lihat');
+    // Scan berita acara bisa dilihat oleh pemilik, admin, kaprodi, dan dosen terkait
+    Route::get('/berita-acara/{pendaftaran}/scan', [DosenController::class, 'scanBeritaAcara'])->name('berita_acara.scan');
 
     Route::middleware('role:kaprodi')->prefix('kaprodi')->name('kaprodi.')->group(function () {
         Route::get('/', [KaprodiController::class, 'index'])->name('index');

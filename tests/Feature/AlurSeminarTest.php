@@ -351,4 +351,57 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Mahasiswa Bimbingan');
         $this->get('/dosen')->assertOk()->assertSee('Dashboard Pembimbing');
     }
+
+    public function test_pembimbing_input_berita_acara_dan_upload_scan(): void
+    {
+        Storage::fake('local');
+
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $dosen = Dosen::where('prodi_id', $prodi->id)->first();
+        $penguji = Dosen::where('prodi_id', $prodi->id)->where('id', '!=', $dosen->id)->first();
+
+        $akunDosen = User::create([
+            'name' => $dosen->nama,
+            'email' => 'pembimbing@uss.ac.id',
+            'password' => 'rahasia123',
+            'role' => 'dosen',
+            'dosen_id' => $dosen->id,
+            'prodi_id' => $prodi->id,
+        ]);
+        $akunDosen->forceFill(['email_verified_at' => now()])->save();
+
+        $mhs = User::create(['name' => 'Fatra', 'email' => 'fatra@x.com', 'password' => 'rahasia123', 'nim' => '23542470005', 'prodi_id' => $prodi->id, 'role' => 'mahasiswa']);
+        $mhs->forceFill(['email_verified_at' => now()])->save();
+
+        $p = $mhs->pendaftarans()->create($this->dataForm([
+            'nama' => 'Fatra',
+            'nim' => '23542470005',
+            'dosen_pembimbing_id' => $dosen->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $penguji->id,
+            'tanggal_ujian' => '2026-12-06',
+            'jam_ujian' => '09:00:00',
+            'ruang' => 'Lab 1',
+        ]);
+
+        $scan = UploadedFile::fake()->create('berita-acara.pdf', 300, 'application/pdf');
+        $this->actingAs($akunDosen)->post("/dosen/berita-acara/{$p->id}", [
+            'tanggal_berita_acara' => '2026-12-06',
+            'judul' => 'Teknik Pembenihan Ikan Nila Revisi',
+            'hasil_status' => 'Lulus dengan syarat: Perbaikan laporan',
+            'hasil_nilai' => 'A',
+            'nilai_angka' => '86.30',
+            'berita_acara_file' => $scan,
+        ])->assertRedirect(route('dosen.index'));
+
+        $p->refresh();
+        $this->assertSame('Lulus dengan syarat: Perbaikan laporan', $p->hasil_status);
+        $this->assertSame('A', $p->hasil_nilai);
+        $this->assertSame('Teknik Pembenihan Ikan Nila Revisi', $p->judul);
+        Storage::disk('local')->assertExists($p->berita_acara_file);
+
+        $this->actingAs($akunDosen)->get("/berita-acara/{$p->id}/scan")->assertOk();
+        $this->actingAs($mhs)->get('/mahasiswa')->assertOk()->assertSee('Lulus dengan syarat: Perbaikan laporan')->assertSee('Nilai: A');
+    }
 }

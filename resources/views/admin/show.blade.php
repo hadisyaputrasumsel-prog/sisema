@@ -18,6 +18,16 @@
         @endif
         <dt>Judul laporan</dt><dd>{{ $p->judul }}</dd>
         <dt>Didaftarkan</dt><dd>{{ $p->created_at->translatedFormat('j F Y H:i') }}</dd>
+        @if ($p->hasil_status)
+            <dt>Hasil Ujian</dt>
+            <dd>
+                <span class="badge b-hijau">Nilai {{ $p->hasil_nilai }}@if($p->nilai_angka) ({{ $p->nilai_angka }})@endif</span>
+                {{ $p->hasil_status }} · {{ $p->tanggal_berita_acara?->translatedFormat('j F Y') }}
+                @if ($p->berita_acara_file)
+                    <a class="btn sek kecil" style="margin-left:8px" target="_blank" href="{{ route('berita_acara.scan', $p) }}">Lihat Scan Berita Acara</a>
+                @endif
+            </dd>
+        @endif
     </dl>
 </div>
 
