@@ -76,12 +76,9 @@ Untuk mencoba di komputer sendiri: `php artisan serve` lalu buka http://localhos
 
 ## Akun awal (dari seeder)
 
-| Peran | Email | Kata sandi |
-|---|---|---|
-| Admin (verifikator) | admin@uss.ac.id | admin12345 |
-| Kaprodi Teknik Informatika | kaprodi@uss.ac.id | kaprodi12345 |
+Atur kata sandi awal sebelum menjalankan seeder lewat variabel `.env` (`SIPSEM_ADMIN_PASSWORD` dan `SIPSEM_KAPRODI_PASSWORD`). Jika tidak diatur, seeder akan membuat kata sandi acak.
 
-**Segera ganti** kata sandi/akun ini setelah instalasi. Admin bisa menambah akun admin dan Kaprodi lain lewat menu **Akun**. Kaprodi mengelola daftar dosen lewat menu **Dosen**.
+Admin dapat mengelola akun Admin, Kaprodi, dan Dosen lewat menu **Akun**, sedangkan Kaprodi mengelola daftar dosen lewat menu **Data Dosen**.
 
 ## Pengaturan
 
@@ -115,4 +112,4 @@ Untuk mencoba di komputer sendiri: `php artisan serve` lalu buka http://localhos
    - `APP_PORT`: port host yang dipakai (default `8080`)
    - `DB_PASSWORD` & `MYSQL_ROOT_PASSWORD`: ganti dengan kata sandi yang kuat
 4. Klik **Deploy the stack**. Container otomatis menunggu MySQL siap, menjalankan `migrate --force`, mengisi data awal (prodi, 38 dosen, akun Admin & Kaprodi) jika database masih kosong, dan mengaktifkan cache produksi.
-5. Setelah login sebagai Admin (`admin@uss.ac.id` / `admin12345`), segera ganti kata sandi dan atur **Pengaturan Email (SMTP)** lewat menu Admin agar verifikasi email berjalan otomatis.
+5. Setelah login sebagai Admin (`admin@uss.ac.id`), segera ganti kata sandi dan atur **Pengaturan Email (SMTP)** lewat menu Admin agar verifikasi email berjalan otomatis.

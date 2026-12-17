@@ -6,6 +6,7 @@ use App\Models\Dosen;
 use App\Models\Prodi;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -78,8 +79,11 @@ class DatabaseSeeder extends Seeder
             );
         }
 
+        $adminPass = env('SIPSEM_ADMIN_PASSWORD') ?: Str::random(16);
+        $kaprodiPass = env('SIPSEM_KAPRODI_PASSWORD') ?: Str::random(16);
+
         User::firstOrCreate(['email' => 'admin@uss.ac.id'], [
-            'name' => 'Heru', 'role' => 'admin', 'password' => 'admin12345',
+            'name' => 'Heru', 'role' => 'admin', 'password' => $adminPass,
         ])->forceFill(['email_verified_at' => now()])->save();
 
         $kaprodis = [
@@ -97,7 +101,7 @@ class DatabaseSeeder extends Seeder
                 'role' => 'kaprodi',
                 'prodi_id' => $prodiMap[$prodiNama],
                 'nidn' => $nuptk,
-                'password' => 'kaprodi12345',
+                'password' => $kaprodiPass,
             ])->forceFill(['email_verified_at' => now()])->save();
         }
     }
