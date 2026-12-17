@@ -170,7 +170,7 @@ class AdminController extends Controller
         if ($data['role'] === 'dosen' && ! empty($data['dosen_id'])) {
             $dosen = Dosen::find($data['dosen_id']);
             $data['prodi_id'] = $dosen?->prodi_id;
-            $data['nidn'] = $data['nidn'] ?: $dosen?->nidn;
+            $data['nidn'] = ($data['nidn'] ?? null) ?: $dosen?->nidn;
         }
 
         $user = User::create($data);
