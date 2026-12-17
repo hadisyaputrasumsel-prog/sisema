@@ -385,23 +385,31 @@ class AlurSeminarTest extends TestCase
             'ruang' => 'Lab 1',
         ]);
 
-        $scan = UploadedFile::fake()->create('berita-acara.pdf', 300, 'application/pdf');
+        $scan1 = UploadedFile::fake()->create('berita-acara.pdf', 300, 'application/pdf');
+        $scan2 = UploadedFile::fake()->create('penilaian.pdf', 250, 'application/pdf');
         $this->actingAs($akunDosen)->post("/dosen/berita-acara/{$p->id}", [
             'tanggal_berita_acara' => '2026-12-06',
             'judul' => 'Teknik Pembenihan Ikan Nila Revisi',
             'hasil_status' => 'Lulus dengan syarat: Perbaikan laporan',
             'hasil_nilai' => 'A',
             'nilai_angka' => '86.30',
-            'berita_acara_file' => $scan,
+            'lampiran_keterangan' => ['Berita Acara Hasil Ujian', 'Lembar Penilaian Penguji'],
+            'lampiran_file' => [$scan1, $scan2],
         ])->assertRedirect(route('dosen.index'));
 
         $p->refresh();
         $this->assertSame('Lulus dengan syarat: Perbaikan laporan', $p->hasil_status);
         $this->assertSame('A', $p->hasil_nilai);
         $this->assertSame('Teknik Pembenihan Ikan Nila Revisi', $p->judul);
-        Storage::disk('local')->assertExists($p->berita_acara_file);
+        $this->assertCount(2, $p->daftarScanBeritaAcara());
+        Storage::disk('local')->assertExists($p->berita_acara_files[0]['path']);
+        Storage::disk('local')->assertExists($p->berita_acara_files[1]['path']);
 
-        $this->actingAs($akunDosen)->get("/berita-acara/{$p->id}/scan")->assertOk();
-        $this->actingAs($mhs)->get('/mahasiswa')->assertOk()->assertSee('Lulus dengan syarat: Perbaikan laporan')->assertSee('Nilai: A');
+        $this->actingAs($akunDosen)->get("/berita-acara/{$p->id}/scan/0")->assertOk();
+        $this->actingAs($akunDosen)->get("/berita-acara/{$p->id}/scan/1")->assertOk();
+        $this->actingAs($mhs)->get('/mahasiswa')->assertOk()
+            ->assertSee('Lulus dengan syarat: Perbaikan laporan')
+            ->assertSee('Nilai: A')
+            ->assertSee('Lembar Penilaian Penguji');
     }
 }

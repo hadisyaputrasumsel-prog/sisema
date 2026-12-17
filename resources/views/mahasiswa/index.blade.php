@@ -63,8 +63,13 @@
             <div class="alert ok" style="margin-top:12px;margin-bottom:0">
                 <b>Hasil Ujian Seminar ({{ $item->tanggal_berita_acara?->translatedFormat('j F Y') }}):</b>
                 {{ $item->hasil_status }} · <b>Nilai: {{ $item->hasil_nilai }}</b>@if($item->nilai_angka) ({{ $item->nilai_angka }})@endif
-                @if ($item->berita_acara_file)
-                    <div style="margin-top:6px"><a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', $item) }}">Lihat Scan Berita Acara</a></div>
+                @php $scans = $item->daftarScanBeritaAcara(); @endphp
+                @if (! empty($scans))
+                    <div class="baris" style="margin-top:6px;gap:6px">
+                        @foreach ($scans as $idx => $scan)
+                            <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', [$item, $idx]) }}">{{ $scan['keterangan'] }}</a>
+                        @endforeach
+                    </div>
                 @endif
             </div>
         @endif

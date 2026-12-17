@@ -2,7 +2,7 @@
 @section('title', 'Berita Acara Hasil Ujian')
 @section('content')
 <p><a href="{{ route('dosen.index') }}">&larr; Kembali ke Dashboard Pembimbing</a></p>
-<div class="card" style="max-width:720px">
+<div class="card" style="max-width:760px">
     <h1>Berita Acara Hasil Ujian Seminar</h1>
     <dl class="data" style="margin-bottom:16px">
         <dt>Mahasiswa</dt><dd>{{ $p->nama }} ({{ $p->nim }})</dd>
@@ -44,13 +44,45 @@
         <label for="judul">Judul Laporan</label>
         <textarea id="judul" name="judul" required>{{ old('judul', $p->judul) }}</textarea>
 
-        <label for="berita_acara_file">Upload File Scan Berita Acara &amp; Penilaian (PDF, JPG, PNG · maks. 10 MB)</label>
-        @if ($p->berita_acara_file)
-            <div style="margin:6px 0 8px">
-                <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', $p) }}">Lihat file scan terunggah</a>
+        @php $scanList = $p->daftarScanBeritaAcara(); @endphp
+        @if (! empty($scanList))
+            <label>File Scan Terunggah</label>
+            <div style="margin:6px 0 12px">
+                @foreach ($scanList as $idx => $item)
+                    <div class="baris antara" style="padding:8px 10px;border:1px solid var(--garis);border-radius:8px;margin-bottom:6px">
+                        <div class="baris" style="gap:8px">
+                            <b>{{ $idx + 1 }}. {{ $item['keterangan'] }}</b>
+                            <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', [$p, $idx]) }}">Lihat file</a>
+                        </div>
+                        <label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:400;color:var(--merah)">
+                            <input type="checkbox" name="hapus_lampiran[]" value="{{ $idx }}" style="width:auto"> Hapus
+                        </label>
+                    </div>
+                @endforeach
             </div>
         @endif
-        <input id="berita_acara_file" type="file" name="berita_acara_file" accept=".pdf,.jpg,.jpeg,.png" @required(! $p->berita_acara_file)>
+
+        <div class="baris antara" style="margin-top:14px">
+            <label style="margin:0">Upload File Scan (PDF, JPG, PNG · maks. 10 MB per file)</label>
+            <button type="button" class="sek kecil" onclick="tambahLampiran()">+ Tambah file lagi</button>
+        </div>
+        <datalist id="opsi-keterangan-ba">
+            <option value="Berita Acara Hasil Ujian">
+            <option value="Lembar Penilaian Ujian Seminar">
+            <option value="Saran Perbaikan Laporan">
+        </datalist>
+        <div id="daftar-lampiran" style="margin-top:8px">
+            <div class="grid2" style="padding:10px;border:1px solid var(--garis);border-radius:8px;margin-bottom:8px;align-items:end">
+                <div>
+                    <label style="margin-top:0">Keterangan File</label>
+                    <input name="lampiran_keterangan[]" list="opsi-keterangan-ba" placeholder="mis. Berita Acara Hasil Ujian" value="{{ empty($scanList) ? 'Berita Acara Hasil Ujian' : '' }}">
+                </div>
+                <div>
+                    <label style="margin-top:0">Pilih File Scan</label>
+                    <input type="file" name="lampiran_file[]" accept=".pdf,.jpg,.jpeg,.png" @required(empty($scanList))>
+                </div>
+            </div>
+        </div>
 
         <div class="baris" style="margin-top:16px">
             <button>Simpan Berita Acara</button>
@@ -58,4 +90,23 @@
         </div>
     </form>
 </div>
+<script>
+    function tambahLampiran() {
+        const wrap = document.getElementById('daftar-lampiran');
+        const row = document.createElement('div');
+        row.className = 'grid2';
+        row.style.cssText = 'padding:10px;border:1px solid var(--garis);border-radius:8px;margin-bottom:8px;align-items:end';
+        row.innerHTML = `
+            <div>
+                <label style="margin-top:0">Keterangan File</label>
+                <input name="lampiran_keterangan[]" list="opsi-keterangan-ba" placeholder="mis. Lembar Penilaian / Saran Perbaikan">
+            </div>
+            <div>
+                <label style="margin-top:0">Pilih File Scan</label>
+                <input type="file" name="lampiran_file[]" accept=".pdf,.jpg,.jpeg,.png">
+            </div>
+        `;
+        wrap.appendChild(row);
+    }
+</script>
 @endsection

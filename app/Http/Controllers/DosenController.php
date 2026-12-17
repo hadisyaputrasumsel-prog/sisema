@@ -74,18 +74,24 @@ class DosenController extends Controller
     {
         $this->cekAksesBeritaAcara($request, $pendaftaran);
 
-        $wajibFile = empty($pendaftaran->berita_acara_file) ? 'required' : 'nullable';
         $data = $request->validate([
             'tanggal_berita_acara' => ['required', 'date'],
             'judul' => ['required', 'string', 'max:500'],
             'hasil_status' => ['required', Rule::in(Pendaftaran::HASIL_STATUS)],
             'hasil_nilai' => ['required', Rule::in(Pendaftaran::HASIL_NILAI)],
             'nilai_angka' => ['nullable', 'numeric', 'between:0,100'],
-            'berita_acara_file' => [$wajibFile, 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'berita_acara_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'lampiran_file' => ['nullable', 'array'],
+            'lampiran_file.*' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'lampiran_keterangan' => ['nullable', 'array'],
+            'lampiran_keterangan.*' => ['nullable', 'string', 'max:150'],
+            'hapus_lampiran' => ['nullable', 'array'],
+            'hapus_lampiran.*' => ['integer', 'min:0'],
         ], [
-            'berita_acara_file.required' => 'File scan berita acara wajib diunggah.',
             'berita_acara_file.mimes' => 'File scan harus berupa PDF, JPG, atau PNG.',
             'berita_acara_file.max' => 'Ukuran file scan maksimal 10 MB.',
+            'lampiran_file.*.mimes' => 'Setiap file scan harus berupa PDF, JPG, atau PNG.',
+            'lampiran_file.*.max' => 'Ukuran setiap file scan maksimal 10 MB.',
         ], [
             'tanggal_berita_acara' => 'tanggal ujian / berita acara',
             'judul' => 'judul laporan',
@@ -94,16 +100,47 @@ class DosenController extends Controller
             'nilai_angka' => 'nilai angka',
         ]);
 
-        if ($request->hasFile('berita_acara_file')) {
-            if ($pendaftaran->berita_acara_file) {
-                Storage::disk('local')->delete($pendaftaran->berita_acara_file);
+        $existing = $pendaftaran->daftarScanBeritaAcara();
+        $hapus = array_map('intval', $request->input('hapus_lampiran', []));
+        $files = [];
+        foreach ($existing as $idx => $item) {
+            if (in_array($idx, $hapus, true)) {
+                if (! empty($item['path'])) {
+                    Storage::disk('local')->delete($item['path']);
+                }
+                continue;
             }
-            $data['berita_acara_file'] = $request->file('berita_acara_file')->store("berita_acara/{$pendaftaran->id}", 'local');
-        } else {
-            unset($data['berita_acara_file']);
+            $files[] = $item;
         }
 
+        if ($request->hasFile('berita_acara_file')) {
+            $files[] = [
+                'keterangan' => 'Scan Berita Acara',
+                'path' => $request->file('berita_acara_file')->store("berita_acara/{$pendaftaran->id}", 'local'),
+            ];
+        }
+
+        $keterangans = $request->input('lampiran_keterangan', []);
+        foreach ($request->file('lampiran_file', []) as $idx => $uploaded) {
+            if (! $uploaded) {
+                continue;
+            }
+            $ket = trim((string) ($keterangans[$idx] ?? ''));
+            $files[] = [
+                'keterangan' => $ket !== '' ? $ket : 'Lampiran Berita Acara '.(count($files) + 1),
+                'path' => $uploaded->store("berita_acara/{$pendaftaran->id}", 'local'),
+            ];
+        }
+
+        if (empty($files)) {
+            return back()->withInput()->withErrors(['lampiran_file' => 'Minimal 1 file scan berita acara wajib diunggah.']);
+        }
+
+        unset($data['berita_acara_file'], $data['lampiran_file'], $data['lampiran_keterangan'], $data['hapus_lampiran']);
+
         $pendaftaran->update($data + [
+            'berita_acara_files' => $files,
+            'berita_acara_file' => $files[0]['path'] ?? null,
             'berita_acara_oleh' => $request->user()->id,
             'berita_acara_pada' => now(),
         ]);
@@ -111,7 +148,7 @@ class DosenController extends Controller
         return redirect()->route('dosen.index')->with('ok', 'Berita acara hasil ujian '.$pendaftaran->nama.' berhasil disimpan.');
     }
 
-    public function scanBeritaAcara(Request $request, Pendaftaran $pendaftaran)
+    public function scanBeritaAcara(Request $request, Pendaftaran $pendaftaran, ?int $index = null)
     {
         $user = $request->user();
         $dosenId = $user->effectiveDosenId();
@@ -123,9 +160,12 @@ class DosenController extends Controller
         ]), true);
 
         abort_unless($user->isRole('admin', 'kaprodi') || $pendaftaran->user_id === $user->id || $isDosenTerkait, 403);
-        abort_unless($pendaftaran->berita_acara_file && Storage::disk('local')->exists($pendaftaran->berita_acara_file), 404, 'File scan berita acara tidak ditemukan.');
 
-        return Storage::disk('local')->response($pendaftaran->berita_acara_file);
+        $daftar = $pendaftaran->daftarScanBeritaAcara();
+        $path = $daftar[$index ?? 0]['path'] ?? null;
+        abort_unless($path && Storage::disk('local')->exists($path), 404, 'File scan berita acara tidak ditemukan.');
+
+        return Storage::disk('local')->response($path);
     }
 
     private function cekAksesBeritaAcara(Request $request, Pendaftaran $p): void

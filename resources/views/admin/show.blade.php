@@ -23,8 +23,13 @@
             <dd>
                 <span class="badge b-hijau">Nilai {{ $p->hasil_nilai }}@if($p->nilai_angka) ({{ $p->nilai_angka }})@endif</span>
                 {{ $p->hasil_status }} · {{ $p->tanggal_berita_acara?->translatedFormat('j F Y') }}
-                @if ($p->berita_acara_file)
-                    <a class="btn sek kecil" style="margin-left:8px" target="_blank" href="{{ route('berita_acara.scan', $p) }}">Lihat Scan Berita Acara</a>
+                @php $scans = $p->daftarScanBeritaAcara(); @endphp
+                @if (! empty($scans))
+                    <div class="baris" style="margin-top:6px;gap:6px">
+                        @foreach ($scans as $idx => $scan)
+                            <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', [$p, $idx]) }}">{{ $scan['keterangan'] }}</a>
+                        @endforeach
+                    </div>
                 @endif
             </dd>
         @endif

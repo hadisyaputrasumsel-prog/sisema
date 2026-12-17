@@ -68,7 +68,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Berkas unggahan mahasiswa bisa dilihat oleh pemilik, admin, dan kaprodi
     Route::get('/berkas/{pendaftaran}/{index}', [MahasiswaController::class, 'berkas'])->whereNumber('index')->name('berkas.lihat');
     // Scan berita acara bisa dilihat oleh pemilik, admin, kaprodi, dan dosen terkait
-    Route::get('/berita-acara/{pendaftaran}/scan', [DosenController::class, 'scanBeritaAcara'])->name('berita_acara.scan');
+    Route::get('/berita-acara/{pendaftaran}/scan/{index?}', [DosenController::class, 'scanBeritaAcara'])->whereNumber('index')->name('berita_acara.scan');
 
     Route::middleware('role:kaprodi')->prefix('kaprodi')->name('kaprodi.')->group(function () {
         Route::get('/', [KaprodiController::class, 'index'])->name('index');

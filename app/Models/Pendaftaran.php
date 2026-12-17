@@ -77,13 +77,14 @@ class Pendaftaran extends Model
         'user_id', 'nama', 'nim', 'prodi_id', 'semester', 'jenis', 'periode', 'no_hp', 'dosen_pembimbing_id', 'dosen_pembimbing_2_id', 'judul', 'berkas',
         'status', 'ceklist', 'catatan', 'verifikator_id', 'diverifikasi_pada',
         'dosen_penguji_id', 'ketua_penguji_id', 'tanggal_ujian', 'jam_ujian', 'jam_selesai', 'ruang', 'dijadwalkan_oleh',
-        'tanggal_berita_acara', 'hasil_status', 'hasil_nilai', 'nilai_angka', 'berita_acara_file', 'berita_acara_oleh', 'berita_acara_pada',
+        'tanggal_berita_acara', 'hasil_status', 'hasil_nilai', 'nilai_angka', 'berita_acara_file', 'berita_acara_files', 'berita_acara_oleh', 'berita_acara_pada',
     ];
 
     protected function casts(): array
     {
         return [
             'berkas' => 'array',
+            'berita_acara_files' => 'array',
             'ceklist' => 'array',
             'diverifikasi_pada' => 'datetime',
             'tanggal_ujian' => 'date',
@@ -145,6 +146,16 @@ class Pendaftaran extends Model
     public function jamUjianSingkat(): ?string
     {
         return $this->jam_ujian ? substr($this->jam_ujian, 0, 5) : null;
+    }
+
+    public function daftarScanBeritaAcara(): array
+    {
+        $files = $this->berita_acara_files ?? [];
+        if (empty($files) && $this->berita_acara_file) {
+            return [['keterangan' => 'Scan Berita Acara', 'path' => $this->berita_acara_file]];
+        }
+
+        return array_values($files);
     }
 
     public function jamSelesaiSingkat(): ?string
