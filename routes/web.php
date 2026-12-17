@@ -37,7 +37,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/pendaftaran', [MahasiswaController::class, 'simpan'])->name('simpan');
     });
 
-    Route::middleware('role:dosen')->prefix('dosen')->name('dosen.')->group(function () {
+    Route::middleware('role:dosen,kaprodi')->prefix('dosen')->name('dosen.')->group(function () {
         Route::get('/', [DosenController::class, 'index'])->name('index');
     });
 

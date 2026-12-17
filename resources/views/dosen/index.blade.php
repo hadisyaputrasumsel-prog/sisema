@@ -24,8 +24,8 @@
         <div>
             <h1 style="margin:0">Dashboard Pembimbing &amp; Penguji</h1>
             <div class="muted">
-                {{ $user->dosen?->nama ?? $user->name }}
-                @if ($user->dosen?->prodi) · {{ $user->dosen->prodi->nama }} @endif
+                {{ $dosen?->nama ?? $user->name }}
+                @if ($dosen?->prodi) · {{ $dosen->prodi->nama }} @endif
             </div>
         </div>
         <form method="GET" class="baris">
@@ -37,7 +37,7 @@
         </form>
     </div>
 
-    @if (! $user->dosen_id)
+    @if (! $dosenId)
         <div class="alert err" style="margin-top:14px">Akun ini belum dihubungkan ke data dosen. Hubungi Admin untuk menghubungkan akun ke data dosen pada menu Akun.</div>
     @else
         <div class="tabs" style="margin-top:14px">
@@ -64,7 +64,7 @@
                     <td>{{ $p->ruang }}</td>
                     <td><b>{{ $p->nama }}</b><br><span class="muted">{{ $p->nim }} · {{ $p->jenis }}</span></td>
                     <td>
-                        @if ($p->ketua_penguji_id === $user->dosen_id || ($p->ketua_penguji_id === null && $p->dosen_pembimbing_id === $user->dosen_id))
+                        @if ($p->ketua_penguji_id === $dosenId || ($p->ketua_penguji_id === null && $p->dosen_pembimbing_id === $dosenId))
                             <span class="badge b-biru">Ketua Penguji</span>
                         @else
                             <span class="badge b-hijau">Penguji</span>
@@ -109,7 +109,7 @@
                         <div class="muted" style="margin-top:2px">{{ $p->judul }}</div>
                     </td>
                     <td>
-                        @if ($p->dosen_pembimbing_2_id === $user->dosen_id)
+                        @if ($p->dosen_pembimbing_2_id === $dosenId)
                             <span class="badge b-abu">Pembimbing 2</span>
                         @elseif ($p->dosen_pembimbing_2_id)
                             <span class="badge b-biru">Pembimbing 1</span>

@@ -43,6 +43,22 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsTo(Dosen::class);
     }
 
+    public function effectiveDosenId(): ?int
+    {
+        if ($this->dosen_id) {
+            return $this->dosen_id;
+        }
+
+        if ($this->role === 'kaprodi') {
+            return Dosen::query()
+                ->when($this->nidn, fn ($q) => $q->where('nidn', $this->nidn))
+                ->orWhere('nama', $this->name)
+                ->value('id');
+        }
+
+        return null;
+    }
+
     public function pendaftaran(): HasOne
     {
         return $this->hasOne(Pendaftaran::class)->latestOfMany();

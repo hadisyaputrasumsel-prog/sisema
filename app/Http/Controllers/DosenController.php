@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Dosen;
 use App\Models\Pendaftaran;
 use App\Models\Setting;
 use Illuminate\Http\Request;
@@ -11,7 +12,8 @@ class DosenController extends Controller
     public function index(Request $request)
     {
         $user = $request->user()->load('dosen.prodi');
-        $dosenId = $user->dosen_id;
+        $dosenId = $user->effectiveDosenId();
+        $dosen = $user->dosen ?? ($dosenId ? Dosen::with('prodi')->find($dosenId) : null);
         $tab = $request->query('tab', 'bimbingan');
         $periode = $request->query('periode', '');
 
@@ -43,6 +45,8 @@ class DosenController extends Controller
 
         return view('dosen.index', [
             'user' => $user,
+            'dosen' => $dosen,
+            'dosenId' => $dosenId,
             'tab' => $tab,
             'periode' => $periode,
             'periodes' => $periodes,

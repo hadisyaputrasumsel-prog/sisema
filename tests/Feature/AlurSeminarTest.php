@@ -342,5 +342,13 @@ class AlurSeminarTest extends TestCase
             ->assertOk()
             ->assertSee('Mahasiswa Bimbingan')
             ->assertSee('Audit Sistem Kampus');
+
+        // Kaprodi yang terdaftar sebagai dosen juga memiliki menu Pembimbing & akses /dosen
+        $kaprodi = User::where('role', 'kaprodi')->first();
+        $this->actingAs($kaprodi)->get('/kaprodi')
+            ->assertOk()
+            ->assertSee('Menu Pembimbing')
+            ->assertSee('Mahasiswa Bimbingan');
+        $this->get('/dosen')->assertOk()->assertSee('Dashboard Pembimbing');
     }
 }

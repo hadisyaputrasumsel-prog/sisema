@@ -50,6 +50,13 @@
                     <a href="{{ route('kaprodi.index') }}" @class(['aktif' => request()->routeIs('kaprodi.index', 'kaprodi.jadwal')])>Jadwal Ujian</a>
                     <a href="{{ route('kaprodi.dosen') }}" @class(['aktif' => request()->routeIs('kaprodi.dosen')])>Data Dosen</a>
                 </nav>
+                @if (auth()->user()->effectiveDosenId())
+                    <div class="sidebar-title" style="margin-top:14px">Menu Pembimbing</div>
+                    <nav class="sidebar-nav">
+                        <a href="{{ route('dosen.index', ['tab' => 'bimbingan']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab', 'bimbingan') !== 'menguji'])>Mahasiswa Bimbingan</a>
+                        <a href="{{ route('dosen.index', ['tab' => 'menguji']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab') === 'menguji'])>Jadwal Menguji</a>
+                    </nav>
+                @endif
             @elseif (auth()->user()->isRole('dosen'))
                 <div class="sidebar-title">Menu Pembimbing</div>
                 <nav class="sidebar-nav">
