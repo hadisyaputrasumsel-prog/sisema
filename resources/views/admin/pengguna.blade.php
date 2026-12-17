@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('title', 'Akun admin & Kaprodi')
+@section('title', 'Akun petugas & dosen')
 @section('content')
 <div class="card">
-    <h1>Akun admin &amp; Kaprodi</h1>
-    <p class="muted">Mahasiswa membuat akun sendiri. Akun admin dan Kaprodi dikelola di sini.</p>
+    <h1>Akun Admin, Kaprodi &amp; Dosen</h1>
+    <p class="muted">Mahasiswa membuat akun sendiri. Akun Admin, Kaprodi, dan Dosen Pembimbing dikelola di sini.</p>
     <div class="table-wrap">
     <table>
         <tr>
@@ -20,8 +20,8 @@
                 @if ($u->nidn)<br><span class="muted">NUPTK. {{ $u->nidn }}</span>@endif
             </td>
             <td>{{ $u->email }}</td>
-            <td><span class="badge {{ $u->role === 'admin' ? 'b-biru' : 'b-hijau' }}">{{ \App\Models\User::ROLES[$u->role] }}</span></td>
-            <td>{{ $u->prodi?->nama ?? 'Semua' }}</td>
+            <td><span class="badge {{ $u->role === 'admin' ? 'b-biru' : ($u->role === 'kaprodi' ? 'b-hijau' : 'b-kuning') }}">{{ \App\Models\User::ROLES[$u->role] }}</span></td>
+            <td>{{ $u->prodi?->nama ?? 'Semua' }}@if($u->role === 'dosen' && $u->dosen)<br><span class="muted">Data dosen: {{ $u->dosen->nama }}</span>@endif</td>
             <td style="white-space:nowrap">
                 <div class="baris" style="gap:6px">
                     <button type="button" class="sek kecil" onclick="toggleEdit({{ $u->id }})">Ubah</button>
@@ -56,6 +56,13 @@
                                     @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected($u->prodi_id == $pr->id)>{{ $pr->nama }}</option>@endforeach
                                 </select>
                             </div>
+                        @elseif ($u->role === 'dosen')
+                            <div>
+                                <label>Terhubung ke Data Dosen</label>
+                                <select name="dosen_id">
+                                    @foreach ($dosens as $d)<option value="{{ $d->id }}" @selected($u->dosen_id == $d->id)>{{ $d->nama }}@if($d->prodi) — {{ $d->prodi->nama }}@endif</option>@endforeach
+                                </select>
+                            </div>
                         @endif
                         <div>
                             <label>Kata sandi baru (kosongkan jika tidak diubah)</label>
@@ -87,12 +94,21 @@
         <div class="grid2">
             <div><label>Nama</label><input name="name" value="{{ old('name') }}" required></div>
             <div><label>Email</label><input name="email" type="email" value="{{ old('email') }}" required></div>
-            <div><label>Peran</label><select name="role"><option value="admin" @selected(old('role') === 'admin')>Admin (Verifikator)</option><option value="kaprodi" @selected(old('role') === 'kaprodi')>Ketua Program Studi</option></select></div>
-            <div><label>Program studi (untuk Kaprodi)</label><select name="prodi_id"><option value="">-</option>@foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected(old('prodi_id') == $pr->id)>{{ $pr->nama }}</option>@endforeach</select></div>
-            <div><label>NUPTK (opsional, untuk Kaprodi)</label><input name="nidn" value="{{ old('nidn') }}"></div>
+            <div><label>Peran</label><select name="role" id="role-select" onchange="toggleRoleFields()"><option value="admin" @selected(old('role') === 'admin')>Admin (Verifikator)</option><option value="kaprodi" @selected(old('role') === 'kaprodi')>Ketua Program Studi</option><option value="dosen" @selected(old('role') === 'dosen')>Dosen (Pembimbing / Penguji)</option></select></div>
+            <div id="wrap-prodi"><label>Program studi (untuk Kaprodi)</label><select name="prodi_id"><option value="">-</option>@foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected(old('prodi_id') == $pr->id)>{{ $pr->nama }}</option>@endforeach</select></div>
+            <div id="wrap-dosen" style="display:none"><label>Data dosen (untuk Dosen Pembimbing)</label><select name="dosen_id"><option value="">-- pilih dosen --</option>@foreach ($dosens as $d)<option value="{{ $d->id }}" @selected(old('dosen_id') == $d->id)>{{ $d->nama }}@if($d->prodi) — {{ $d->prodi->nama }}@endif</option>@endforeach</select></div>
+            <div><label>NUPTK (opsional)</label><input name="nidn" value="{{ old('nidn') }}"></div>
             <div><label>Kata sandi awal (min. 8)</label><input name="password" type="text" required></div>
         </div>
         <div style="margin-top:14px"><button>Tambah akun</button></div>
     </form>
 </div>
+<script>
+    function toggleRoleFields() {
+        const role = document.getElementById('role-select')?.value;
+        document.getElementById('wrap-prodi').style.display = role === 'kaprodi' ? 'block' : 'none';
+        document.getElementById('wrap-dosen').style.display = role === 'dosen' ? 'block' : 'none';
+    }
+    toggleRoleFields();
+</script>
 @endsection

@@ -145,7 +145,14 @@ class MahasiswaController extends Controller
     public function berkas(Request $request, Pendaftaran $pendaftaran, int $index)
     {
         $user = $request->user();
-        abort_unless($user->isRole('admin', 'kaprodi') || $pendaftaran->user_id === $user->id, 403);
+        $isDosenTerkait = $user->isRole('dosen') && $user->dosen_id && in_array($user->dosen_id, array_filter([
+            $pendaftaran->dosen_pembimbing_id,
+            $pendaftaran->dosen_pembimbing_2_id,
+            $pendaftaran->dosen_penguji_id,
+            $pendaftaran->ketua_penguji_id,
+        ]), true);
+
+        abort_unless($user->isRole('admin', 'kaprodi') || $pendaftaran->user_id === $user->id || $isDosenTerkait, 403);
         abort_unless(array_key_exists($index, Pendaftaran::berkasUnggahUntuk($pendaftaran->jenis)), 404, 'Berkas tidak ditemukan.');
 
         $path = $pendaftaran->berkas[$index] ?? null;

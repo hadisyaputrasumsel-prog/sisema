@@ -316,4 +316,31 @@ class AlurSeminarTest extends TestCase
         $this->actingAs($admin)->delete('/admin/informasi/0')->assertRedirect();
         $this->actingAs($mhsIlkom)->get('/mahasiswa')->assertOk()->assertDontSee('Batas Pendaftaran Ilkom');
     }
+
+    public function test_admin_buat_akun_dosen_dan_akses_dashboard_pembimbing(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $dosen = Dosen::first();
+
+        $this->actingAs($admin)->post('/admin/pengguna', [
+            'name' => $dosen->nama,
+            'email' => 'dosen@uss.ac.id',
+            'role' => 'dosen',
+            'dosen_id' => $dosen->id,
+            'password' => 'rahasia123',
+        ])->assertRedirect();
+
+        $akunDosen = User::where('email', 'dosen@uss.ac.id')->first();
+        $this->assertSame('dosen', $akunDosen->role);
+        $this->assertSame($dosen->id, $akunDosen->dosen_id);
+
+        $mhs = User::create(['name' => 'Rani', 'email' => 'rani@x.com', 'password' => 'rahasia123', 'nim' => '24552010090', 'role' => 'mahasiswa']);
+        $mhs->forceFill(['email_verified_at' => now()])->save();
+        $mhs->pendaftarans()->create($this->dataForm(['nama' => 'Rani', 'nim' => '24552010090', 'dosen_pembimbing_id' => $dosen->id, 'judul' => 'Audit Sistem Kampus']));
+
+        $this->actingAs($akunDosen)->get('/dosen')
+            ->assertOk()
+            ->assertSee('Mahasiswa Bimbingan')
+            ->assertSee('Audit Sistem Kampus');
+    }
 }

@@ -16,11 +16,12 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public const ROLES = [
         'mahasiswa' => 'Mahasiswa',
+        'dosen' => 'Dosen (Pembimbing / Penguji)',
         'admin' => 'Admin (Verifikator)',
         'kaprodi' => 'Ketua Program Studi',
     ];
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'nidn'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'dosen_id', 'nidn'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -35,6 +36,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function prodi(): BelongsTo
     {
         return $this->belongsTo(Prodi::class);
+    }
+
+    public function dosen(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class);
     }
 
     public function pendaftaran(): HasOne
@@ -57,6 +63,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return match ($this->role) {
             'admin' => 'admin.index',
             'kaprodi' => 'kaprodi.index',
+            'dosen' => 'dosen.index',
             default => 'mahasiswa.index',
         };
     }

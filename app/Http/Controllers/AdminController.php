@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Dosen;
 use App\Models\Pendaftaran;
 use App\Models\Prodi;
 use App\Models\Setting;
@@ -141,12 +142,13 @@ class AdminController extends Controller
         return view('cetak.checklist', ['p' => $pendaftaran->load(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'verifikator'])]);
     }
 
-    // ---------- Kelola akun admin & kaprodi ----------
+    // ---------- Kelola akun admin, kaprodi & dosen ----------
     public function pengguna()
     {
         return view('admin.pengguna', [
-            'users' => User::whereIn('role', ['admin', 'kaprodi'])->with('prodi')->orderBy('role')->get(),
+            'users' => User::whereIn('role', ['admin', 'kaprodi', 'dosen'])->with(['prodi', 'dosen.prodi'])->orderBy('role')->orderBy('name')->get(),
             'prodis' => Prodi::orderBy('nama')->get(),
+            'dosens' => Dosen::with('prodi')->aktif()->get(),
         ]);
     }
 
@@ -155,11 +157,21 @@ class AdminController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
-            'role' => ['required', Rule::in(['admin', 'kaprodi'])],
+            'role' => ['required', Rule::in(['admin', 'kaprodi', 'dosen'])],
             'prodi_id' => ['nullable', 'required_if:role,kaprodi', 'exists:prodis,id'],
+            'dosen_id' => ['nullable', 'required_if:role,dosen', 'exists:dosens,id'],
             'nidn' => ['nullable', 'string', 'max:20'],
             'password' => ['required', PasswordRule::min(8)],
-        ], ['prodi_id.required_if' => 'Kaprodi harus memiliki program studi.']);
+        ], [
+            'prodi_id.required_if' => 'Kaprodi harus memiliki program studi.',
+            'dosen_id.required_if' => 'Akun dosen harus dihubungkan ke data dosen.',
+        ]);
+
+        if ($data['role'] === 'dosen' && ! empty($data['dosen_id'])) {
+            $dosen = Dosen::find($data['dosen_id']);
+            $data['prodi_id'] = $dosen?->prodi_id;
+            $data['nidn'] = $data['nidn'] ?: $dosen?->nidn;
+        }
 
         $user = User::create($data);
         $user->forceFill(['email_verified_at' => now()])->save();
@@ -176,8 +188,14 @@ class AdminController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'nidn' => ['nullable', 'string', 'max:20'],
             'prodi_id' => ['nullable', 'exists:prodis,id'],
+            'dosen_id' => ['nullable', 'exists:dosens,id'],
             'password' => ['nullable', PasswordRule::min(8)],
         ]);
+
+        if ($user->role === 'dosen' && ! empty($data['dosen_id'])) {
+            $dosen = Dosen::find($data['dosen_id']);
+            $data['prodi_id'] = $dosen?->prodi_id;
+        }
 
         if (empty($data['password'])) {
             unset($data['password']);
