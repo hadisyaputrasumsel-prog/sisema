@@ -51,12 +51,19 @@
             <a href="{{ route('admin.index', ['status' => $k, 'periode' => $periode]) }}" @class(['aktif' => $status === $k])>{{ $t }} ({{ $k === 'semua' ? $jumlah->sum() : ($jumlah[$k] ?? 0) }})</a>
         @endforeach
     </div>
+    @if ($status === 'terjadwal')
+        <div class="baris" style="margin-bottom:12px">
+            <a href="{{ route('admin.index', ['status' => 'terjadwal', 'periode' => $periode]) }}" class="btn {{ $ba === '' ? '' : 'sek' }} kecil">Semua</a>
+            <a href="{{ route('admin.index', ['status' => 'terjadwal', 'periode' => $periode, 'ba' => 'sudah']) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara</a>
+            <a href="{{ route('admin.index', ['status' => 'terjadwal', 'periode' => $periode, 'ba' => 'belum']) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara</a>
+        </div>
+    @endif
     @if ($list->isEmpty())
         <p class="muted">Belum ada data.</p>
     @else
     <div class="table-wrap">
     <table>
-        <tr><th>NIM</th><th>Nama</th><th>Jenis</th><th>Judul</th><th>Berkas</th><th>Status</th><th></th></tr>
+        <tr><th>NIM</th><th>Nama</th><th>Jenis</th><th>Judul</th><th>Berkas</th><th>Status</th><th>Berita Acara</th><th></th></tr>
         @foreach ($list as $p)
         <tr>
             <td>{{ $p->nim }}</td>
@@ -65,6 +72,24 @@
             <td style="max-width:300px">{{ $p->judul }}</td>
             <td style="white-space:nowrap">{{ count(array_filter($p->berkas ?? [])) }}/{{ count(\App\Models\Pendaftaran::berkasUnggahUntuk($p->jenis)) }} file</td>
             <td>@include('partials.status')</td>
+            <td>
+                @if ($p->hasil_status)
+                    <span class="badge b-hijau">Sudah · Nilai {{ $p->hasil_nilai }}</span>
+                    <div class="muted" style="margin-top:4px">{{ $p->hasil_status }}<br>Oleh: {{ $p->beritaAcaraOleh?->name ?? '-' }}</div>
+                    @php $scans = $p->daftarScanBeritaAcara(); @endphp
+                    @if (! empty($scans))
+                        <div class="baris" style="gap:4px;margin-top:4px">
+                            @foreach ($scans as $idx => $scan)
+                                <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', [$p, $idx]) }}">{{ $scan['keterangan'] }}</a>
+                            @endforeach
+                        </div>
+                    @endif
+                @elseif ($p->status === 'terjadwal')
+                    <span class="badge b-kuning">Belum diisi</span>
+                @else
+                    <span class="muted">-</span>
+                @endif
+            </td>
             <td style="white-space:nowrap">
                 <a class="btn kecil" href="{{ route('admin.show', $p) }}">{{ in_array($p->status, ['menunggu','dikembalikan']) ? 'Checklist' : 'Lihat' }}</a>
                 <a class="btn sek kecil" target="_blank" href="{{ route('cetak.checklist', $p) }}">Cetak formulir</a>

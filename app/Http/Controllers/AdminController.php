@@ -22,12 +22,18 @@ class AdminController extends Controller
     {
         $status = $request->query('status', 'menunggu');
         $periode = $request->query('periode', '');
-        $q = Pendaftaran::with(['prodi', 'pembimbing'])->latest('updated_at');
+        $ba = $request->query('ba', '');
+        $q = Pendaftaran::with(['prodi', 'pembimbing', 'beritaAcaraOleh'])->latest('updated_at');
         if ($status !== 'semua') {
             $q->where('status', $status);
         }
         if ($periode !== '') {
             $q->where('periode', $periode);
+        }
+        if ($ba === 'sudah') {
+            $q->whereNotNull('hasil_status');
+        } elseif ($ba === 'belum') {
+            $q->whereNull('hasil_status');
         }
         if ($cari = $request->query('cari')) {
             $q->where(fn ($w) => $w->where('nama', 'like', "%$cari%")->orWhere('nim', 'like', "%$cari%"));
@@ -48,6 +54,7 @@ class AdminController extends Controller
             'list' => $q->paginate(20)->withQueryString(),
             'status' => $status,
             'periode' => $periode,
+            'ba' => $ba,
             'periodeAktif' => $periodeAktif,
             'periodes' => $periodes,
             'jumlah' => $jumlahQuery->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),

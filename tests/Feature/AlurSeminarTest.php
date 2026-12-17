@@ -412,9 +412,16 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Nilai: A')
             ->assertSee('Lembar Penilaian Penguji');
 
-        // Kaprodi bisa memantau status Berita Acara pada tab terjadwal
+        // Kaprodi & Admin bisa memantau status Berita Acara pada tab terjadwal
         $kaprodi = User::where('role', 'kaprodi')->first();
         $this->actingAs($kaprodi)->get('/kaprodi?tab=terjadwal&ba=sudah')
+            ->assertOk()
+            ->assertSee('Fatra')
+            ->assertSee('Sudah · Nilai A')
+            ->assertSee('Lembar Penilaian Penguji');
+
+        $admin = User::where('role', 'admin')->first();
+        $this->actingAs($admin)->get('/admin?status=terjadwal&ba=sudah')
             ->assertOk()
             ->assertSee('Fatra')
             ->assertSee('Sudah · Nilai A')
