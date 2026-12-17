@@ -16,7 +16,7 @@ class KaprodiController extends Controller
     /** Kaprodi hanya melihat prodinya sendiri; kaprodi tanpa prodi melihat semua. */
     private function query(Request $request)
     {
-        $q = Pendaftaran::with(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji']);
+        $q = Pendaftaran::with(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji', 'beritaAcaraOleh']);
         if ($prodi = $request->user()->prodi_id) {
             $q->where('prodi_id', $prodi);
         }
@@ -28,15 +28,25 @@ class KaprodiController extends Controller
     {
         $tab = $request->query('tab', 'perlu');
         $periode = $request->query('periode', '');
+        $ba = $request->query('ba', '');
 
         $base = $this->query($request);
         if ($periode !== '') {
             $base->where('periode', $periode);
         }
 
-        $list = $tab === 'terjadwal'
-            ? (clone $base)->where('status', 'terjadwal')->orderBy('tanggal_ujian')->orderBy('jam_ujian')->get()
-            : (clone $base)->where('status', 'terverifikasi')->oldest('diverifikasi_pada')->get();
+        $jadwalBase = (clone $base)->where('status', 'terjadwal');
+        if ($tab === 'terjadwal') {
+            $qList = (clone $jadwalBase)->orderBy('tanggal_ujian')->orderBy('jam_ujian');
+            if ($ba === 'sudah') {
+                $qList->whereNotNull('hasil_status');
+            } elseif ($ba === 'belum') {
+                $qList->whereNull('hasil_status');
+            }
+            $list = $qList->get();
+        } else {
+            $list = (clone $base)->where('status', 'terverifikasi')->oldest('diverifikasi_pada')->get();
+        }
 
         $periodeAktif = Setting::periodeAktif();
         $periodes = $this->query($request)->distinct()->orderByDesc('periode')->pluck('periode');
@@ -47,11 +57,14 @@ class KaprodiController extends Controller
         return view('kaprodi.index', [
             'tab' => $tab,
             'periode' => $periode,
+            'ba' => $ba,
             'periodes' => $periodes,
             'list' => $list,
             'nPerlu' => (clone $base)->where('status', 'terverifikasi')->count(),
             'nDraf' => (clone $base)->where('status', 'terverifikasi')->whereNotNull('tanggal_ujian')->count(),
-            'nJadwal' => (clone $base)->where('status', 'terjadwal')->count(),
+            'nJadwal' => (clone $jadwalBase)->count(),
+            'nBaSudah' => (clone $jadwalBase)->whereNotNull('hasil_status')->count(),
+            'nBaBelum' => (clone $jadwalBase)->whereNull('hasil_status')->count(),
             'tanggalPenting' => $request->user()->prodi_id
                 ? Setting::tanggalPentingUntuk($request->user()->prodi_id)
                 : Setting::tanggalPenting(),

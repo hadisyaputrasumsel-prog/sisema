@@ -43,12 +43,33 @@
     @if ($list->isEmpty())
         <p class="muted">Belum ada data.</p>
     @elseif ($tab === 'terjadwal')
+        <div class="baris" style="margin-bottom:12px">
+            <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode]) }}" class="btn {{ $ba === '' ? '' : 'sek' }} kecil">Semua ({{ $nJadwal }})</a>
+            <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'sudah']) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara ({{ $nBaSudah }})</a>
+            <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'belum']) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara ({{ $nBaBelum }})</a>
+        </div>
         <div class="table-wrap">
         <table>
-            <tr><th>Hari/Tanggal</th><th>Waktu</th><th>Ruang</th><th>Mahasiswa</th><th>Ketua Penguji</th><th>Penguji</th><th></th></tr>
+            <tr><th>Hari/Tanggal</th><th>Waktu</th><th>Ruang</th><th>Mahasiswa</th><th>Ketua Penguji</th><th>Penguji</th><th>Berita Acara</th><th></th></tr>
             @foreach ($list as $p)
             <tr><td>{{ $p->tanggal_ujian->translatedFormat('l, j M Y') }}</td><td style="white-space:nowrap">{{ $p->waktuUjian() }}</td><td>{{ $p->ruang }}</td>
                 <td>{{ $p->nama }}<br><span class="muted">{{ $p->nim }} · {{ $p->jenis }}</span></td><td>{{ $p->namaKetuaPenguji() }}</td><td>{{ $p->penguji?->nama }}</td>
+                <td>
+                    @if ($p->hasil_status)
+                        <span class="badge b-hijau">Sudah · Nilai {{ $p->hasil_nilai }}</span>
+                        <div class="muted" style="margin-top:4px">{{ $p->hasil_status }}<br>Oleh: {{ $p->beritaAcaraOleh?->name ?? '-' }}</div>
+                        @php $scans = $p->daftarScanBeritaAcara(); @endphp
+                        @if (! empty($scans))
+                            <div class="baris" style="gap:4px;margin-top:4px">
+                                @foreach ($scans as $idx => $scan)
+                                    <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', [$p, $idx]) }}">{{ $scan['keterangan'] }}</a>
+                                @endforeach
+                            </div>
+                        @endif
+                    @else
+                        <span class="badge b-kuning">Belum diisi</span>
+                    @endif
+                </td>
                 <td style="white-space:nowrap">
                     <div class="baris" style="gap:6px">
                         <a class="btn sek kecil" href="{{ route('kaprodi.jadwal', $p) }}">Ubah</a>

@@ -128,6 +128,11 @@ class Pendaftaran extends Model
         return $this->belongsTo(User::class, 'verifikator_id');
     }
 
+    public function beritaAcaraOleh(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'berita_acara_oleh');
+    }
+
     public function statusLabel(): string
     {
         return self::STATUS[$this->status][0] ?? $this->status;
