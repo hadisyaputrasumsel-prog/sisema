@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Dosen;
+use App\Models\Pedoman;
 use App\Models\Pendaftaran;
 use App\Models\Setting;
 use App\Models\User;
@@ -10,6 +11,7 @@ use App\Notifications\NotifikasiPetugas;
 use App\Notifications\StatusPendaftaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 class KaprodiController extends Controller
 {
@@ -336,5 +338,71 @@ class KaprodiController extends Controller
         $dosen->update(['aktif' => ! $dosen->aktif]);
 
         return back()->with('ok', $dosen->nama.($dosen->aktif ? ' diaktifkan.' : ' dinonaktifkan.'));
+    }
+
+    // ---------- Pedoman seminar ----------
+    public function pedoman(Request $request)
+    {
+        $prodiId = $request->user()->prodi_id;
+        $list = Pedoman::with('prodi')
+            ->when($prodiId, fn ($q) => $q->where('prodi_id', $prodiId))
+            ->latest()
+            ->get();
+
+        return view('kaprodi.pedoman', ['list' => $list]);
+    }
+
+    public function tambahPedoman(Request $request)
+    {
+        $data = $request->validate([
+            'judul' => ['required', 'string', 'max:255'],
+            'keterangan' => ['nullable', 'string', 'max:1000'],
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip', 'max:20480'],
+        ], [
+            'file.mimes' => 'File pedoman harus berupa PDF, Word, Excel, PowerPoint, atau ZIP.',
+            'file.max' => 'Ukuran file pedoman maksimal 20 MB.',
+        ], [
+            'judul' => 'judul pedoman',
+            'keterangan' => 'keterangan',
+            'file' => 'file pedoman',
+        ]);
+
+        $prodiId = $request->user()->prodi_id;
+        $uploaded = $request->file('file');
+        $path = $uploaded->store('pedoman/'.($prodiId ?? 'umum'), 'local');
+
+        Pedoman::create([
+            'prodi_id' => $prodiId,
+            'user_id' => $request->user()->id,
+            'judul' => trim($data['judul']),
+            'keterangan' => isset($data['keterangan']) ? trim($data['keterangan']) : null,
+            'file_path' => $path,
+            'nama_file' => $uploaded->getClientOriginalName(),
+        ]);
+
+        return back()->with('ok', 'Pedoman berhasil diunggah dan siap diunduh mahasiswa.');
+    }
+
+    public function hapusPedoman(Request $request, Pedoman $pedoman)
+    {
+        $prodi = $request->user()->prodi_id;
+        abort_if($prodi && $pedoman->prodi_id !== $prodi, 403);
+
+        Storage::disk('local')->delete($pedoman->file_path);
+        $pedoman->delete();
+
+        return back()->with('ok', 'Pedoman dihapus.');
+    }
+
+    public function unduhPedoman(Request $request, Pedoman $pedoman)
+    {
+        $user = $request->user();
+        if ($user->isRole('mahasiswa') && $pedoman->prodi_id && $user->prodi_id !== $pedoman->prodi_id) {
+            abort(403, 'Pedoman ini khusus untuk program studi lain.');
+        }
+
+        abort_unless(Storage::disk('local')->exists($pedoman->file_path), 404, 'File pedoman tidak ditemukan.');
+
+        return Storage::disk('local')->download($pedoman->file_path, $pedoman->nama_file);
     }
 }

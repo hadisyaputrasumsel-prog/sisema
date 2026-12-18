@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Dosen;
+use App\Models\Pedoman;
 use App\Models\Pendaftaran;
 use App\Models\Prodi;
 use App\Models\Setting;
@@ -47,6 +48,7 @@ class MahasiswaController extends Controller
             'dosens' => $dosens,
             'periodeAktif' => Setting::periodeAktif(),
             'tanggalPenting' => Setting::tanggalPentingUntuk($user->prodi_id),
+            'pedomans' => Pedoman::where(fn ($q) => $q->whereNull('prodi_id')->when($user->prodi_id, fn ($w) => $w->orWhere('prodi_id', $user->prodi_id)))->latest()->get(),
         ]);
     }
 

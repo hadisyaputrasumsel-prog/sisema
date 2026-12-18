@@ -31,6 +31,27 @@
 </div>
 @endif
 
+@if (isset($pedomans) && $pedomans->isNotEmpty())
+<div class="card" style="border-left:4px solid var(--biru)">
+    <h2 style="margin-bottom:8px">Pedoman &amp; Panduan Seminar</h2>
+    <div class="table-wrap">
+    <table>
+        <tr><th>Judul &amp; Keterangan</th><th>File</th><th style="width:110px"></th></tr>
+        @foreach ($pedomans as $pd)
+            <tr>
+                <td style="white-space:normal">
+                    <b>{{ $pd->judul }}</b>
+                    @if ($pd->keterangan)<div class="muted" style="margin-top:2px">{{ $pd->keterangan }}</div>@endif
+                </td>
+                <td class="muted">{{ $pd->nama_file }}</td>
+                <td><a class="btn sek kecil" href="{{ route('pedoman.unduh', $pd) }}">Download</a></td>
+            </tr>
+        @endforeach
+    </table>
+    </div>
+</div>
+@endif
+
 @foreach ($riwayat as $item)
 @php
     $tahap = ['menunggu' => 1, 'dikembalikan' => 1, 'terverifikasi' => 2, 'terjadwal' => 3][$item->status ?? ''] ?? 0;

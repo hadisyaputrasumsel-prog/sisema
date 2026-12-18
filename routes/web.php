@@ -69,6 +69,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/berkas/{pendaftaran}/{index}', [MahasiswaController::class, 'berkas'])->whereNumber('index')->name('berkas.lihat');
     // Scan berita acara bisa dilihat oleh pemilik, admin, kaprodi, dan dosen terkait
     Route::get('/berita-acara/{pendaftaran}/scan/{index?}', [DosenController::class, 'scanBeritaAcara'])->whereNumber('index')->name('berita_acara.scan');
+    // Unduh pedoman seminar oleh mahasiswa, kaprodi, admin, dan dosen
+    Route::get('/pedoman/{pedoman}/unduh', [KaprodiController::class, 'unduhPedoman'])->name('pedoman.unduh');
 
     Route::middleware('role:kaprodi')->prefix('kaprodi')->name('kaprodi.')->group(function () {
         Route::get('/', [KaprodiController::class, 'index'])->name('index');
@@ -80,6 +82,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/finalkan-semua', [KaprodiController::class, 'finalkanSemua'])->name('jadwal.finalkan_semua');
         Route::get('/cetak-jadwal', [KaprodiController::class, 'cetakJadwal'])->name('cetak.jadwal');
         Route::get('/bimbingan', [KaprodiController::class, 'bimbingan'])->name('bimbingan');
+        Route::get('/pedoman', [KaprodiController::class, 'pedoman'])->name('pedoman');
+        Route::post('/pedoman', [KaprodiController::class, 'tambahPedoman'])->name('pedoman.tambah');
+        Route::delete('/pedoman/{pedoman}', [KaprodiController::class, 'hapusPedoman'])->name('pedoman.hapus');
         Route::get('/dosen', [KaprodiController::class, 'dosen'])->name('dosen');
         Route::post('/dosen', [KaprodiController::class, 'tambahDosen'])->name('dosen.tambah');
         Route::patch('/dosen/{dosen}', [KaprodiController::class, 'toggleDosen'])->name('dosen.toggle');

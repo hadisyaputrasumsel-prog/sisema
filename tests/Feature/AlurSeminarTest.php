@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Dosen;
+use App\Models\Pedoman;
 use App\Models\Pendaftaran;
 use App\Models\Prodi;
 use App\Models\User;
@@ -470,5 +471,66 @@ class AlurSeminarTest extends TestCase
         ])->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
 
         $this->assertSame('Lulus tanpa syarat', $p2->fresh()->hasil_status);
+    }
+
+    public function test_kaprodi_upload_pedoman_dan_mahasiswa_unduh(): void
+    {
+        Storage::fake('local');
+
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $prodiLain = Prodi::where('id', '!=', $prodi->id)->first();
+
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first()
+            ?? User::factory()->create(['role' => 'kaprodi', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        $mhsSama = User::factory()->create([
+            'role' => 'mahasiswa',
+            'prodi_id' => $prodi->id,
+            'email_verified_at' => now(),
+        ]);
+
+        $mhsLain = User::factory()->create([
+            'role' => 'mahasiswa',
+            'prodi_id' => $prodiLain->id,
+            'email_verified_at' => now(),
+        ]);
+
+        // Kaprodi mengakses halaman pedoman & upload file
+        $this->actingAs($kaprodi)->get('/kaprodi/pedoman')->assertOk()->assertSee('Pedoman Seminar');
+
+        $this->actingAs($kaprodi)->post('/kaprodi/pedoman', [
+            'judul' => 'Pedoman Penulisan Skripsi 2026',
+            'keterangan' => 'Wajib dibaca sebelum mendaftar seminar proposal.',
+            'file' => UploadedFile::fake()->create('pedoman-skripsi.pdf', 150, 'application/pdf'),
+        ])->assertRedirect(route('kaprodi.pedoman'));
+
+        $pedoman = Pedoman::first();
+        $this->assertNotNull($pedoman);
+        $this->assertSame('Pedoman Penulisan Skripsi 2026', $pedoman->judul);
+        $this->assertSame($prodi->id, $pedoman->prodi_id);
+        Storage::disk('local')->assertExists($pedoman->file_path);
+
+        // Mahasiswa prodi sama melihat pedoman di dashboard & bisa mengunduh
+        $this->actingAs($mhsSama)->get('/mahasiswa')
+            ->assertOk()
+            ->assertSee('Pedoman Penulisan Skripsi 2026')
+            ->assertSee('Wajib dibaca sebelum mendaftar seminar proposal.');
+
+        $this->actingAs($mhsSama)->get("/pedoman/{$pedoman->id}/unduh")->assertOk();
+
+        // Mahasiswa prodi lain ditolak (403)
+        $this->actingAs($mhsLain)->get('/mahasiswa')
+            ->assertOk()
+            ->assertDontSee('Pedoman Penulisan Skripsi 2026');
+
+        $this->actingAs($mhsLain)->get("/pedoman/{$pedoman->id}/unduh")->assertForbidden();
+
+        // Kaprodi menghapus pedoman
+        $this->actingAs($kaprodi)->from(route('kaprodi.pedoman'))
+            ->delete("/kaprodi/pedoman/{$pedoman->id}")
+            ->assertRedirect(route('kaprodi.pedoman'));
+
+        $this->assertDatabaseMissing('pedomans', ['id' => $pedoman->id]);
+        Storage::disk('local')->assertMissing($pedoman->file_path);
     }
 }
