@@ -2,9 +2,25 @@
 @section('title', 'Akun petugas & dosen')
 @section('content')
 <div class="card">
-    <h1>Akun Admin, Kaprodi &amp; Dosen</h1>
-    <p class="muted">Mahasiswa membuat akun sendiri. Akun Admin, Kaprodi, dan Dosen Pembimbing dikelola di sini.</p>
-    <div class="table-wrap">
+    <div class="baris antara">
+        <div>
+            <h1 style="margin:0">Akun Admin, Kaprodi &amp; Dosen</h1>
+            <p class="muted" style="margin:4px 0 0">Mahasiswa membuat akun sendiri. Akun Admin, Kaprodi, dan Dosen Pembimbing dikelola di sini.</p>
+        </div>
+        <form method="GET" class="baris">
+            <select name="role" onchange="this.form.submit()" style="width:auto">
+                <option value="">Semua peran</option>
+                <option value="admin" @selected($role === 'admin')>Admin</option>
+                <option value="kaprodi" @selected($role === 'kaprodi')>Kaprodi</option>
+                <option value="dosen" @selected($role === 'dosen')>Dosen</option>
+            </select>
+            <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
+                <option value="">Semua prodi</option>
+                @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected((string) $prodiId === (string) $pr->id)>{{ $pr->nama }}</option>@endforeach
+            </select>
+        </form>
+    </div>
+    <div class="table-wrap" style="margin-top:14px">
     <table>
         <tr>
             <th>Nama &amp; NUPTK</th>

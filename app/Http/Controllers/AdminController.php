@@ -159,10 +159,22 @@ class AdminController extends Controller
     }
 
     // ---------- Kelola akun admin, kaprodi & dosen ----------
-    public function pengguna()
+    public function pengguna(Request $request)
     {
+        $prodiId = $request->query('prodi_id', '');
+        $role = $request->query('role', '');
+
+        $q = User::whereIn('role', ['admin', 'kaprodi', 'dosen'])
+            ->with(['prodi', 'dosen.prodi'])
+            ->when($prodiId !== '', fn ($w) => $w->where('prodi_id', $prodiId))
+            ->when($role !== '', fn ($w) => $w->where('role', $role))
+            ->orderBy('role')
+            ->orderBy('name');
+
         return view('admin.pengguna', [
-            'users' => User::whereIn('role', ['admin', 'kaprodi', 'dosen'])->with(['prodi', 'dosen.prodi'])->orderBy('role')->orderBy('name')->get(),
+            'users' => $q->get(),
+            'prodiId' => $prodiId,
+            'role' => $role,
             'prodis' => Prodi::orderBy('nama')->get(),
             'dosens' => Dosen::with('prodi')->aktif()->get(),
         ]);
