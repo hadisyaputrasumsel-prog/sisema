@@ -26,9 +26,29 @@
                 </optgroup>
             @endforeach
         </select>
+        @php
+            $ruanganGrup = config('sipsem.ruangan', []);
+            $semuaRuangan = collect($ruanganGrup)->flatten()->all();
+            $ruangAktif = old('ruang', $p->ruang);
+            $ruangCustom = $ruangAktif && ! in_array($ruangAktif, $semuaRuangan, true);
+        @endphp
         <div class="grid2">
             <div><label>Tanggal</label><input type="date" name="tanggal_ujian" value="{{ old('tanggal_ujian', $p->tanggal_ujian?->format('Y-m-d')) }}" required></div>
-            <div><label>Ruang</label><input name="ruang" value="{{ old('ruang', $p->ruang) }}" placeholder="mis. Lab Komputer Lt.2" required></div>
+            <div>
+                <label>Ruang</label>
+                <select id="ruang-select" name="ruang" onchange="toggleRuangManual()" required>
+                    <option value="">-- pilih ruangan --</option>
+                    @foreach ($ruanganGrup as $kampus => $daftar)
+                        <optgroup label="{{ $kampus }}">
+                            @foreach ($daftar as $r)
+                                <option value="{{ $r }}" @selected($ruangAktif === $r)>{{ $r }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                    <option value="__lainnya__" @selected($ruangCustom)>-- Ketik ruang lainnya --</option>
+                </select>
+                <input id="ruang-manual" value="{{ $ruangCustom ? $ruangAktif : '' }}" placeholder="Ketik nama ruangan" style="display:none;margin-top:6px">
+            </div>
         </div>
         <div class="grid2">
             <div><label>Jam mulai</label><input type="time" name="jam_ujian" value="{{ old('jam_ujian', $p->jamUjianSingkat() ?? '08:30') }}" required></div>
@@ -44,4 +64,22 @@
         <button>{{ $p->status === 'terjadwal' ? 'Simpan perubahan jadwal' : 'Simpan sebagai draf' }}</button>
     </form>
 </div>
+<script>
+    function toggleRuangManual() {
+        const sel = document.getElementById('ruang-select');
+        const manual = document.getElementById('ruang-manual');
+        if (!sel || !manual) return;
+        const isManual = sel.value === '__lainnya__';
+        manual.style.display = isManual ? 'block' : 'none';
+        manual.required = isManual;
+        if (isManual) {
+            sel.removeAttribute('name');
+            manual.setAttribute('name', 'ruang');
+        } else {
+            manual.removeAttribute('name');
+            sel.setAttribute('name', 'ruang');
+        }
+    }
+    toggleRuangManual();
+</script>
 @endsection
