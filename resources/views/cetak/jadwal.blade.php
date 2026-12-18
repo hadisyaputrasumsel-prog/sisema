@@ -60,8 +60,9 @@
 @endforeach
 
 @php
+    $penandatangan = $kaprodi ?? auth()->user();
     $ttdDataUri = null;
-    $ttdPath = auth()->user()?->ttd_path;
+    $ttdPath = $penandatangan?->ttd_path;
     if ($ttdPath && \Illuminate\Support\Facades\Storage::disk('local')->exists($ttdPath)) {
         $ttdMime = \Illuminate\Support\Facades\Storage::disk('local')->mimeType($ttdPath) ?: 'image/png';
         $ttdDataUri = 'data:'.$ttdMime.';base64,'.base64_encode(\Illuminate\Support\Facades\Storage::disk('local')->get($ttdPath));
@@ -76,9 +77,9 @@
     @else
         <br><br><br>
     @endif
-    <b>{{ auth()->user()->name }}</b>
-    @if (auth()->user()->nidn)
-        <br><b>NUPTK. {{ auth()->user()->nidn }}</b>
+    <b>{{ $penandatangan?->name }}</b>
+    @if ($penandatangan?->nidn)
+        <br><b>NUPTK. {{ $penandatangan->nidn }}</b>
     @endif
 </div>
 @endsection

@@ -201,4 +201,31 @@ class MahasiswaController extends Controller
 
         return redirect()->route('verification.notice')->with('ok', 'Email berhasil diubah. Silakan cek kotak masuk email baru Anda untuk verifikasi.');
     }
+
+    public function cetakJadwal(Request $request)
+    {
+        $user = $request->user()->load('prodi');
+        $periode = $request->query('periode', '');
+
+        $q = Pendaftaran::with(['pembimbing', 'ketuaPenguji', 'penguji'])
+            ->where('status', 'terjadwal');
+
+        if ($user->prodi_id) {
+            $q->where('prodi_id', $user->prodi_id);
+        }
+        if ($periode !== '') {
+            $q->where('periode', $periode);
+        }
+
+        $kaprodi = User::where('role', 'kaprodi')
+            ->when($user->prodi_id, fn ($w) => $w->where('prodi_id', $user->prodi_id))
+            ->first();
+
+        return view('cetak.jadwal', [
+            'list' => $q->orderBy('tanggal_ujian')->orderBy('ruang')->orderBy('jam_ujian')->get(),
+            'prodi' => $user->prodi,
+            'periode' => $periode ?: Setting::periodeAktif(),
+            'kaprodi' => $kaprodi,
+        ]);
+    }
 }

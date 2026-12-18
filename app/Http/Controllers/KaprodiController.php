@@ -258,6 +258,7 @@ class KaprodiController extends Controller
             'list' => $q->orderBy('tanggal_ujian')->orderBy('ruang')->orderBy('jam_ujian')->get(),
             'prodi' => $request->user()->prodi,
             'periode' => $periode ?: Setting::periodeAktif(),
+            'kaprodi' => $request->user(),
         ]);
     }
 

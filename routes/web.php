@@ -40,6 +40,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('role:mahasiswa')->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
         Route::get('/', [MahasiswaController::class, 'index'])->name('index');
         Route::post('/pendaftaran', [MahasiswaController::class, 'simpan'])->name('simpan');
+        Route::get('/cetak-jadwal', [MahasiswaController::class, 'cetakJadwal'])->name('cetak.jadwal');
     });
 
     Route::middleware('role:dosen,kaprodi')->prefix('dosen')->name('dosen.')->group(function () {

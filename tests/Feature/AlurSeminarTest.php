@@ -666,4 +666,56 @@ class AlurSeminarTest extends TestCase
         $this->assertNull($mhs->email_verified_at);
         Notification::assertSentTo($mhs, VerifyEmail::class);
     }
+
+    public function test_mahasiswa_bisa_cetak_jadwal_prodi(): void
+    {
+        Storage::fake('local');
+
+        $ilkom = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $manajemen = Prodi::where('nama', 'Manajemen (S1)')->first();
+        $kaprodiIlkom = User::where('role', 'kaprodi')->where('prodi_id', $ilkom->id)->first();
+        $dosenIlkom = Dosen::where('prodi_id', $ilkom->id)->first();
+        $dosenManajemen = Dosen::where('prodi_id', $manajemen->id)->first();
+
+        // Kaprodi upload scan TTD
+        $this->actingAs($kaprodiIlkom)->post('/kaprodi/ttd', [
+            'ttd' => UploadedFile::fake()->image('ttd-ilkom.png', 200, 80),
+        ]);
+
+        $mhsIlkom = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $ilkom->id, 'email_verified_at' => now()]);
+        $mhsManajemen = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $manajemen->id, 'email_verified_at' => now()]);
+
+        $mhsIlkom->pendaftarans()->create($this->dataForm([
+            'nama' => 'Peserta Ilkom Terjadwal',
+            'nim' => '25001',
+            'prodi_id' => $ilkom->id,
+            'dosen_pembimbing_id' => $dosenIlkom->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $dosenIlkom->id,
+            'tanggal_ujian' => '2026-12-22',
+            'jam_ujian' => '09:00:00',
+            'ruang' => 'Lab Komputer',
+        ]);
+
+        $mhsManajemen->pendaftarans()->create($this->dataForm([
+            'nama' => 'Peserta Manajemen Terjadwal',
+            'nim' => '25002',
+            'prodi_id' => $manajemen->id,
+            'dosen_pembimbing_id' => $dosenManajemen->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $dosenManajemen->id,
+            'tanggal_ujian' => '2026-12-22',
+            'jam_ujian' => '10:00:00',
+            'ruang' => 'RK 101',
+        ]);
+
+        $this->actingAs($mhsIlkom)->get('/mahasiswa/cetak-jadwal')
+            ->assertOk()
+            ->assertSee('Peserta Ilkom Terjadwal')
+            ->assertDontSee('Peserta Manajemen Terjadwal')
+            ->assertSee($kaprodiIlkom->name)
+            ->assertSee('data:image/png;base64,', false);
+    }
 }
