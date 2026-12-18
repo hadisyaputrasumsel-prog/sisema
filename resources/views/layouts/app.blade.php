@@ -48,6 +48,7 @@
                 <div class="sidebar-title">Menu Kaprodi</div>
                 <nav class="sidebar-nav">
                     <a href="{{ route('kaprodi.index') }}" @class(['aktif' => request()->routeIs('kaprodi.index', 'kaprodi.jadwal')])>Jadwal Ujian</a>
+                    <a href="{{ route('kaprodi.bimbingan') }}" @class(['aktif' => request()->routeIs('kaprodi.bimbingan')])>Bimbingan Dosen</a>
                     <a href="{{ route('kaprodi.dosen') }}" @class(['aktif' => request()->routeIs('kaprodi.dosen')])>Data Dosen</a>
                 </nav>
                 @if (auth()->user()->effectiveDosenId())

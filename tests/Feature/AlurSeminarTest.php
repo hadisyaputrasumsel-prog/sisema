@@ -426,5 +426,16 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Fatra')
             ->assertSee('Sudah · Nilai A')
             ->assertSee('Lembar Penilaian Penguji');
+
+        // Kaprodi bisa memantau mahasiswa bimbingan seluruh dosen pembimbing di prodinya
+        $this->actingAs($kaprodi)->get('/kaprodi/bimbingan')
+            ->assertOk()
+            ->assertSee('Mahasiswa Bimbingan Dosen')
+            ->assertSee('Fatra')
+            ->assertSee($dosen->nama);
+
+        $this->get('/kaprodi/bimbingan?dosen_id='.$dosen->id)
+            ->assertOk()
+            ->assertSee('Fatra');
     }
 }

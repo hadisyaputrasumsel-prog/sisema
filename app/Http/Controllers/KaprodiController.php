@@ -230,6 +230,51 @@ class KaprodiController extends Controller
         abort_if($prodi && $p->prodi_id !== $prodi, 403);
     }
 
+    // ---------- Rekap mahasiswa bimbingan seluruh dosen ----------
+    public function bimbingan(Request $request)
+    {
+        $prodiId = $request->user()->prodi_id;
+        $periode = $request->query('periode', '');
+        $dosenId = $request->query('dosen_id', '');
+
+        $base = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'beritaAcaraOleh'])
+            ->when($prodiId, fn ($q) => $q->where('prodi_id', $prodiId))
+            ->when($periode !== '', fn ($q) => $q->where('periode', $periode));
+
+        $semua = (clone $base)->latest('updated_at')->get();
+
+        $list = $dosenId !== ''
+            ? $semua->filter(fn ($p) => (string) $p->dosen_pembimbing_id === (string) $dosenId || (string) $p->dosen_pembimbing_2_id === (string) $dosenId)->values()
+            : $semua;
+
+        $dosensQuery = Dosen::with('prodi')->aktif();
+        if ($prodiId) {
+            $dosensQuery->where('dosens.prodi_id', $prodiId);
+        }
+        $dosens = $dosensQuery->get();
+
+        $rekap = $dosens->map(function (Dosen $d) use ($semua) {
+            $jumlah = $semua->filter(fn ($p) => $p->dosen_pembimbing_id === $d->id || $p->dosen_pembimbing_2_id === $d->id)->count();
+
+            return ['dosen' => $d, 'jumlah' => $jumlah];
+        });
+
+        $periodeAktif = Setting::periodeAktif();
+        $periodes = $this->query($request)->distinct()->orderByDesc('periode')->pluck('periode');
+        if (! $periodes->contains($periodeAktif)) {
+            $periodes = $periodes->prepend($periodeAktif);
+        }
+
+        return view('kaprodi.bimbingan', [
+            'list' => $list,
+            'dosens' => $dosens,
+            'rekap' => $rekap,
+            'periode' => $periode,
+            'periodes' => $periodes,
+            'dosenId' => $dosenId,
+        ]);
+    }
+
     // ---------- Data dosen ----------
     public function dosen(Request $request)
     {
