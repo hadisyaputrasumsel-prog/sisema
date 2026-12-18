@@ -54,12 +54,22 @@ class KaprodiController extends Controller
             $periodes = $periodes->prepend($periodeAktif);
         }
 
+        $dosensQuery = Dosen::with('prodi')->aktif();
+        if ($prodiId = $request->user()->prodi_id) {
+            $dosensQuery->where('dosens.prodi_id', $prodiId);
+        }
+        $dosens = $dosensQuery->get();
+        if ($dosens->isEmpty() && $request->user()->prodi?->fakultas) {
+            $dosens = Dosen::with('prodi')->aktif()->where('prodis.fakultas', $request->user()->prodi->fakultas)->get();
+        }
+
         return view('kaprodi.index', [
             'tab' => $tab,
             'periode' => $periode,
             'ba' => $ba,
             'periodes' => $periodes,
             'list' => $list,
+            'dosens' => $dosens,
             'nPerlu' => (clone $base)->where('status', 'terverifikasi')->count(),
             'nDraf' => (clone $base)->where('status', 'terverifikasi')->whereNotNull('tanggal_ujian')->count(),
             'nJadwal' => (clone $jadwalBase)->count(),
@@ -119,7 +129,7 @@ class KaprodiController extends Controller
         ]);
 
         if ($data['dosen_penguji_id'] == $pendaftaran->dosen_pembimbing_id || ($pendaftaran->dosen_pembimbing_2_id && $data['dosen_penguji_id'] == $pendaftaran->dosen_pembimbing_2_id)) {
-            return back()->withInput()->withErrors(['dosen_penguji_id' => 'Penguji tidak boleh sama dengan dosen pembimbing.']);
+            return back()->withInput()->with('edit_id', $pendaftaran->id)->withErrors(['dosen_penguji_id' => 'Penguji tidak boleh sama dengan dosen pembimbing.']);
         }
 
         $data['ketua_penguji_id'] = $pendaftaran->dosen_pembimbing_id;
@@ -143,7 +153,7 @@ class KaprodiController extends Controller
             ->first();
 
         if ($bentrok) {
-            return back()->withInput()->withErrors(['jam_ujian' => "Bentrok dengan jadwal {$bentrok->nama} ({$bentrok->nim}): ruang atau penguji sama pada jam yang sama."]);
+            return back()->withInput()->with('edit_id', $pendaftaran->id)->withErrors(['jam_ujian' => "Bentrok dengan jadwal {$bentrok->nama} ({$bentrok->nim}): ruang atau penguji sama pada jam yang sama."]);
         }
 
         $sudahFinal = $pendaftaran->status === 'terjadwal';
@@ -177,6 +187,24 @@ class KaprodiController extends Controller
         $pendaftaran->update(['status' => 'terverifikasi']);
 
         return redirect()->route('kaprodi.index')->with('ok', 'Jadwal '.$pendaftaran->nama.' ditarik kembali ke draf.');
+    }
+
+    public function hapusJadwal(Request $request, Pendaftaran $pendaftaran)
+    {
+        $this->cekAkses($request, $pendaftaran);
+
+        $pendaftaran->update([
+            'status' => 'terverifikasi',
+            'dosen_penguji_id' => null,
+            'ketua_penguji_id' => null,
+            'tanggal_ujian' => null,
+            'jam_ujian' => null,
+            'jam_selesai' => null,
+            'ruang' => null,
+            'dijadwalkan_oleh' => null,
+        ]);
+
+        return redirect()->route('kaprodi.index')->with('ok', 'Jadwal '.$pendaftaran->nama.' berhasil dihapus.');
     }
 
     public function finalkanSemua(Request $request)

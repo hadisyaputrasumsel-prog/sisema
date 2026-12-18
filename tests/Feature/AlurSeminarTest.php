@@ -118,9 +118,15 @@ class AlurSeminarTest extends TestCase
 
         $this->get('/kaprodi?tab=terjadwal')->assertSee('Lab 2');
 
-        // Jadwal final bisa ditarik kembali ke draf lalu difinalkan lagi
+        // Jadwal final bisa ditarik kembali ke draf lalu dihapus atau difinalkan lagi
         $this->post("/kaprodi/jadwal/{$p->id}/tarik")->assertRedirect(route('kaprodi.index'));
         $this->assertSame('terverifikasi', $p->fresh()->status);
+
+        $this->delete("/kaprodi/jadwal/{$p->id}")->assertRedirect(route('kaprodi.index'));
+        $this->assertNull($p->fresh()->tanggal_ujian);
+
+        $this->post("/kaprodi/jadwal/{$p->id}", ['dosen_penguji_id' => $penguji->id, 'tanggal_ujian' => '2026-12-21', 'jam_ujian' => '09:00', 'ruang' => 'Lab 2'])
+            ->assertRedirect(route('kaprodi.index'));
         $this->post("/kaprodi/jadwal/{$p->id}/finalkan")->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
         $this->assertSame('terjadwal', $p->fresh()->status);
         $this->get('/kaprodi/cetak-jadwal')

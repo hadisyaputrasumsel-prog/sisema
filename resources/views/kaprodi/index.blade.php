@@ -73,13 +73,18 @@
                 </td>
                 <td style="white-space:nowrap">
                     <div class="baris" style="gap:6px">
-                        <a class="btn sek kecil" href="{{ route('kaprodi.jadwal', $p) }}">Ubah</a>
+                        <button type="button" class="sek kecil" onclick="toggleJadwal({{ $p->id }})">Ubah</button>
                         <form method="POST" action="{{ route('kaprodi.jadwal.tarik', $p) }}" onsubmit="return confirm('Tarik jadwal {{ $p->nama }} kembali ke draf?')">
                             @csrf
                             <button class="sek kecil">Tarik ke draf</button>
                         </form>
+                        <form method="POST" action="{{ route('kaprodi.jadwal.hapus', $p) }}" onsubmit="return confirm('Hapus jadwal {{ $p->nama }}?')">
+                            @csrf @method('DELETE')
+                            <button class="merah kecil">Hapus</button>
+                        </form>
                     </div>
                 </td></tr>
+            @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 8])
             @endforeach
         </table>
         </div>
@@ -102,19 +107,48 @@
                 </td>
                 <td style="white-space:nowrap">
                     <div class="baris" style="gap:6px">
-                        <a class="btn {{ $p->tanggal_ujian ? 'sek' : '' }} kecil" href="{{ route('kaprodi.jadwal', $p) }}">{{ $p->tanggal_ujian ? 'Ubah draf' : 'Atur jadwal' }}</a>
+                        <button type="button" class="btn {{ $p->tanggal_ujian ? 'sek' : '' }} kecil" onclick="toggleJadwal({{ $p->id }})">{{ $p->tanggal_ujian ? 'Ubah draf' : 'Atur jadwal' }}</button>
                         @if ($p->tanggal_ujian && $p->dosen_penguji_id)
                             <form method="POST" action="{{ route('kaprodi.jadwal.finalkan', $p) }}" onsubmit="return confirm('Finalkan & publish jadwal {{ $p->nama }}?')">
                                 @csrf
                                 <button class="kecil">Finalkan &amp; Publish</button>
                             </form>
                         @endif
+                        @if ($p->tanggal_ujian)
+                            <form method="POST" action="{{ route('kaprodi.jadwal.hapus', $p) }}" onsubmit="return confirm('Hapus draf jadwal {{ $p->nama }}?')">
+                                @csrf @method('DELETE')
+                                <button class="merah kecil">Hapus</button>
+                            </form>
+                        @endif
                     </div>
                 </td>
             </tr>
+            @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 5])
             @endforeach
         </table>
         </div>
     @endif
 </div>
+<script>
+    function toggleJadwal(id) {
+        const row = document.getElementById('jadwal-edit-' + id);
+        if (row) row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+    }
+
+    function toggleRuangInline(id) {
+        const sel = document.getElementById('ruang-sel-' + id);
+        const manual = document.getElementById('ruang-man-' + id);
+        if (!sel || !manual) return;
+        const isManual = sel.value === '__lainnya__';
+        manual.style.display = isManual ? 'block' : 'none';
+        manual.required = isManual;
+        if (isManual) {
+            sel.removeAttribute('name');
+            manual.setAttribute('name', 'ruang');
+        } else {
+            manual.removeAttribute('name');
+            sel.setAttribute('name', 'ruang');
+        }
+    }
+</script>
 @endsection
