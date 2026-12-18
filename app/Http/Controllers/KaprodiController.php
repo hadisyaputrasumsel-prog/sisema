@@ -211,6 +211,8 @@ class KaprodiController extends Controller
 
     public function finalkanSemua(Request $request)
     {
+        $kirimEmail = $request->boolean('kirim_email', true);
+
         $draf = $this->query($request)
             ->where('status', 'terverifikasi')
             ->whereNotNull('tanggal_ujian')
@@ -219,10 +221,16 @@ class KaprodiController extends Controller
 
         foreach ($draf as $p) {
             $p->update(['status' => 'terjadwal', 'dijadwalkan_oleh' => $request->user()->id]);
-            $this->kirimNotifikasiTerjadwal($p);
+            if ($kirimEmail) {
+                $this->kirimNotifikasiTerjadwal($p);
+            }
         }
 
-        return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', $draf->count().' jadwal berhasil difinalkan, dipublish, dan dinotifikasikan.');
+        $pesan = $kirimEmail
+            ? $draf->count().' jadwal berhasil difinalkan, dipublish, dan dinotifikasikan ke email.'
+            : $draf->count().' jadwal berhasil difinalkan dan dipublish tanpa mengirim email.';
+
+        return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', $pesan);
     }
 
     private function kirimNotifikasiTerjadwal(Pendaftaran $pendaftaran): void

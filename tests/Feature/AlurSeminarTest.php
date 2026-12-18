@@ -554,4 +554,51 @@ class AlurSeminarTest extends TestCase
             ->assertSee('<b>' . e($dosenIlkom->nama) . '</b>', false)
             ->assertDontSee('<b>' . e($dosenManajemen->nama) . '</b>', false);
     }
+
+    public function test_kaprodi_finalkan_semua_bisa_pilih_kirim_email_atau_tidak(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+        $penguji = Dosen::where('prodi_id', $prodi->id)->first();
+
+        $mhs1 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $p1 = $mhs1->pendaftarans()->create($this->dataForm([
+            'nama' => 'Draf Tanpa Email',
+            'nim' => '24001',
+            'dosen_pembimbing_id' => $penguji->id,
+        ]) + [
+            'status' => 'terverifikasi',
+            'dosen_penguji_id' => $penguji->id,
+            'tanggal_ujian' => '2026-12-20',
+            'jam_ujian' => '09:00:00',
+            'ruang' => 'RK 101',
+        ]);
+
+        // Publish tanpa mengirim email
+        $this->actingAs($kaprodi)->post('/kaprodi/finalkan-semua', ['kirim_email' => '0'])
+            ->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
+
+        $this->assertSame('terjadwal', $p1->fresh()->status);
+        Notification::assertNothingSent();
+
+        $mhs2 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $p2 = $mhs2->pendaftarans()->create($this->dataForm([
+            'nama' => 'Draf Dengan Email',
+            'nim' => '24002',
+            'dosen_pembimbing_id' => $penguji->id,
+        ]) + [
+            'status' => 'terverifikasi',
+            'dosen_penguji_id' => $penguji->id,
+            'tanggal_ujian' => '2026-12-21',
+            'jam_ujian' => '10:00:00',
+            'ruang' => 'RK 102',
+        ]);
+
+        // Publish dengan mengirim email
+        $this->actingAs($kaprodi)->post('/kaprodi/finalkan-semua', ['kirim_email' => '1'])
+            ->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
+
+        $this->assertSame('terjadwal', $p2->fresh()->status);
+        Notification::assertSentTo($mhs2, StatusPendaftaran::class);
+    }
 }
