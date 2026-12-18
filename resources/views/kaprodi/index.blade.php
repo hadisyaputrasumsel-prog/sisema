@@ -49,8 +49,8 @@
                     </form>
                 </div>
             @endif
+            <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='flex'">{{ auth()->user()->ttd_path ? 'TTD (Sudah diunggah)' : 'Upload TTD' }}</button>
             @if ($nJadwal)<a class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode]) }}">Cetak rekap jadwal</a>@endif
-            <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='flex'">{{ auth()->user()->ttd_path ? 'Scan TTD (Sudah diunggah)' : 'Upload Scan TTD' }}</button>
             <div id="modal-ttd-kaprodi" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
                 <div style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
                     <h3 style="margin:0 0 8px;font-size:17px">Scan Tanda Tangan Kaprodi</h3>
