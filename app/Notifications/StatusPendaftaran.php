@@ -12,7 +12,24 @@ class StatusPendaftaran extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        $p = $this->p;
+        $pesan = match ($p->status) {
+            'dikembalikan' => 'Berkas dikembalikan: '.($p->catatan ?: 'Perlu perbaikan.'),
+            'terverifikasi' => 'Berkas sudah diverifikasi admin, menunggu jadwal Kaprodi.',
+            'terjadwal' => 'Jadwal ujian: '.($p->tanggal_ujian?->translatedFormat('j M Y') ?? '-').' · '.$p->waktuUjian().' · '.$p->ruang,
+            default => 'Status pendaftaran: '.$p->statusLabel(),
+        };
+
+        return [
+            'judul' => 'Seminar '.$p->jenis.': '.$p->statusLabel(),
+            'pesan' => $pesan,
+            'url' => route('mahasiswa.index'),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

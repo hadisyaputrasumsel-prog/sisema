@@ -29,6 +29,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/verifikasi-email', [AuthController::class, 'verifyNotice'])->name('verification.notice');
     Route::get('/verifikasi-email/{id}/{hash}', [AuthController::class, 'verify'])->middleware('signed')->name('verification.verify');
     Route::post('/verifikasi-email/kirim-ulang', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1')->name('verification.send');
+    Route::get('/notifikasi/{id}/buka', function (\Illuminate\Http\Request $request, string $id) {
+        $notif = $request->user()->notifications()->findOrFail($id);
+        $notif->markAsRead();
+
+        return redirect($notif->data['url'] ?? url('/'));
+    })->name('notifikasi.buka');
+    Route::post('/notifikasi/baca-semua', function (\Illuminate\Http\Request $request) {
+        $request->user()->unreadNotifications->markAsRead();
+
+        return back();
+    })->name('notifikasi.baca_semua');
 });
 
 Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {

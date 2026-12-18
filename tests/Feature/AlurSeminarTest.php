@@ -718,4 +718,47 @@ class AlurSeminarTest extends TestCase
             ->assertSee($kaprodiIlkom->name)
             ->assertSee('data:image/png;base64,', false);
     }
+
+    public function test_notifikasi_lonceng_setiap_akun_dan_tandai_dibaca(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $mhs = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        // Pastikan StatusPendaftaran & NotifikasiPetugas aktifkan channel database
+        $p = $mhs->pendaftarans()->create($this->dataForm(['prodi_id' => $prodi->id]));
+        $this->assertContains('database', (new StatusPendaftaran($p))->via($mhs));
+        $this->assertContains('database', (new NotifikasiPetugas($p, 'daftar_baru'))->via($admin));
+        $this->assertContains('database', (new NotifikasiPetugas($p, 'jadwal_dosen'))->via($admin));
+
+        // Buat 2 notifikasi database untuk mahasiswa
+        $n1 = $mhs->notifications()->create([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'type' => StatusPendaftaran::class,
+            'data' => ['judul' => 'Jadwal Seminar Terbit', 'pesan' => 'Ruang RK 101', 'url' => '/mahasiswa'],
+        ]);
+        $n2 = $mhs->notifications()->create([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'type' => StatusPendaftaran::class,
+            'data' => ['judul' => 'Berkas Terverifikasi', 'pesan' => 'Menunggu jadwal', 'url' => '/mahasiswa'],
+        ]);
+
+        // Lonceng tampil dengan badge angka 2
+        $this->actingAs($mhs)->get('/mahasiswa')
+            ->assertOk()
+            ->assertSee('id="notif-toggle"', false)
+            ->assertSee('Jadwal Seminar Terbit')
+            ->assertSee('Notifikasi (2)');
+
+        // Buka satu notifikasi -> ditandai dibaca & redirect ke url
+        $this->actingAs($mhs)->get("/notifikasi/{$n1->id}/buka")
+            ->assertRedirect('/mahasiswa');
+        $this->assertNotNull($n1->fresh()->read_at);
+        $this->assertNull($n2->fresh()->read_at);
+
+        // Tandai semua dibaca
+        $this->actingAs($mhs)->from('/mahasiswa')->post('/notifikasi/baca-semua')
+            ->assertRedirect('/mahasiswa');
+        $this->assertSame(0, $mhs->fresh()->unreadNotifications()->count());
+    }
 }

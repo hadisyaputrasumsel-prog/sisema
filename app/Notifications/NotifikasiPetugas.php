@@ -12,7 +12,40 @@ class NotifikasiPetugas extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return $this->event === 'jadwal_dosen' ? ['database'] : ['mail', 'database'];
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        $p = $this->p;
+
+        return match ($this->event) {
+            'daftar_baru' => [
+                'judul' => 'Pendaftaran baru: '.$p->nama,
+                'pesan' => $p->jenis.' · '.$p->prodi?->nama.' (Menunggu verifikasi)',
+                'url' => route('admin.show', $p),
+            ],
+            'siap_jadwal' => [
+                'judul' => 'Siap dijadwalkan: '.$p->nama,
+                'pesan' => $p->jenis.' · Pembimbing: '.($p->pembimbing?->nama ?? '-'),
+                'url' => route('kaprodi.jadwal', $p),
+            ],
+            'terjadwal' => [
+                'judul' => 'Jadwal ditetapkan: '.$p->nama,
+                'pesan' => ($p->tanggal_ujian?->translatedFormat('j M Y') ?? '-').' · '.$p->waktuUjian().' · '.$p->ruang,
+                'url' => route('admin.show', $p),
+            ],
+            'jadwal_dosen' => [
+                'judul' => 'Jadwal ujian seminar: '.$p->nama,
+                'pesan' => ($p->tanggal_ujian?->translatedFormat('j M Y') ?? '-').' · '.$p->waktuUjian().' · '.$p->ruang,
+                'url' => route('dosen.index'),
+            ],
+            default => [
+                'judul' => 'Pembaruan seminar: '.$p->nama,
+                'pesan' => 'Ada pembaruan pendaftaran seminar.',
+                'url' => url('/'),
+            ],
+        };
     }
 
     public function toMail(object $notifiable): MailMessage

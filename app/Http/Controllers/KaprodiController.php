@@ -241,6 +241,19 @@ class KaprodiController extends Controller
         try {
             $admins = User::where('role', 'admin')->get();
             Notification::send($admins, new NotifikasiPetugas($fresh, 'terjadwal'));
+
+            $dosenIds = array_values(array_unique(array_filter([
+                $fresh->dosen_pembimbing_id,
+                $fresh->dosen_pembimbing_2_id,
+                $fresh->ketua_penguji_id,
+                $fresh->dosen_penguji_id,
+            ])));
+            if ($dosenIds) {
+                $dosenUsers = User::whereIn('dosen_id', $dosenIds)->get();
+                if ($dosenUsers->isNotEmpty()) {
+                    Notification::send($dosenUsers, new NotifikasiPetugas($fresh, 'jadwal_dosen'));
+                }
+            }
         } catch (\Throwable $e) {
             report($e);
         }
