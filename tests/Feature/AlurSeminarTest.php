@@ -427,7 +427,7 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Lembar Penilaian Penguji');
 
         $admin = User::where('role', 'admin')->first();
-        $this->actingAs($admin)->get('/admin?status=terjadwal&ba=sudah')
+        $this->actingAs($admin)->get('/admin?status=terjadwal&ba=sudah&prodi_id='.$prodi->id)
             ->assertOk()
             ->assertSee('Fatra')
             ->assertSee('Sudah · Nilai A')

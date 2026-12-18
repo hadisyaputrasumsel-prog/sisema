@@ -22,6 +22,7 @@ class AdminController extends Controller
     {
         $status = $request->query('status', 'menunggu');
         $periode = $request->query('periode', '');
+        $prodiId = $request->query('prodi_id', '');
         $ba = $request->query('ba', '');
         $q = Pendaftaran::with(['prodi', 'pembimbing', 'beritaAcaraOleh'])->latest('updated_at');
         if ($status !== 'semua') {
@@ -29,6 +30,9 @@ class AdminController extends Controller
         }
         if ($periode !== '') {
             $q->where('periode', $periode);
+        }
+        if ($prodiId !== '') {
+            $q->where('prodi_id', $prodiId);
         }
         if ($ba === 'sudah') {
             $q->whereNotNull('hasil_status');
@@ -43,6 +47,9 @@ class AdminController extends Controller
         if ($periode !== '') {
             $jumlahQuery->where('periode', $periode);
         }
+        if ($prodiId !== '') {
+            $jumlahQuery->where('prodi_id', $prodiId);
+        }
 
         $periodeAktif = Setting::periodeAktif();
         $periodes = Pendaftaran::distinct()->orderByDesc('periode')->pluck('periode');
@@ -54,6 +61,8 @@ class AdminController extends Controller
             'list' => $q->paginate(20)->withQueryString(),
             'status' => $status,
             'periode' => $periode,
+            'prodiId' => $prodiId,
+            'prodis' => Prodi::orderBy('nama')->get(),
             'ba' => $ba,
             'periodeAktif' => $periodeAktif,
             'periodes' => $periodes,
