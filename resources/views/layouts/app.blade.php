@@ -77,6 +77,29 @@
         @if (session('ok'))<div class="alert ok">{{ session('ok') }}</div>@endif
         @if ($errors->any())
             <div class="alert err">Periksa kembali isian berikut:<ul>@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+            @if (auth()->check())
+                <div id="modal-error-popup" style="position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.remove()">
+                    <div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid #dc2626">
+                        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                            <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-weight:800">!</span>
+                            <h3 style="margin:0;color:#991b1b;font-size:17px">{{ $errors->has('jam_ujian') ? 'Jadwal Bentrok' : 'Periksa Kembali Isian' }}</h3>
+                        </div>
+                        <ul style="margin:0 0 16px 18px;padding:0;color:#334155;font-size:14px;line-height:1.5">
+                            @foreach ($errors->all() as $e)
+                                <li>{{ $e }}</li>
+                            @endforeach
+                        </ul>
+                        <div style="text-align:right">
+                            <button type="button" onclick="document.getElementById('modal-error-popup')?.remove()">Mengerti</button>
+                        </div>
+                    </div>
+                </div>
+                <script>
+                    document.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape') document.getElementById('modal-error-popup')?.remove();
+                    });
+                </script>
+            @endif
         @endif
         @yield('content')
     </main>
