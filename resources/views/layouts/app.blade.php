@@ -85,6 +85,7 @@
                     <a href="{{ route('admin.index') }}" @class(['aktif' => request()->routeIs('admin.index', 'admin.show')])>Verifikasi Berkas</a>
                     <a href="{{ route('admin.mahasiswa') }}" @class(['aktif' => request()->routeIs('admin.mahasiswa')])>Daftar Mahasiswa</a>
                     <a href="{{ route('admin.informasi') }}" @class(['aktif' => request()->routeIs('admin.informasi')])>Tanggal Penting</a>
+                    <a href="{{ route('admin.ruangan') }}" @class(['aktif' => request()->routeIs('admin.ruangan')])>Daftar Ruangan</a>
                     <a href="{{ route('admin.pengguna') }}" @class(['aktif' => request()->routeIs('admin.pengguna')])>Akun Petugas &amp; Dosen</a>
                     <a href="{{ route('admin.pengaturan') }}" @class(['aktif' => request()->routeIs('admin.pengaturan')])>Pengaturan Email</a>
                 </nav>

@@ -59,6 +59,43 @@ class Setting extends Model
         static::setValue('tanggal_penting', json_encode(array_values($items), JSON_UNESCAPED_UNICODE));
     }
 
+    public static function ruangan(): array
+    {
+        $default = config('sipsem.ruangan', []);
+
+        try {
+            if (! Schema::hasTable('settings')) {
+                return $default;
+            }
+            $raw = static::getValue('ruangan');
+            if ($raw === null) {
+                return $default;
+            }
+            $data = json_decode($raw, true);
+
+            return is_array($data) ? $data : $default;
+        } catch (\Throwable) {
+            return $default;
+        }
+    }
+
+    public static function simpanRuangan(array $grup): void
+    {
+        $bersih = [];
+        foreach ($grup as $kampus => $daftar) {
+            $kampus = trim((string) $kampus);
+            if ($kampus === '' || ! is_array($daftar)) {
+                continue;
+            }
+            $list = array_values(array_unique(array_filter(array_map('trim', $daftar), fn ($v) => $v !== '')));
+            if ($list) {
+                $bersih[$kampus] = $list;
+            }
+        }
+        ksort($bersih, SORT_NATURAL | SORT_FLAG_CASE);
+        static::setValue('ruangan', json_encode($bersih, JSON_UNESCAPED_UNICODE));
+    }
+
     public static function mailSettings(): array
     {
         $rows = static::whereIn('key', [

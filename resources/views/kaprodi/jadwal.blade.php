@@ -27,7 +27,7 @@
             @endforeach
         </select>
         @php
-            $ruanganGrup = config('sipsem.ruangan', []);
+            $ruanganGrup = \App\Models\Setting::ruangan();
             $semuaRuangan = collect($ruanganGrup)->flatten()->all();
             $ruangAktif = old('ruang', $p->ruang);
             $ruangCustom = $ruangAktif && ! in_array($ruangAktif, $semuaRuangan, true);

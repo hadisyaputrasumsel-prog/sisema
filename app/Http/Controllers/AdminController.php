@@ -389,4 +389,112 @@ class AdminController extends Controller
 
         return back()->with('ok', 'Informasi dihapus.');
     }
+
+    // ---------- Daftar ruangan ----------
+    public function ruangan(Request $request)
+    {
+        $grup = Setting::ruangan();
+        $kampusFilter = $request->query('kampus', '');
+
+        $rows = [];
+        foreach ($grup as $kampus => $daftar) {
+            if ($kampusFilter !== '' && $kampusFilter !== $kampus) {
+                continue;
+            }
+            foreach ($daftar as $nama) {
+                $rows[] = ['kampus' => $kampus, 'nama' => $nama];
+            }
+        }
+
+        return view('admin.ruangan', [
+            'rows' => $rows,
+            'kampusList' => array_keys($grup),
+            'kampusFilter' => $kampusFilter,
+        ]);
+    }
+
+    public function tambahRuangan(Request $request)
+    {
+        $data = $request->validate([
+            'kampus' => ['required', 'string', 'max:60'],
+            'nama' => ['required', 'string', 'max:100'],
+        ], [], [
+            'kampus' => 'kampus',
+            'nama' => 'nama ruangan',
+        ]);
+
+        $kampus = trim($data['kampus']);
+        $nama = trim($data['nama']);
+        $grup = Setting::ruangan();
+
+        $sudahAda = collect($grup)->flatten()->contains(fn ($r) => mb_strtolower($r) === mb_strtolower($nama));
+        if ($sudahAda) {
+            return back()->withInput()->withErrors(['nama' => 'Nama ruangan tersebut sudah ada di daftar.']);
+        }
+
+        $grup[$kampus][] = $nama;
+        Setting::simpanRuangan($grup);
+
+        return back()->with('ok', 'Ruangan '.$nama.' berhasil ditambahkan.');
+    }
+
+    public function ubahRuangan(Request $request)
+    {
+        $data = $request->validate([
+            'kampus_lama' => ['required', 'string', 'max:60'],
+            'nama_lama' => ['required', 'string', 'max:100'],
+            'kampus' => ['required', 'string', 'max:60'],
+            'nama' => ['required', 'string', 'max:100'],
+        ], [], [
+            'kampus' => 'kampus',
+            'nama' => 'nama ruangan',
+        ]);
+
+        $kampusLama = trim($data['kampus_lama']);
+        $namaLama = trim($data['nama_lama']);
+        $kampusBaru = trim($data['kampus']);
+        $namaBaru = trim($data['nama']);
+
+        $grup = Setting::ruangan();
+        if (isset($grup[$kampusLama])) {
+            $grup[$kampusLama] = array_values(array_filter(
+                $grup[$kampusLama],
+                fn ($r) => $r !== $namaLama
+            ));
+        }
+
+        $sudahAda = collect($grup)->flatten()->contains(fn ($r) => mb_strtolower($r) === mb_strtolower($namaBaru));
+        if ($sudahAda) {
+            return back()->withErrors(['nama' => 'Nama ruangan tersebut sudah digunakan di daftar.']);
+        }
+
+        $grup[$kampusBaru][] = $namaBaru;
+        Setting::simpanRuangan($grup);
+
+        if ($namaLama !== $namaBaru) {
+            Pendaftaran::where('ruang', $namaLama)->update(['ruang' => $namaBaru]);
+        }
+
+        return back()->with('ok', 'Ruangan berhasil diperbarui.');
+    }
+
+    public function hapusRuangan(Request $request)
+    {
+        $data = $request->validate([
+            'kampus' => ['required', 'string', 'max:60'],
+            'nama' => ['required', 'string', 'max:100'],
+        ]);
+
+        $kampus = trim($data['kampus']);
+        $nama = trim($data['nama']);
+        $grup = Setting::ruangan();
+
+        if (isset($grup[$kampus])) {
+            $grup[$kampus] = array_values(array_filter($grup[$kampus], fn ($r) => $r !== $nama));
+        }
+
+        Setting::simpanRuangan($grup);
+
+        return back()->with('ok', 'Ruangan '.$nama.' dihapus.');
+    }
 }

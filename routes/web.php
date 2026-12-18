@@ -75,6 +75,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/informasi', [AdminController::class, 'informasi'])->name('informasi');
         Route::post('/informasi', [AdminController::class, 'tambahInformasi'])->name('informasi.tambah');
         Route::delete('/informasi/{index}', [AdminController::class, 'hapusInformasi'])->whereNumber('index')->name('informasi.hapus');
+        Route::get('/ruangan', [AdminController::class, 'ruangan'])->name('ruangan');
+        Route::post('/ruangan', [AdminController::class, 'tambahRuangan'])->name('ruangan.tambah');
+        Route::patch('/ruangan', [AdminController::class, 'ubahRuangan'])->name('ruangan.ubah');
+        Route::delete('/ruangan', [AdminController::class, 'hapusRuangan'])->name('ruangan.hapus');
         Route::post('/pengguna', [AdminController::class, 'tambahPengguna'])->name('pengguna.tambah');
         Route::patch('/pengguna/{user}', [AdminController::class, 'ubahPengguna'])->name('pengguna.ubah');
         Route::delete('/pengguna/{user}', [AdminController::class, 'hapusPengguna'])->name('pengguna.hapus');

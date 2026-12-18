@@ -1,6 +1,6 @@
 @php
     $isOpen = (string) session('edit_id') === (string) $p->id;
-    $ruanganGrup = config('sipsem.ruangan', []);
+    $ruanganGrup = \App\Models\Setting::ruangan();
     $semuaRuangan = collect($ruanganGrup)->flatten()->all();
     $ruangAktif = $isOpen ? old('ruang', $p->ruang) : $p->ruang;
     $ruangCustom = $ruangAktif && ! in_array($ruangAktif, $semuaRuangan, true);

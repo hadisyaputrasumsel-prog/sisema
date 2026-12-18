@@ -761,4 +761,41 @@ class AlurSeminarTest extends TestCase
             ->assertRedirect('/mahasiswa');
         $this->assertSame(0, $mhs->fresh()->unreadNotifications()->count());
     }
+
+    public function test_admin_kelola_daftar_ruangan(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+
+        $this->actingAs($admin)->get('/admin/ruangan')
+            ->assertOk()
+            ->assertSee('Daftar Ruangan')
+            ->assertSee('Kampus A - RK 101');
+
+        // Tambah ruangan baru
+        $this->actingAs($admin)->from('/admin/ruangan')->post('/admin/ruangan', [
+            'kampus' => 'Kampus A',
+            'nama' => 'Kampus A - RK 999',
+        ])->assertRedirect('/admin/ruangan');
+
+        $this->assertContains('Kampus A - RK 999', \App\Models\Setting::ruangan()['Kampus A'] ?? []);
+
+        // Ubah ruangan
+        $this->actingAs($admin)->from('/admin/ruangan')->patch('/admin/ruangan', [
+            'kampus_lama' => 'Kampus A',
+            'nama_lama' => 'Kampus A - RK 999',
+            'kampus' => 'Kampus B',
+            'nama' => 'Kampus B - RK 888',
+        ])->assertRedirect('/admin/ruangan');
+
+        $this->assertNotContains('Kampus A - RK 999', \App\Models\Setting::ruangan()['Kampus A'] ?? []);
+        $this->assertContains('Kampus B - RK 888', \App\Models\Setting::ruangan()['Kampus B'] ?? []);
+
+        // Hapus ruangan
+        $this->actingAs($admin)->from('/admin/ruangan')->delete('/admin/ruangan', [
+            'kampus' => 'Kampus B',
+            'nama' => 'Kampus B - RK 888',
+        ])->assertRedirect('/admin/ruangan');
+
+        $this->assertNotContains('Kampus B - RK 888', \App\Models\Setting::ruangan()['Kampus B'] ?? []);
+    }
 }
