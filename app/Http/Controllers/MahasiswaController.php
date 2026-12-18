@@ -162,4 +162,43 @@ class MahasiswaController extends Controller
 
         return Storage::disk('local')->response($path);
     }
+
+    public function email(Request $request)
+    {
+        return view('mahasiswa.email', ['user' => $request->user()]);
+    }
+
+    public function simpanEmail(Request $request)
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => ['required', 'current_password'],
+        ], [
+            'email.unique' => 'Email tersebut sudah digunakan oleh akun lain.',
+            'password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+        ], [
+            'email' => 'email baru',
+            'password' => 'kata sandi saat ini',
+        ]);
+
+        $emailBaru = strtolower(trim($data['email']));
+        if ($emailBaru === strtolower($user->email)) {
+            return back()->with('ok', 'Email tidak berubah.');
+        }
+
+        $user->forceFill([
+            'email' => $emailBaru,
+            'email_verified_at' => null,
+        ])->save();
+
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return redirect()->route('verification.notice')->with('ok', 'Email berhasil diubah. Silakan cek kotak masuk email baru Anda untuk verifikasi.');
+    }
 }

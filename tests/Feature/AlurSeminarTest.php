@@ -632,4 +632,38 @@ class AlurSeminarTest extends TestCase
         $this->assertNull($kaprodi->fresh()->ttd_path);
         Storage::disk('local')->assertMissing($oldPath);
     }
+
+    public function test_mahasiswa_ubah_email_kirim_ulang_verifikasi(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $mhs = User::factory()->create([
+            'role' => 'mahasiswa',
+            'prodi_id' => $prodi->id,
+            'email' => 'lama@example.com',
+            'password' => 'rahasia123',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($mhs)->get('/mahasiswa/email')
+            ->assertOk()
+            ->assertSee('Ubah Email Akun')
+            ->assertSee('lama@example.com');
+
+        // Kata sandi salah ditolak
+        $this->actingAs($mhs)->from('/mahasiswa/email')->post('/mahasiswa/email', [
+            'email' => 'baru@example.com',
+            'password' => 'salah123',
+        ])->assertSessionHasErrors('password');
+
+        // Kata sandi benar -> email berubah, email_verified_at direset, dan verifikasi dikirim
+        $this->actingAs($mhs)->post('/mahasiswa/email', [
+            'email' => 'baru@example.com',
+            'password' => 'rahasia123',
+        ])->assertRedirect(route('verification.notice'));
+
+        $mhs = $mhs->fresh();
+        $this->assertSame('baru@example.com', $mhs->email);
+        $this->assertNull($mhs->email_verified_at);
+        Notification::assertSentTo($mhs, VerifyEmail::class);
+    }
 }

@@ -31,6 +31,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/verifikasi-email/kirim-ulang', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1')->name('verification.send');
 });
 
+Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
+    Route::get('/email', [MahasiswaController::class, 'email'])->name('email');
+    Route::post('/email', [MahasiswaController::class, 'simpanEmail'])->name('email.simpan');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('role:mahasiswa')->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
         Route::get('/', [MahasiswaController::class, 'index'])->name('index');
