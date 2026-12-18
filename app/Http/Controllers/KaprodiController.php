@@ -413,4 +413,46 @@ class KaprodiController extends Controller
 
         return Storage::disk('local')->download($pedoman->file_path, $pedoman->nama_file);
     }
+
+    public function lihatTtd(Request $request)
+    {
+        $path = $request->user()->ttd_path;
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path);
+    }
+
+    public function simpanTtd(Request $request)
+    {
+        $request->validate([
+            'ttd' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+        ], [
+            'ttd.image' => 'Scan tanda tangan harus berupa file gambar (PNG, JPG, atau WEBP).',
+            'ttd.mimes' => 'Format scan tanda tangan harus PNG, JPG, atau WEBP.',
+            'ttd.max' => 'Ukuran scan tanda tangan maksimal 2 MB.',
+        ], [
+            'ttd' => 'scan tanda tangan',
+        ]);
+
+        $user = $request->user();
+        if ($user->ttd_path) {
+            Storage::disk('local')->delete($user->ttd_path);
+        }
+
+        $path = $request->file('ttd')->store('ttd-kaprodi', 'local');
+        $user->update(['ttd_path' => $path]);
+
+        return back()->with('ok', 'Scan tanda tangan berhasil disimpan dan akan tampil saat cetak jadwal.');
+    }
+
+    public function hapusTtd(Request $request)
+    {
+        $user = $request->user();
+        if ($user->ttd_path) {
+            Storage::disk('local')->delete($user->ttd_path);
+            $user->update(['ttd_path' => null]);
+        }
+
+        return back()->with('ok', 'Scan tanda tangan dihapus.');
+    }
 }

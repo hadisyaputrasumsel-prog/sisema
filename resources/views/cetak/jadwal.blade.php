@@ -59,9 +59,23 @@
     </div>
 @endforeach
 
+@php
+    $ttdDataUri = null;
+    $ttdPath = auth()->user()?->ttd_path;
+    if ($ttdPath && \Illuminate\Support\Facades\Storage::disk('local')->exists($ttdPath)) {
+        $ttdMime = \Illuminate\Support\Facades\Storage::disk('local')->mimeType($ttdPath) ?: 'image/png';
+        $ttdDataUri = 'data:'.$ttdMime.';base64,'.base64_encode(\Illuminate\Support\Facades\Storage::disk('local')->get($ttdPath));
+    }
+@endphp
+
 <div class="ttd-kaprodi">
     {{ config('sipsem.kota') }}, {{ now()->translatedFormat('j F Y') }}<br>
-    <b>Ketua Program Studi</b><br><br><br><br>
+    <b>Ketua Program Studi</b><br>
+    @if ($ttdDataUri)
+        <img src="{{ $ttdDataUri }}" alt="Tanda Tangan Kaprodi" style="display:block;max-height:70px;max-width:180px;object-fit:contain;margin:6px 0">
+    @else
+        <br><br><br>
+    @endif
     <b>{{ auth()->user()->name }}</b>
     @if (auth()->user()->nidn)
         <br><b>NUPTK. {{ auth()->user()->nidn }}</b>

@@ -50,6 +50,34 @@
                 </div>
             @endif
             @if ($nJadwal)<a class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode]) }}">Cetak rekap jadwal</a>@endif
+            <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='flex'">{{ auth()->user()->ttd_path ? 'Scan TTD (Sudah diunggah)' : 'Upload Scan TTD' }}</button>
+            <div id="modal-ttd-kaprodi" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
+                <div style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
+                    <h3 style="margin:0 0 8px;font-size:17px">Scan Tanda Tangan Kaprodi</h3>
+                    <p class="muted" style="margin:0 0 12px;font-size:13px">Gambar tanda tangan akan ditampilkan otomatis pada dokumen <b>Cetak rekap jadwal</b> (format PNG/JPG/WEBP, maks. 2 MB, disarankan PNG transparan).</p>
+                    @if (auth()->user()->ttd_path)
+                        <div style="border:1px dashed #cbd5e1;border-radius:8px;padding:10px;text-align:center;margin-bottom:14px;background:#f8fafc">
+                            <div class="muted" style="font-size:12px;margin-bottom:6px">Tanda tangan saat ini:</div>
+                            <img src="{{ route('kaprodi.ttd.lihat') }}?v={{ auth()->user()->updated_at?->timestamp }}" alt="Scan TTD Kaprodi" style="max-height:80px;max-width:220px;object-fit:contain">
+                        </div>
+                    @endif
+                    <form method="POST" action="{{ route('kaprodi.ttd.simpan') }}" enctype="multipart/form-data">
+                        @csrf
+                        <label>Pilih file gambar tanda tangan</label>
+                        <input type="file" name="ttd" accept="image/png,image/jpeg,image/webp" required>
+                        <div class="baris" style="justify-content:flex-end;gap:8px;margin-top:14px">
+                            <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='none'">Tutup</button>
+                            <button class="kecil">{{ auth()->user()->ttd_path ? 'Ganti Scan TTD' : 'Simpan Scan TTD' }}</button>
+                        </div>
+                    </form>
+                    @if (auth()->user()->ttd_path)
+                        <form method="POST" action="{{ route('kaprodi.ttd.hapus') }}" onsubmit="return confirm('Hapus scan tanda tangan?')" style="margin-top:10px;padding-top:10px;border-top:1px solid #e2e8f0;text-align:right">
+                            @csrf @method('DELETE')
+                            <button class="merah kecil">Hapus Scan TTD</button>
+                        </form>
+                    @endif
+                </div>
+            </div>
         </div>
     </div>
     <div class="tabs" style="margin-top:14px">

@@ -601,4 +601,35 @@ class AlurSeminarTest extends TestCase
         $this->assertSame('terjadwal', $p2->fresh()->status);
         Notification::assertSentTo($mhs2, StatusPendaftaran::class);
     }
+
+    public function test_kaprodi_upload_dan_hapus_scan_ttd_cetak_jadwal(): void
+    {
+        Storage::fake('local');
+
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+
+        // Upload scan TTD
+        $this->actingAs($kaprodi)->from('/kaprodi')->post('/kaprodi/ttd', [
+            'ttd' => UploadedFile::fake()->image('ttd-kaprodi.png', 200, 80),
+        ])->assertRedirect('/kaprodi');
+
+        $kaprodi = $kaprodi->fresh();
+        $this->assertNotNull($kaprodi->ttd_path);
+        Storage::disk('local')->assertExists($kaprodi->ttd_path);
+
+        // Preview route & tampil di cetak jadwal
+        $this->actingAs($kaprodi)->get('/kaprodi/ttd')->assertOk();
+        $this->actingAs($kaprodi)->get('/kaprodi/cetak-jadwal')
+            ->assertOk()
+            ->assertSee('data:image/png;base64,', false);
+
+        // Hapus scan TTD
+        $oldPath = $kaprodi->ttd_path;
+        $this->actingAs($kaprodi)->from('/kaprodi')->delete('/kaprodi/ttd')
+            ->assertRedirect('/kaprodi');
+
+        $this->assertNull($kaprodi->fresh()->ttd_path);
+        Storage::disk('local')->assertMissing($oldPath);
+    }
 }

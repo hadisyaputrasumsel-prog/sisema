@@ -21,7 +21,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'kaprodi' => 'Ketua Program Studi',
     ];
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'dosen_id', 'nidn'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'dosen_id', 'nidn', 'ttd_path'];
 
     protected $hidden = ['password', 'remember_token'];
 
