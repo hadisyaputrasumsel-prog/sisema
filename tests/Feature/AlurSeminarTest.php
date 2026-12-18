@@ -533,4 +533,25 @@ class AlurSeminarTest extends TestCase
         $this->assertDatabaseMissing('pedomans', ['id' => $pedoman->id]);
         Storage::disk('local')->assertMissing($pedoman->file_path);
     }
+
+    public function test_admin_pengguna_menampilkan_daftar_seluruh_dosen_dan_filter_prodi(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $ilkom = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $manajemen = Prodi::where('nama', 'Manajemen (S1)')->first();
+
+        $dosenIlkom = Dosen::where('prodi_id', $ilkom->id)->first();
+        $dosenManajemen = Dosen::where('prodi_id', $manajemen->id)->first();
+
+        $this->actingAs($admin)->get('/admin/pengguna')
+            ->assertOk()
+            ->assertSee('Daftar Seluruh Dosen')
+            ->assertSee($dosenIlkom->nama)
+            ->assertSee($dosenManajemen->nama);
+
+        $this->actingAs($admin)->get('/admin/pengguna?prodi_id=' . $ilkom->id)
+            ->assertOk()
+            ->assertSee('<b>' . e($dosenIlkom->nama) . '</b>', false)
+            ->assertDontSee('<b>' . e($dosenManajemen->nama) . '</b>', false);
+    }
 }

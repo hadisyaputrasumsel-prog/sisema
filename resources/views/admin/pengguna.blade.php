@@ -104,6 +104,55 @@
 </div>
 
 <div class="card">
+    <div class="baris antara">
+        <div>
+            <h2 style="margin:0">Daftar Seluruh Dosen ({{ $semuaDosen->count() }})</h2>
+            <p class="muted" style="margin:4px 0 0">Seluruh data dosen pembimbing &amp; penguji{{ $prodiId !== '' ? ' pada prodi terpilih' : ' dari semua prodi' }}.</p>
+        </div>
+    </div>
+    <div class="table-wrap" style="margin-top:14px">
+        <table>
+            <tr>
+                <th>Nama &amp; NUPTK</th>
+                <th>Program studi</th>
+                <th>Status</th>
+                <th>Akun login</th>
+            </tr>
+            @forelse ($semuaDosen as $d)
+                @php
+                    $akun = $d->user ?? $kaprodiUsers->first(fn ($k) => ($d->nidn && $k->nidn === $d->nidn) || $k->name === $d->nama);
+                @endphp
+                <tr>
+                    <td>
+                        <b>{{ $d->nama }}</b>
+                        @if ($d->nidn)<br><span class="muted">NUPTK. {{ $d->nidn }}</span>@endif
+                    </td>
+                    <td>{{ $d->prodi?->nama ?? '-' }}</td>
+                    <td>
+                        <span class="badge {{ $d->aktif ? 'b-hijau' : 'b-merah' }}">{{ $d->aktif ? 'Aktif' : 'Nonaktif' }}</span>
+                    </td>
+                    <td>
+                        @if ($akun)
+                            <div>{{ $akun->email }}</div>
+                            <span class="badge {{ $akun->role === 'kaprodi' ? 'b-hijau' : 'b-kuning' }}">{{ \App\Models\User::ROLES[$akun->role] }}</span>
+                        @else
+                            <div class="baris" style="gap:8px">
+                                <span class="muted">Belum ada akun</span>
+                                @if ($d->aktif)
+                                    <button type="button" class="sek kecil" onclick="pilihDosenUntukAkun({{ $d->id }})">Buat Akun</button>
+                                @endif
+                            </div>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="4" class="muted">Belum ada data dosen.</td></tr>
+            @endforelse
+        </table>
+    </div>
+</div>
+
+<div class="card" id="form-tambah-akun">
     <h2>Tambah akun</h2>
     <p class="muted">Pilih peran <b>Dosen (Pembimbing / Penguji)</b> untuk memunculkan daftar dosen dan mengisi nama serta NUPTK otomatis.</p>
     <form method="POST" action="{{ route('admin.pengguna.tambah') }}">
@@ -113,7 +162,7 @@
             <div id="wrap-prodi"><label>Program studi (untuk Kaprodi)</label><select name="prodi_id"><option value="">-</option>@foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected(old('prodi_id') == $pr->id)>{{ $pr->nama }}</option>@endforeach</select></div>
             <div id="wrap-dosen" style="display:none"><label>Data dosen ({{ $dosens->count() }} dosen)</label><select name="dosen_id" id="dosen-select" onchange="isiDariDosen()"><option value="">-- pilih dosen --</option>@foreach ($dosens as $d)<option value="{{ $d->id }}" data-nama="{{ $d->nama }}" data-nidn="{{ $d->nidn }}" @selected(old('dosen_id') == $d->id)>{{ $d->nama }}@if($d->prodi) — {{ $d->prodi->nama }}@endif</option>@endforeach</select></div>
             <div><label>Nama</label><input id="tambah-nama" name="name" value="{{ old('name') }}" required></div>
-            <div><label>Email</label><input name="email" type="email" value="{{ old('email') }}" required></div>
+            <div><label>Email</label><input id="tambah-email" name="email" type="email" value="{{ old('email') }}" required></div>
             <div><label>NUPTK (opsional)</label><input id="tambah-nidn" name="nidn" value="{{ old('nidn') }}"></div>
             <div><label>Kata sandi awal (min. 8)</label><input name="password" type="text" required></div>
         </div>
@@ -134,6 +183,18 @@
         const nidn = document.getElementById('tambah-nidn');
         if (nama) nama.value = opt.dataset.nama || '';
         if (nidn) nidn.value = opt.dataset.nidn || '';
+    }
+    function pilihDosenUntukAkun(dosenId) {
+        const roleSel = document.getElementById('role-select');
+        const dosenSel = document.getElementById('dosen-select');
+        if (roleSel) roleSel.value = 'dosen';
+        toggleRoleFields();
+        if (dosenSel) {
+            dosenSel.value = String(dosenId);
+            isiDariDosen();
+        }
+        document.getElementById('form-tambah-akun')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('tambah-email')?.focus();
     }
     toggleRoleFields();
 </script>

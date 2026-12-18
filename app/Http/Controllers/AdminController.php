@@ -171,12 +171,25 @@ class AdminController extends Controller
             ->orderBy('role')
             ->orderBy('name');
 
+        $semuaDosen = Dosen::with(['prodi', 'user'])
+            ->leftJoin('prodis', 'prodis.id', '=', 'dosens.prodi_id')
+            ->select('dosens.*')
+            ->when($prodiId !== '', fn ($w) => $w->where('dosens.prodi_id', $prodiId))
+            ->orderByDesc('dosens.aktif')
+            ->orderBy('prodis.nama')
+            ->orderBy('dosens.nama')
+            ->get();
+
+        $kaprodiUsers = User::where('role', 'kaprodi')->get();
+
         return view('admin.pengguna', [
             'users' => $q->get(),
             'prodiId' => $prodiId,
             'role' => $role,
             'prodis' => Prodi::orderBy('nama')->get(),
             'dosens' => Dosen::with('prodi')->aktif()->get(),
+            'semuaDosen' => $semuaDosen,
+            'kaprodiUsers' => $kaprodiUsers,
         ]);
     }
 
