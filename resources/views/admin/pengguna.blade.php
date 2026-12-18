@@ -89,15 +89,16 @@
 
 <div class="card">
     <h2>Tambah akun</h2>
+    <p class="muted">Pilih peran <b>Dosen (Pembimbing / Penguji)</b> untuk memunculkan daftar dosen dan mengisi nama serta NUPTK otomatis.</p>
     <form method="POST" action="{{ route('admin.pengguna.tambah') }}">
         @csrf
         <div class="grid2">
-            <div><label>Nama</label><input name="name" value="{{ old('name') }}" required></div>
-            <div><label>Email</label><input name="email" type="email" value="{{ old('email') }}" required></div>
             <div><label>Peran</label><select name="role" id="role-select" onchange="toggleRoleFields()"><option value="admin" @selected(old('role') === 'admin')>Admin (Verifikator)</option><option value="kaprodi" @selected(old('role') === 'kaprodi')>Ketua Program Studi</option><option value="dosen" @selected(old('role') === 'dosen')>Dosen (Pembimbing / Penguji)</option></select></div>
             <div id="wrap-prodi"><label>Program studi (untuk Kaprodi)</label><select name="prodi_id"><option value="">-</option>@foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected(old('prodi_id') == $pr->id)>{{ $pr->nama }}</option>@endforeach</select></div>
-            <div id="wrap-dosen" style="display:none"><label>Data dosen (untuk Dosen Pembimbing)</label><select name="dosen_id"><option value="">-- pilih dosen --</option>@foreach ($dosens as $d)<option value="{{ $d->id }}" @selected(old('dosen_id') == $d->id)>{{ $d->nama }}@if($d->prodi) — {{ $d->prodi->nama }}@endif</option>@endforeach</select></div>
-            <div><label>NUPTK (opsional)</label><input name="nidn" value="{{ old('nidn') }}"></div>
+            <div id="wrap-dosen" style="display:none"><label>Data dosen ({{ $dosens->count() }} dosen)</label><select name="dosen_id" id="dosen-select" onchange="isiDariDosen()"><option value="">-- pilih dosen --</option>@foreach ($dosens as $d)<option value="{{ $d->id }}" data-nama="{{ $d->nama }}" data-nidn="{{ $d->nidn }}" @selected(old('dosen_id') == $d->id)>{{ $d->nama }}@if($d->prodi) — {{ $d->prodi->nama }}@endif</option>@endforeach</select></div>
+            <div><label>Nama</label><input id="tambah-nama" name="name" value="{{ old('name') }}" required></div>
+            <div><label>Email</label><input name="email" type="email" value="{{ old('email') }}" required></div>
+            <div><label>NUPTK (opsional)</label><input id="tambah-nidn" name="nidn" value="{{ old('nidn') }}"></div>
             <div><label>Kata sandi awal (min. 8)</label><input name="password" type="text" required></div>
         </div>
         <div style="margin-top:14px"><button>Tambah akun</button></div>
@@ -108,6 +109,15 @@
         const role = document.getElementById('role-select')?.value;
         document.getElementById('wrap-prodi').style.display = role === 'kaprodi' ? 'block' : 'none';
         document.getElementById('wrap-dosen').style.display = role === 'dosen' ? 'block' : 'none';
+    }
+    function isiDariDosen() {
+        const sel = document.getElementById('dosen-select');
+        const opt = sel?.options[sel.selectedIndex];
+        if (!opt || !opt.value) return;
+        const nama = document.getElementById('tambah-nama');
+        const nidn = document.getElementById('tambah-nidn');
+        if (nama) nama.value = opt.dataset.nama || '';
+        if (nidn) nidn.value = opt.dataset.nidn || '';
     }
     toggleRoleFields();
 </script>
