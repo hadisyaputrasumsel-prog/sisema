@@ -437,5 +437,32 @@ class AlurSeminarTest extends TestCase
         $this->get('/kaprodi/bimbingan?dosen_id='.$dosen->id)
             ->assertOk()
             ->assertSee('Fatra');
+
+        // Kaprodi juga bisa mengisi Berita Acara jika pembimbing belum mengisi
+        $p2 = $mhs->pendaftarans()->create($this->dataForm([
+            'nama' => 'Fatra 2',
+            'nim' => '23542470006',
+            'jenis' => 'Magang',
+            'dosen_pembimbing_id' => $dosen->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $penguji->id,
+            'tanggal_ujian' => '2026-12-07',
+            'jam_ujian' => '10:00:00',
+            'ruang' => 'Lab 2',
+        ]);
+
+        $this->actingAs($kaprodi)->get("/dosen/berita-acara/{$p2->id}?asal=kaprodi")->assertOk()->assertSee('Berita Acara Hasil Ujian');
+        $this->post("/dosen/berita-acara/{$p2->id}", [
+            'asal' => 'kaprodi',
+            'tanggal_berita_acara' => '2026-12-07',
+            'judul' => 'Magang Kaprodi Input',
+            'hasil_status' => 'Lulus tanpa syarat',
+            'hasil_nilai' => 'A',
+            'lampiran_keterangan' => ['Berita Acara'],
+            'lampiran_file' => [UploadedFile::fake()->create('ba2.pdf', 100, 'application/pdf')],
+        ])->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
+
+        $this->assertSame('Lulus tanpa syarat', $p2->fresh()->hasil_status);
     }
 }

@@ -58,16 +58,17 @@
                     @if ($p->hasil_status)
                         <span class="badge b-hijau">Sudah · Nilai {{ $p->hasil_nilai }}</span>
                         <div class="muted" style="margin-top:4px">{{ $p->hasil_status }}<br>Oleh: {{ $p->beritaAcaraOleh?->name ?? '-' }}</div>
-                        @php $scans = $p->daftarScanBeritaAcara(); @endphp
-                        @if (! empty($scans))
-                            <div class="baris" style="gap:4px;margin-top:4px">
-                                @foreach ($scans as $idx => $scan)
-                                    <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', [$p, $idx]) }}">{{ $scan['keterangan'] }}</a>
-                                @endforeach
-                            </div>
-                        @endif
+                        <div class="baris" style="gap:4px;margin-top:4px">
+                            <a class="btn sek kecil" href="{{ route('dosen.berita_acara', [$p, 'asal' => 'kaprodi']) }}">Ubah</a>
+                            @foreach ($p->daftarScanBeritaAcara() as $idx => $scan)
+                                <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', [$p, $idx]) }}">{{ $scan['keterangan'] }}</a>
+                            @endforeach
+                        </div>
                     @else
                         <span class="badge b-kuning">Belum diisi</span>
+                        <div style="margin-top:6px">
+                            <a class="btn kecil" href="{{ route('dosen.berita_acara', [$p, 'asal' => 'kaprodi']) }}">Isi Berita Acara</a>
+                        </div>
                     @endif
                 </td>
                 <td style="white-space:nowrap">

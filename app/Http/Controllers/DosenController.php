@@ -145,7 +145,11 @@ class DosenController extends Controller
             'berita_acara_pada' => now(),
         ]);
 
-        return redirect()->route('dosen.index')->with('ok', 'Berita acara hasil ujian '.$pendaftaran->nama.' berhasil disimpan.');
+        $redirect = $request->input('asal') === 'kaprodi'
+            ? route('kaprodi.index', ['tab' => 'terjadwal'])
+            : route('dosen.index');
+
+        return redirect($redirect)->with('ok', 'Berita acara hasil ujian '.$pendaftaran->nama.' berhasil disimpan.');
     }
 
     public function scanBeritaAcara(Request $request, Pendaftaran $pendaftaran, ?int $index = null)
@@ -171,13 +175,15 @@ class DosenController extends Controller
     private function cekAksesBeritaAcara(Request $request, Pendaftaran $p): void
     {
         abort_unless($p->status === 'terjadwal', 404, 'Berita acara hanya bisa diisi setelah ujian terjadwal.');
-        $dosenId = $request->user()->effectiveDosenId();
+        $user = $request->user();
+        $isKaprodiProdi = $user->isRole('kaprodi') && (! $user->prodi_id || $user->prodi_id === $p->prodi_id);
+        $dosenId = $user->effectiveDosenId();
         $terkait = $dosenId && in_array($dosenId, array_filter([
             $p->dosen_pembimbing_id,
             $p->dosen_pembimbing_2_id,
             $p->dosen_penguji_id,
             $p->ketua_penguji_id,
         ]), true);
-        abort_unless($terkait, 403, 'Anda tidak terdaftar sebagai pembimbing/penguji mahasiswa ini.');
+        abort_unless($isKaprodiProdi || $terkait, 403, 'Anda tidak terdaftar sebagai pembimbing/penguji atau Kaprodi prodi mahasiswa ini.');
     }
 }

@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title', 'Berita Acara Hasil Ujian')
 @section('content')
-<p><a href="{{ route('dosen.index') }}">&larr; Kembali ke Dashboard Pembimbing</a></p>
+@php $dariKaprodi = request('asal') === 'kaprodi'; @endphp
+<p><a href="{{ $dariKaprodi ? route('kaprodi.index', ['tab' => 'terjadwal']) : route('dosen.index') }}">&larr; {{ $dariKaprodi ? 'Kembali ke Jadwal Ujian' : 'Kembali ke Dashboard Pembimbing' }}</a></p>
 <div class="card" style="max-width:760px">
     <h1>Berita Acara Hasil Ujian Seminar</h1>
     <dl class="data" style="margin-bottom:16px">
@@ -14,6 +15,7 @@
 
     <form method="POST" action="{{ route('dosen.berita_acara.simpan', $p) }}" enctype="multipart/form-data">
         @csrf
+        <input type="hidden" name="asal" value="{{ request('asal') }}">
         <div class="grid2">
             <div>
                 <label for="tanggal_berita_acara">Tanggal, Bulan, Tahun Ujian</label>
@@ -86,7 +88,7 @@
 
         <div class="baris" style="margin-top:16px">
             <button>Simpan Berita Acara</button>
-            <a class="btn sek" href="{{ route('dosen.index') }}">Batal</a>
+            <a class="btn sek" href="{{ $dariKaprodi ? route('kaprodi.index', ['tab' => 'terjadwal']) : route('dosen.index') }}">Batal</a>
         </div>
     </form>
 </div>

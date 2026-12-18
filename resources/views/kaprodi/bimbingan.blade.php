@@ -75,6 +75,9 @@
                         <div class="muted" style="margin-top:4px">{{ $p->hasil_status }}</div>
                     @elseif ($p->status === 'terjadwal')
                         <span class="badge b-kuning">Belum diisi</span>
+                        <div style="margin-top:6px">
+                            <a class="btn kecil" href="{{ route('dosen.berita_acara', [$p, 'asal' => 'kaprodi']) }}">Isi Berita Acara</a>
+                        </div>
                     @else
                         <span class="muted">-</span>
                     @endif
