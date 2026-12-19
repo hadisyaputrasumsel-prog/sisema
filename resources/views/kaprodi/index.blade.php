@@ -22,17 +22,7 @@
         <form method="GET" class="baris">
             <input type="hidden" name="tab" value="{{ $tab }}">
             <input type="hidden" name="ba" value="{{ $ba }}">
-            <select name="sort" onchange="this.form.submit()" style="width:auto" title="Urutkan daftar">
-                <option value="">Urutkan: Bawaan</option>
-                <option value="tanggal_asc" @selected($sort === 'tanggal_asc')>Tanggal Ujian (Terdekat)</option>
-                <option value="tanggal_desc" @selected($sort === 'tanggal_desc')>Tanggal Ujian (Terbaru)</option>
-                <option value="ruang" @selected($sort === 'ruang')>Ruangan (A-Z)</option>
-                <option value="nama_asc" @selected($sort === 'nama_asc')>Nama Mahasiswa (A-Z)</option>
-                <option value="nim_asc" @selected($sort === 'nim_asc')>NIM (A-Z)</option>
-                <option value="pembimbing" @selected($sort === 'pembimbing')>Dosen Pembimbing (A-Z)</option>
-                <option value="penguji" @selected($sort === 'penguji')>Dosen Penguji (A-Z)</option>
-                <option value="terverifikasi_desc" @selected($sort === 'terverifikasi_desc')>Terbaru Diverifikasi</option>
-            </select>
+            <input type="hidden" name="sort" value="{{ $sort }}">
             <select name="periode" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua periode</option>
                 @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
@@ -170,14 +160,31 @@
                 </div>
             @endif
         </div>
+        @php
+            $sortUrl = function (string $asc, string $desc) use ($sort, $tab, $periode, $ba) {
+                $next = $sort === $asc ? $desc : $asc;
+
+                return route('kaprodi.index', array_filter([
+                    'tab' => $tab === 'terjadwal' ? 'terjadwal' : null,
+                    'periode' => $periode !== '' ? $periode : null,
+                    'ba' => $ba !== '' ? $ba : null,
+                    'sort' => $next,
+                ]));
+            };
+            $sortIkon = fn (string $asc, string $desc) => $sort === $asc ? '↑' : ($sort === $desc ? '↓' : '↕');
+        @endphp
         <div class="table-wrap">
         <table>
             <tr>
                 <th style="width:36px">@if($nBelumKunci > 0)<input type="checkbox" id="pilih-semua-kunci" checked onclick="togglePilihSemuaKunci(this.checked)" title="Pilih semua jadwal yang akan dikunci" style="width:auto">@endif</th>
-                <th>Jadwal &amp; Ruang</th>
-                <th>Mahasiswa</th>
-                <th>Penguji</th>
-                <th>Berita Acara</th>
+                <th>
+                    <a href="{{ $sortUrl('tanggal_asc', 'tanggal_desc') }}" style="color:inherit;text-decoration:none">Jadwal {{ $sortIkon('tanggal_asc', 'tanggal_desc') }}</a>
+                    ·
+                    <a href="{{ $sortUrl('ruang', 'ruang_desc') }}" style="color:inherit;text-decoration:none">Ruang {{ $sortIkon('ruang', 'ruang_desc') }}</a>
+                </th>
+                <th><a href="{{ $sortUrl('nama_asc', 'nama_desc') }}" style="color:inherit;text-decoration:none">Mahasiswa {{ $sortIkon('nama_asc', 'nama_desc') }}</a></th>
+                <th><a href="{{ $sortUrl('penguji', 'penguji_desc') }}" style="color:inherit;text-decoration:none">Penguji {{ $sortIkon('penguji', 'penguji_desc') }}</a></th>
+                <th><a href="{{ $sortUrl('ba_asc', 'ba_desc') }}" style="color:inherit;text-decoration:none">Berita Acara {{ $sortIkon('ba_asc', 'ba_desc') }}</a></th>
                 <th style="width:120px">Aksi</th>
             </tr>
             @foreach ($list as $p)
@@ -242,11 +249,32 @@
         </table>
         </div>
     @else
+        @php
+            $sortUrl = function (string $asc, string $desc) use ($sort, $tab, $periode, $ba) {
+                $next = $sort === $asc ? $desc : $asc;
+
+                return route('kaprodi.index', array_filter([
+                    'tab' => $tab === 'terjadwal' ? 'terjadwal' : null,
+                    'periode' => $periode !== '' ? $periode : null,
+                    'ba' => $ba !== '' ? $ba : null,
+                    'sort' => $next,
+                ]));
+            };
+            $sortIkon = fn (string $asc, string $desc) => $sort === $asc ? '↑' : ($sort === $desc ? '↓' : '↕');
+        @endphp
         <div class="table-wrap">
         <table>
             <tr>
                 <th style="width:36px"><input type="checkbox" id="pilih-semua-draf" checked onclick="togglePilihSemuaDraf(this.checked)" title="Pilih semua draf jadwal" style="width:auto"></th>
-                <th>Mahasiswa</th><th>Jenis &amp; Judul</th><th>Pembimbing</th><th>Draf Jadwal</th><th></th>
+                <th><a href="{{ $sortUrl('nama_asc', 'nama_desc') }}" style="color:inherit;text-decoration:none">Mahasiswa {{ $sortIkon('nama_asc', 'nama_desc') }}</a></th>
+                <th><a href="{{ $sortUrl('jenis_asc', 'jenis_desc') }}" style="color:inherit;text-decoration:none">Jenis &amp; Judul {{ $sortIkon('jenis_asc', 'jenis_desc') }}</a></th>
+                <th><a href="{{ $sortUrl('pembimbing', 'pembimbing_desc') }}" style="color:inherit;text-decoration:none">Pembimbing {{ $sortIkon('pembimbing', 'pembimbing_desc') }}</a></th>
+                <th>
+                    <a href="{{ $sortUrl('tanggal_asc', 'tanggal_desc') }}" style="color:inherit;text-decoration:none">Draf Jadwal {{ $sortIkon('tanggal_asc', 'tanggal_desc') }}</a>
+                    ·
+                    <a href="{{ $sortUrl('ruang', 'ruang_desc') }}" style="color:inherit;text-decoration:none">Ruang {{ $sortIkon('ruang', 'ruang_desc') }}</a>
+                </th>
+                <th></th>
             </tr>
             @foreach ($list as $p)
             <tr>

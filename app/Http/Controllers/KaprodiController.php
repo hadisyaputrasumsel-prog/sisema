@@ -54,11 +54,19 @@ class KaprodiController extends Controller
             'tanggal_asc' => $qList->orderByRaw('pendaftarans.tanggal_ujian IS NULL')->orderBy('pendaftarans.tanggal_ujian')->orderBy('pendaftarans.jam_ujian'),
             'tanggal_desc' => $qList->orderByRaw('pendaftarans.tanggal_ujian IS NULL')->orderByDesc('pendaftarans.tanggal_ujian')->orderByDesc('pendaftarans.jam_ujian'),
             'ruang' => $qList->orderByRaw('pendaftarans.ruang IS NULL')->orderBy('pendaftarans.ruang')->orderBy('pendaftarans.tanggal_ujian')->orderBy('pendaftarans.jam_ujian'),
+            'ruang_desc' => $qList->orderByRaw('pendaftarans.ruang IS NULL')->orderByDesc('pendaftarans.ruang')->orderBy('pendaftarans.tanggal_ujian')->orderBy('pendaftarans.jam_ujian'),
             'nama_asc' => $qList->orderBy('pendaftarans.nama'),
+            'nama_desc' => $qList->orderByDesc('pendaftarans.nama'),
+            'jenis_asc' => $qList->orderBy('pendaftarans.jenis')->orderBy('pendaftarans.nama'),
+            'jenis_desc' => $qList->orderByDesc('pendaftarans.jenis')->orderBy('pendaftarans.nama'),
             'nim_asc' => $qList->orderBy('pendaftarans.nim'),
             'pembimbing' => $qList->leftJoin('dosens as pb', 'pb.id', '=', 'pendaftarans.dosen_pembimbing_id')
                 ->select('pendaftarans.*')
                 ->orderBy('pb.nama')
+                ->orderBy('pendaftarans.nama'),
+            'pembimbing_desc' => $qList->leftJoin('dosens as pb', 'pb.id', '=', 'pendaftarans.dosen_pembimbing_id')
+                ->select('pendaftarans.*')
+                ->orderByDesc('pb.nama')
                 ->orderBy('pendaftarans.nama'),
             'penguji' => $qList->leftJoin('dosens as pg', 'pg.id', '=', 'pendaftarans.dosen_penguji_id')
                 ->select('pendaftarans.*')
@@ -66,6 +74,14 @@ class KaprodiController extends Controller
                 ->orderBy('pg.nama')
                 ->orderBy('pendaftarans.tanggal_ujian')
                 ->orderBy('pendaftarans.jam_ujian'),
+            'penguji_desc' => $qList->leftJoin('dosens as pg', 'pg.id', '=', 'pendaftarans.dosen_penguji_id')
+                ->select('pendaftarans.*')
+                ->orderByRaw('pg.nama IS NULL')
+                ->orderByDesc('pg.nama')
+                ->orderBy('pendaftarans.tanggal_ujian')
+                ->orderBy('pendaftarans.jam_ujian'),
+            'ba_asc' => $qList->orderByRaw('pendaftarans.hasil_status IS NULL')->orderBy('pendaftarans.hasil_status')->orderBy('pendaftarans.tanggal_ujian'),
+            'ba_desc' => $qList->orderByRaw('pendaftarans.hasil_status IS NOT NULL')->orderByDesc('pendaftarans.hasil_status')->orderBy('pendaftarans.tanggal_ujian'),
             'terverifikasi_desc' => $qList->orderByDesc('pendaftarans.diverifikasi_pada'),
             default => $tab === 'terjadwal'
                 ? $qList->orderBy('pendaftarans.tanggal_ujian')->orderBy('pendaftarans.jam_ujian')
