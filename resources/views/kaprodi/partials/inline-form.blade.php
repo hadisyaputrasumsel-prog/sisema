@@ -44,7 +44,7 @@
             <div class="grid2">
                 <div>
                     <label>Tanggal</label>
-                    <input type="date" name="tanggal_ujian" value="{{ $isOpen ? old('tanggal_ujian', $p->tanggal_ujian?->format('Y-m-d')) : $p->tanggal_ujian?->format('Y-m-d') }}" required>
+                    <input type="date" name="tanggal_ujian" value="{{ $isOpen ? old('tanggal_ujian', $p->tanggal_ujian?->format('Y-m-d') ?? $tanggalDefault ?? '') : ($p->tanggal_ujian?->format('Y-m-d') ?? $tanggalDefault ?? '') }}" required>
                 </div>
                 <div class="grid2">
                     <div>

@@ -1070,5 +1070,21 @@ class AlurSeminarTest extends TestCase
 
         $this->actingAs($kaprodi)->get('/kaprodi?tab=terjadwal&sort=penguji')
             ->assertOk();
+
+        // Mahasiswa baru yang belum dijadwalkan otomatis mendapat default tanggal ujian dari jadwal terakhir (2026-12-25)
+        $mhsBaru = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $pBaru = $mhsBaru->pendaftarans()->create($this->dataForm([
+            'nama' => 'Mahasiswa Baru Belum Jadwal',
+            'nim' => '28003',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+        ]) + ['status' => 'terverifikasi']);
+
+        $this->actingAs($kaprodi)->get('/kaprodi')
+            ->assertOk()
+            ->assertSee('value="2026-12-25"', false);
+
+        $this->actingAs($kaprodi)->get("/kaprodi/jadwal/{$pBaru->id}")
+            ->assertOk()
+            ->assertSee('value="2026-12-25"', false);
     }
 }

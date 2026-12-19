@@ -124,7 +124,19 @@ class KaprodiController extends Controller
                 ? Setting::tanggalPentingUntuk($request->user()->prodi_id)
                 : Setting::tanggalPenting(),
             'tanggalCetak' => Setting::tanggalCetakUntuk($request->user()->prodi_id) ?: now()->format('Y-m-d'),
+            'tanggalDefault' => $this->tanggalJadwalTerakhir($request),
         ]);
+    }
+
+    private function tanggalJadwalTerakhir(Request $request): ?string
+    {
+        $tgl = $this->query($request)
+            ->whereNotNull('tanggal_ujian')
+            ->latest('updated_at')
+            ->latest('id')
+            ->value('tanggal_ujian');
+
+        return $tgl ? \Illuminate\Support\Carbon::parse($tgl)->format('Y-m-d') : null;
     }
 
     public function edit(Request $request, Pendaftaran $pendaftaran)
@@ -152,6 +164,7 @@ class KaprodiController extends Controller
         return view('kaprodi.jadwal', [
             'p' => $pendaftaran,
             'dosens' => $dosens,
+            'tanggalDefault' => $this->tanggalJadwalTerakhir($request),
         ]);
     }
 

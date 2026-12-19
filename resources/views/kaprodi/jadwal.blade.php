@@ -33,7 +33,7 @@
             $ruangCustom = $ruangAktif && ! in_array($ruangAktif, $semuaRuangan, true);
         @endphp
         <div class="grid2">
-            <div><label>Tanggal</label><input type="date" name="tanggal_ujian" value="{{ old('tanggal_ujian', $p->tanggal_ujian?->format('Y-m-d')) }}" required></div>
+            <div><label>Tanggal</label><input type="date" name="tanggal_ujian" value="{{ old('tanggal_ujian', $p->tanggal_ujian?->format('Y-m-d') ?? $tanggalDefault ?? '') }}" required></div>
             <div>
                 <label>Ruang</label>
                 <select id="ruang-select" name="ruang" onchange="toggleRuangManual()" required>
