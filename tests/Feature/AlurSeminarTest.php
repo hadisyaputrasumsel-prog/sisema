@@ -1011,5 +1011,12 @@ class AlurSeminarTest extends TestCase
             ->assertRedirect(route('kaprodi.index'));
         $this->assertSame('terverifikasi', $p3->fresh()->status);
         $this->assertSame('terjadwal', $p1->fresh()->status);
+
+        // Cetak draf hanya menampilkan draf (p3), bukan yang sudah terjadwal (p1)
+        $this->actingAs($kaprodi)->get('/kaprodi/cetak-jadwal?dokumen=draf')
+            ->assertOk()
+            ->assertSee('DRAF JADWAL UJIAN SEMINAR')
+            ->assertSee('Mahasiswa Tarik Massal')
+            ->assertDontSee('Mahasiswa Dokumen Satu');
     }
 }

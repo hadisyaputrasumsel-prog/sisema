@@ -319,19 +319,26 @@ class KaprodiController extends Controller
     {
         $periode = $request->query('periode', '');
         $dokumen = $request->query('dokumen', '');
-        $q = $this->query($request)->where('status', 'terjadwal');
+        $isDraf = $dokumen === 'draf';
+
+        $q = $isDraf
+            ? $this->query($request)->where('status', 'terverifikasi')->whereNotNull('tanggal_ujian')->whereNotNull('dosen_penguji_id')
+            : $this->query($request)->where('status', 'terjadwal');
+
         if ($periode !== '') {
             $q->where('periode', $periode);
         }
 
-        if ($dokumen === 'baru') {
-            $q->whereNull('dokumen_jadwal');
-        } elseif ($dokumen !== '' && is_numeric($dokumen)) {
-            $q->where('dokumen_jadwal', (int) $dokumen);
-        } elseif ((clone $q)->whereNull('dokumen_jadwal')->exists()) {
-            $q->whereNull('dokumen_jadwal');
-        } elseif ($maxDok = (clone $q)->max('dokumen_jadwal')) {
-            $q->where('dokumen_jadwal', $maxDok);
+        if (! $isDraf) {
+            if ($dokumen === 'baru') {
+                $q->whereNull('dokumen_jadwal');
+            } elseif ($dokumen !== '' && is_numeric($dokumen)) {
+                $q->where('dokumen_jadwal', (int) $dokumen);
+            } elseif ((clone $q)->whereNull('dokumen_jadwal')->exists()) {
+                $q->whereNull('dokumen_jadwal');
+            } elseif ($maxDok = (clone $q)->max('dokumen_jadwal')) {
+                $q->where('dokumen_jadwal', $maxDok);
+            }
         }
 
         return view('cetak.jadwal', [
@@ -340,6 +347,7 @@ class KaprodiController extends Controller
             'periode' => $periode ?: Setting::periodeAktif(),
             'kaprodi' => $request->user(),
             'tanggalTtd' => $request->query('tanggal_ttd') ?: Setting::tanggalCetakUntuk($request->user()->prodi_id),
+            'isDraf' => $isDraf,
         ]);
     }
 

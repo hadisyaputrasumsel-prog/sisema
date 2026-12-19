@@ -53,6 +53,12 @@
                         if (dok) url.searchParams.set('dokumen', dok);
                         btn.href = url.toString();
                     }
+                    const btnDraf = document.getElementById('btn-cetak-draf');
+                    if (btnDraf && tgl) {
+                        const urlDraf = new URL(btnDraf.href, window.location.origin);
+                        urlDraf.searchParams.set('tanggal_ttd', tgl);
+                        btnDraf.href = urlDraf.toString();
+                    }
                     if (!tgl) return;
                     fetch('{{ route('kaprodi.tanggal_cetak') }}', {
                         method: 'POST',
@@ -100,7 +106,10 @@
             <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode]) }}" @class(['aktif' => $tab === 'terjadwal'])>Sudah terjadwal ({{ $nJadwal }})</a>
         </div>
         @if ($tab !== 'terjadwal' && $nDraf > 0)
-            <button type="button" class="kecil" onclick="bukaModalFinalkan()">Publish (<span id="jml-terpilih">{{ $nDraf }}</span>)</button>
+            <div class="baris">
+                <a id="btn-cetak-draf" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode, 'dokumen' => 'draf', 'tanggal_ttd' => $tanggalCetak]) }}">Cetak draf</a>
+                <button type="button" class="kecil" onclick="bukaModalFinalkan()">Publish (<span id="jml-terpilih">{{ $nDraf }}</span>)</button>
+            </div>
         @endif
     </div>
     @if ($nDraf > 0)

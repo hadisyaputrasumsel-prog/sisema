@@ -14,7 +14,7 @@
 </style>
 
 <div class="judul-jadwal">
-    JADWAL UJIAN SEMINAR KULIAH KERJA LAPANGAN (KKL) / MAGANG<br>
+    {{ ! empty($isDraf) ? 'DRAF ' : '' }}JADWAL UJIAN SEMINAR KULIAH KERJA LAPANGAN (KKL) / MAGANG<br>
     @if($prodi)PROGRAM STUDI {{ strtoupper($prodi->nama) }} @endif{{ strtoupper($prodi?->fakultas ?? config('sipsem.fakultas')) }}<br>
     {{ strtoupper(config('sipsem.universitas')) }}<br>
     PERIODE {{ strtoupper($periode ?? config('sipsem.periode')) }}
