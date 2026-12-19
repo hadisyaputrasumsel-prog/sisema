@@ -145,20 +145,6 @@
                 <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'sudah', 'sort' => $sort]) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara ({{ $nBaSudah }})</a>
                 <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'belum', 'sort' => $sort]) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara ({{ $nBaBelum }})</a>
             </div>
-            @if ($nBelumKunci > 0)
-                <div class="baris">
-                    <form id="form-tarik-jadwal" method="POST" action="{{ route('kaprodi.jadwal.tarik_semua') }}">
-                        @csrf
-                        <div id="container-ids-tarik"></div>
-                        <button type="button" class="sek kecil" onclick="submitTarikJadwal()">Tarik ke draf (<span id="jml-tarik-terpilih">{{ $nBelumKunci }}</span>)</button>
-                    </form>
-                    <form id="form-kunci-jadwal" method="POST" action="{{ route('kaprodi.jadwal.kunci') }}">
-                        @csrf
-                        <div id="container-ids-kunci"></div>
-                        <button type="button" class="kecil" onclick="submitKunciJadwal()">Final Jadwal (<span id="jml-kunci-terpilih">{{ $nBelumKunci }}</span>)</button>
-                    </form>
-                </div>
-            @endif
         </div>
         @php
             $sortUrl = function (string $asc, string $desc) use ($sort, $tab, $periode, $ba) {
@@ -176,7 +162,6 @@
         <div class="table-wrap">
         <table>
             <tr>
-                <th style="width:36px">@if($nBelumKunci > 0)<input type="checkbox" id="pilih-semua-kunci" checked onclick="togglePilihSemuaKunci(this.checked)" title="Pilih semua jadwal yang akan dikunci" style="width:auto">@endif</th>
                 <th>
                     <a href="{{ $sortUrl('tanggal_asc', 'tanggal_desc') }}" style="color:inherit;text-decoration:none">Jadwal {{ $sortIkon('tanggal_asc', 'tanggal_desc') }}</a>
                     ·
@@ -189,13 +174,6 @@
             </tr>
             @foreach ($list as $p)
             <tr>
-                <td style="text-align:center">
-                    @if (! $p->dokumen_jadwal)
-                        <input type="checkbox" class="cek-kunci" value="{{ $p->id }}" checked onchange="perbaruiJumlahKunciTerpilih()" style="width:auto">
-                    @else
-                        <span class="muted">-</span>
-                    @endif
-                </td>
                 <td>
                     <b>{{ $p->tanggal_ujian->translatedFormat('l, j M Y') }}</b>
                     <div class="muted" style="margin-top:2px;white-space:nowrap">{{ $p->waktuUjian() }} · {{ $p->ruang }}</div>
@@ -243,7 +221,7 @@
                 </td>
             </tr>
             @if (! $p->dokumen_jadwal)
-                @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 6])
+                @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 5])
             @endif
             @endforeach
         </table>

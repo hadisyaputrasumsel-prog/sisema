@@ -119,16 +119,9 @@ class AlurSeminarTest extends TestCase
 
         $this->get('/kaprodi?tab=terjadwal')->assertSee('Lab 2');
 
-        // Jadwal final bisa ditarik kembali ke draf lalu dihapus atau difinalkan lagi
-        $this->post("/kaprodi/jadwal/{$p->id}/tarik")->assertRedirect(route('kaprodi.index'));
-        $this->assertSame('terverifikasi', $p->fresh()->status);
-
-        $this->delete("/kaprodi/jadwal/{$p->id}")->assertRedirect(route('kaprodi.index'));
-        $this->assertNull($p->fresh()->tanggal_ujian);
-
-        $this->post("/kaprodi/jadwal/{$p->id}", ['dosen_penguji_id' => $penguji->id, 'tanggal_ujian' => '2026-12-21', 'jam_ujian' => '09:00', 'ruang' => 'Lab 2'])
-            ->assertRedirect(route('kaprodi.index'));
-        $this->post("/kaprodi/jadwal/{$p->id}/finalkan")->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
+        // Jadwal yang sudah dipublish bersifat final permanen (tidak dapat ditarik atau dihapus)
+        $this->post("/kaprodi/jadwal/{$p->id}/tarik")->assertForbidden();
+        $this->delete("/kaprodi/jadwal/{$p->id}")->assertForbidden();
         $this->assertSame('terjadwal', $p->fresh()->status);
         $this->get('/kaprodi/cetak-jadwal')
             ->assertOk()
@@ -140,11 +133,7 @@ class AlurSeminarTest extends TestCase
         $this->get("/cetak/checklist/{$p->id}")->assertForbidden();
         $this->actingAs($admin)->get("/cetak/checklist/{$p->id}")->assertOk()->assertSee('Rina Kartika');
 
-        // Sebelum kunci permanen, mahasiswa belum melihat jadwal final
-        $this->actingAs($mhs)->get('/mahasiswa')->assertDontSee('Lab 2');
-
-        // Kunci permanen -> mahasiswa melihat jadwalnya
-        $this->actingAs($kaprodi)->post('/kaprodi/kunci-jadwal')->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
+        // Mahasiswa melihat jadwalnya setelah dipublish
         $this->actingAs($mhs)->get('/mahasiswa')->assertSee('Rina Kartika')->assertSee('Lab 2');
     }
 
@@ -907,39 +896,36 @@ class AlurSeminarTest extends TestCase
             'nim' => '27001',
             'dosen_pembimbing_id' => $dosens[0]->id,
         ]) + [
-            'status' => 'terjadwal',
+            'status' => 'terverifikasi',
             'dosen_penguji_id' => $dosens[1]->id,
             'tanggal_ujian' => '2026-12-28',
             'jam_ujian' => '08:30:00',
             'ruang' => 'Kampus A - RK 101',
         ]);
 
-        // Jadwal susulan (mhs2) pada hari dan tanggal yang sama, juga sudah terjadwal sebelum dikunci
+        // Jadwal susulan (mhs2) pada hari dan tanggal yang sama, masih draf
         $p2 = $mhs2->pendaftarans()->create($this->dataForm([
             'nama' => 'Mahasiswa Susulan Tanggal Sama',
             'nim' => '27002',
             'dosen_pembimbing_id' => $dosens[0]->id,
         ]) + [
-            'status' => 'terjadwal',
+            'status' => 'terverifikasi',
             'dosen_penguji_id' => $dosens[2]->id,
             'tanggal_ujian' => '2026-12-28',
             'jam_ujian' => '10:00:00',
             'ruang' => 'Kampus A - RK 102',
         ]);
 
-        // Tab Sudah terjadwal menampilkan checkbox .cek-kunci
-        $this->actingAs($kaprodi)->get('/kaprodi?tab=terjadwal')
-            ->assertOk()
-            ->assertSee('class="cek-kunci"', false);
-
-        // Kaprodi hanya mencentang & mengunci p1 sebagai Final Jadwal Permanen (Dokumen #1), p2 tetap belum terkunci
-        $this->actingAs($kaprodi)->post('/kaprodi/kunci-jadwal', ['ids' => [$p1->id]])
+        // Kaprodi Publish p1 -> langsung final permanen sebagai Dokumen #1, p2 tetap draf
+        $this->actingAs($kaprodi)->post('/kaprodi/finalkan-semua', ['ids' => [$p1->id], 'kirim_email' => '0'])
             ->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
 
+        $this->assertSame('terjadwal', $p1->fresh()->status);
         $this->assertSame(1, $p1->fresh()->dokumen_jadwal);
+        $this->assertSame('terverifikasi', $p2->fresh()->status);
         $this->assertNull($p2->fresh()->dokumen_jadwal);
 
-        // Setelah difinalkan permanen, p1 tidak bisa diubah, ditarik, atau dihapus
+        // Setelah dipublish, p1 tidak bisa diubah, ditarik, atau dihapus
         $this->actingAs($kaprodi)->post("/kaprodi/jadwal/{$p1->id}/tarik")->assertForbidden();
         $this->actingAs($kaprodi)->delete("/kaprodi/jadwal/{$p1->id}")->assertForbidden();
         $this->actingAs($kaprodi)->post("/kaprodi/jadwal/{$p1->id}", [
@@ -949,18 +935,7 @@ class AlurSeminarTest extends TestCase
             'ruang' => 'Kampus A - RK 102',
         ])->assertForbidden();
 
-        // Cetak dokumen #1 hanya berisi p1, sedangkan cetak dokumen baru/susulan hanya berisi p2
-        $this->actingAs($kaprodi)->get('/kaprodi/cetak-jadwal?dokumen=1')
-            ->assertOk()
-            ->assertSee('Mahasiswa Dokumen Satu')
-            ->assertDontSee('Mahasiswa Susulan Tanggal Sama');
-
-        $this->actingAs($kaprodi)->get('/kaprodi/cetak-jadwal?dokumen=baru')
-            ->assertOk()
-            ->assertSee('Mahasiswa Susulan Tanggal Sama')
-            ->assertDontSee('Mahasiswa Dokumen Satu');
-
-        // Sebelum dikunci permanen, mhs2 belum melihat jadwal / cetak jadwal dan admin belum melihat di tab Terjadwal
+        // Sebelum p2 dipublish, mhs2/penguji/admin belum melihat p2 di jadwal final
         $admin = User::where('role', 'admin')->first();
         $this->actingAs($admin)->get('/admin?status=terjadwal')
             ->assertOk()
@@ -975,11 +950,23 @@ class AlurSeminarTest extends TestCase
         $this->actingAs($mhs2)->get('/mahasiswa/cetak-jadwal')->assertForbidden();
         $this->actingAs($mhs2)->get('/mahasiswa')->assertOk()->assertDontSee('Cetak Jadwal')->assertDontSee('Kampus A - RK 102');
 
-        // Kunci permanen jadwal susulan -> jadi Dokumen #2, kini muncul ke mhs2, dosen, dan admin
-        $this->actingAs($kaprodi)->post('/kaprodi/kunci-jadwal')
+        // Publish jadwal susulan (p2) pada tanggal sama -> jadi Dokumen #2, kini muncul ke mhs2, dosen, dan admin
+        $this->actingAs($kaprodi)->post('/kaprodi/finalkan-semua', ['ids' => [$p2->id], 'kirim_email' => '0'])
             ->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
 
+        $this->assertSame('terjadwal', $p2->fresh()->status);
         $this->assertSame(2, $p2->fresh()->dokumen_jadwal);
+
+        // Cetak dokumen #1 hanya berisi p1, sedangkan cetak dokumen #2 hanya berisi p2
+        $this->actingAs($kaprodi)->get('/kaprodi/cetak-jadwal?dokumen=1')
+            ->assertOk()
+            ->assertSee('Mahasiswa Dokumen Satu')
+            ->assertDontSee('Mahasiswa Susulan Tanggal Sama');
+
+        $this->actingAs($kaprodi)->get('/kaprodi/cetak-jadwal?dokumen=2')
+            ->assertOk()
+            ->assertSee('Mahasiswa Susulan Tanggal Sama')
+            ->assertDontSee('Mahasiswa Dokumen Satu');
 
         $this->actingAs($akunPenguji)->get('/dosen?tab=menguji')
             ->assertOk()

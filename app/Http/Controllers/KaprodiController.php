@@ -233,10 +233,15 @@ class KaprodiController extends Controller
         $this->cekAkses($request, $pendaftaran);
         abort_unless($pendaftaran->tanggal_ujian && $pendaftaran->dosen_penguji_id, 422, 'Atur jadwal terlebih dahulu sebelum memfinalkan.');
 
-        $pendaftaran->update(['status' => 'terjadwal', 'dijadwalkan_oleh' => $request->user()->id]);
+        $nextDok = (int) $this->query($request)->max('dokumen_jadwal') + 1;
+        $pendaftaran->update([
+            'status' => 'terjadwal',
+            'dijadwalkan_oleh' => $request->user()->id,
+            'dokumen_jadwal' => $nextDok,
+        ]);
         $this->kirimNotifikasiTerjadwal($pendaftaran);
 
-        return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Jadwal '.$pendaftaran->nama.' berhasil difinalkan, dipublish, dan notifikasi dikirim ke mahasiswa & admin.');
+        return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Jadwal '.$pendaftaran->nama.' berhasil dipublish sebagai Dokumen #'.$nextDok.' (final permanen) dan notifikasi dikirim.');
     }
 
     public function tarik(Request $request, Pendaftaran $pendaftaran)
@@ -284,17 +289,23 @@ class KaprodiController extends Controller
         }
 
         $draf = $q->get();
+        $nextDok = $draf->isNotEmpty() ? ((int) $this->query($request)->max('dokumen_jadwal') + 1) : null;
 
         foreach ($draf as $p) {
-            $p->update(['status' => 'terjadwal', 'dijadwalkan_oleh' => $request->user()->id]);
+            $p->update([
+                'status' => 'terjadwal',
+                'dijadwalkan_oleh' => $request->user()->id,
+                'dokumen_jadwal' => $nextDok,
+            ]);
             if ($kirimEmail) {
                 $this->kirimNotifikasiTerjadwal($p);
             }
         }
 
+        $infoDok = $nextDok ? ' sebagai Dokumen #'.$nextDok.' (final permanen)' : '';
         $pesan = $kirimEmail
-            ? $draf->count().' jadwal berhasil dipublish dan dinotifikasikan ke email.'
-            : $draf->count().' jadwal berhasil dipublish tanpa mengirim email.';
+            ? $draf->count().' jadwal berhasil dipublish'.$infoDok.' dan dinotifikasikan ke email.'
+            : $draf->count().' jadwal berhasil dipublish'.$infoDok.' tanpa mengirim email.';
 
         return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', $pesan);
     }
