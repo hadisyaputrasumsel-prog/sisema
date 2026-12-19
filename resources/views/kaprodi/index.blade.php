@@ -51,16 +51,27 @@
             @endif
             <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='flex'">{{ auth()->user()->ttd_path ? 'TTD (Sudah diunggah)' : 'Upload TTD' }}</button>
             @if ($nJadwal)
-                <input type="date" id="tgl-cetak-jadwal" value="{{ now()->format('Y-m-d') }}" title="Tanggal tanda tangan cetak jadwal" onchange="updateLinkCetakJadwal()" style="width:auto;padding:5px 8px;font-size:13px">
-                <a id="btn-cetak-jadwal" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode, 'tanggal_ttd' => now()->format('Y-m-d')]) }}">Cetak rekap jadwal</a>
+                <input type="date" id="tgl-cetak-jadwal" value="{{ $tanggalCetak }}" title="Tanggal tanda tangan cetak jadwal" onchange="updateLinkCetakJadwal()" style="width:auto;padding:5px 8px;font-size:13px">
+                <a id="btn-cetak-jadwal" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode, 'tanggal_ttd' => $tanggalCetak]) }}">Cetak rekap jadwal</a>
                 <script>
                     function updateLinkCetakJadwal() {
                         const tgl = document.getElementById('tgl-cetak-jadwal')?.value;
                         const btn = document.getElementById('btn-cetak-jadwal');
-                        if (!btn || !tgl) return;
-                        const url = new URL(btn.href, window.location.origin);
-                        url.searchParams.set('tanggal_ttd', tgl);
-                        btn.href = url.toString();
+                        if (!tgl) return;
+                        if (btn) {
+                            const url = new URL(btn.href, window.location.origin);
+                            url.searchParams.set('tanggal_ttd', tgl);
+                            btn.href = url.toString();
+                        }
+                        fetch('{{ route('kaprodi.tanggal_cetak') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({ tanggal_ttd: tgl })
+                        });
                     }
                 </script>
             @endif

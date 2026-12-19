@@ -80,6 +80,7 @@ class KaprodiController extends Controller
             'tanggalPenting' => $request->user()->prodi_id
                 ? Setting::tanggalPentingUntuk($request->user()->prodi_id)
                 : Setting::tanggalPenting(),
+            'tanggalCetak' => Setting::tanggalCetakUntuk($request->user()->prodi_id) ?: now()->format('Y-m-d'),
         ]);
     }
 
@@ -272,7 +273,23 @@ class KaprodiController extends Controller
             'prodi' => $request->user()->prodi,
             'periode' => $periode ?: Setting::periodeAktif(),
             'kaprodi' => $request->user(),
+            'tanggalTtd' => $request->query('tanggal_ttd') ?: Setting::tanggalCetakUntuk($request->user()->prodi_id),
         ]);
+    }
+
+    public function simpanTanggalCetak(Request $request)
+    {
+        $data = $request->validate([
+            'tanggal_ttd' => ['required', 'date'],
+        ]);
+
+        Setting::simpanTanggalCetak($request->user()->prodi_id, $data['tanggal_ttd']);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'tanggal_ttd' => $data['tanggal_ttd']]);
+        }
+
+        return back()->with('ok', 'Tanggal cetak jadwal diperbarui.');
     }
 
     private function cekAkses(Request $request, Pendaftaran $p): void

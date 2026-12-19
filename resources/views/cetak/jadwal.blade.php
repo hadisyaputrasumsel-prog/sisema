@@ -72,7 +72,8 @@
 @endphp
 
 @php
-    $tglTtd = request('tanggal_ttd') ? \Illuminate\Support\Carbon::parse(request('tanggal_ttd')) : now();
+    $tglTtdValue = ! empty($tanggalTtd) ? $tanggalTtd : request('tanggal_ttd');
+    $tglTtd = $tglTtdValue ? \Illuminate\Support\Carbon::parse($tglTtdValue) : now();
 @endphp
 
 <div class="ttd-kaprodi">

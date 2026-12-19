@@ -226,6 +226,7 @@ class MahasiswaController extends Controller
             'prodi' => $user->prodi,
             'periode' => $periode ?: Setting::periodeAktif(),
             'kaprodi' => $kaprodi,
+            'tanggalTtd' => Setting::tanggalCetakUntuk($user->prodi_id),
         ]);
     }
 }

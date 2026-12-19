@@ -96,6 +96,24 @@ class Setting extends Model
         static::setValue('ruangan', json_encode($bersih, JSON_UNESCAPED_UNICODE));
     }
 
+    public static function tanggalCetakUntuk(?int $prodiId = null): ?string
+    {
+        try {
+            if (! Schema::hasTable('settings')) {
+                return null;
+            }
+
+            return static::getValue('tanggal_cetak_'.($prodiId ?? 'umum'));
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public static function simpanTanggalCetak(?int $prodiId, ?string $tanggal): void
+    {
+        static::setValue('tanggal_cetak_'.($prodiId ?? 'umum'), $tanggal);
+    }
+
     public static function mailSettings(): array
     {
         $rows = static::whereIn('key', [

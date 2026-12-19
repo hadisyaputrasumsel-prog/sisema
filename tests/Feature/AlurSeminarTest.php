@@ -677,10 +677,13 @@ class AlurSeminarTest extends TestCase
         $dosenIlkom = Dosen::where('prodi_id', $ilkom->id)->first();
         $dosenManajemen = Dosen::where('prodi_id', $manajemen->id)->first();
 
-        // Kaprodi upload scan TTD
+        // Kaprodi upload scan TTD & atur tanggal cetak
         $this->actingAs($kaprodiIlkom)->post('/kaprodi/ttd', [
             'ttd' => UploadedFile::fake()->image('ttd-ilkom.png', 200, 80),
         ]);
+        $this->actingAs($kaprodiIlkom)->postJson('/kaprodi/tanggal-cetak', [
+            'tanggal_ttd' => '2026-12-25',
+        ])->assertOk();
 
         $mhsIlkom = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $ilkom->id, 'email_verified_at' => now()]);
         $mhsManajemen = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $manajemen->id, 'email_verified_at' => now()]);
@@ -716,6 +719,7 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Peserta Ilkom Terjadwal')
             ->assertDontSee('Peserta Manajemen Terjadwal')
             ->assertSee($kaprodiIlkom->name)
+            ->assertSee('25 Desember 2026')
             ->assertSee('data:image/png;base64,', false);
     }
 
