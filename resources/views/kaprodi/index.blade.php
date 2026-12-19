@@ -28,11 +28,12 @@
                 </select>
             </form>
             @if ($nDraf > 0)
-                <button type="button" class="kecil" onclick="document.getElementById('modal-finalkan-semua').style.display='flex'">Finalkan &amp; Publish Semua ({{ $nDraf }})</button>
+                <button type="button" class="kecil" onclick="bukaModalFinalkan()">Finalkan &amp; Publish (<span id="jml-terpilih">{{ $nDraf }}</span>)</button>
                 <div id="modal-finalkan-semua" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
                     <form method="POST" action="{{ route('kaprodi.jadwal.finalkan_semua') }}" style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
                         @csrf
-                        <h3 style="margin:0 0 8px;font-size:17px">Finalkan &amp; Publish {{ $nDraf }} Jadwal</h3>
+                        <div id="container-ids-terpilih"></div>
+                        <h3 style="margin:0 0 8px;font-size:17px">Finalkan &amp; Publish <span id="modal-jml-terpilih">{{ $nDraf }}</span> Jadwal</h3>
                         <p class="muted" style="margin:0 0 14px;font-size:13px">Pilih apakah notifikasi jadwal ujian akan dikirim ke email mahasiswa &amp; admin:</p>
                         <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;font-weight:500;cursor:pointer">
                             <input type="radio" name="kirim_email" value="1" checked style="width:auto;margin-top:3px">
@@ -177,9 +178,19 @@
     @else
         <div class="table-wrap">
         <table>
-            <tr><th>Mahasiswa</th><th>Jenis &amp; Judul</th><th>Pembimbing</th><th>Draf Jadwal</th><th></th></tr>
+            <tr>
+                <th style="width:36px"><input type="checkbox" id="pilih-semua-draf" checked onclick="togglePilihSemuaDraf(this.checked)" title="Pilih semua draf jadwal" style="width:auto"></th>
+                <th>Mahasiswa</th><th>Jenis &amp; Judul</th><th>Pembimbing</th><th>Draf Jadwal</th><th></th>
+            </tr>
             @foreach ($list as $p)
             <tr>
+                <td style="text-align:center">
+                    @if ($p->tanggal_ujian && $p->dosen_penguji_id)
+                        <input type="checkbox" class="cek-draf" value="{{ $p->id }}" checked onchange="perbaruiJumlahTerpilih()" style="width:auto">
+                    @else
+                        <span class="muted">-</span>
+                    @endif
+                </td>
                 <td><b>{{ $p->nama }}</b><br><span class="muted">{{ $p->nim }} · {{ $p->prodi->nama }}</span></td>
                 <td style="max-width:250px;white-space:normal">{{ $p->jenis }} · {{ $p->periode }}<br><span class="muted">{{ $p->judul }}</span></td>
                 <td>{{ $p->pembimbing->nama }}</td>
@@ -209,7 +220,7 @@
                     </div>
                 </td>
             </tr>
-            @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 5])
+            @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 6])
             @endforeach
         </table>
         </div>
@@ -235,6 +246,42 @@
             manual.removeAttribute('name');
             sel.setAttribute('name', 'ruang');
         }
+    }
+
+    function togglePilihSemuaDraf(checked) {
+        document.querySelectorAll('.cek-draf').forEach(cb => cb.checked = checked);
+        perbaruiJumlahTerpilih();
+    }
+
+    function perbaruiJumlahTerpilih() {
+        const semua = document.querySelectorAll('.cek-draf');
+        const terpilih = document.querySelectorAll('.cek-draf:checked');
+        const el = document.getElementById('jml-terpilih');
+        const induk = document.getElementById('pilih-semua-draf');
+        if (el) el.textContent = terpilih.length;
+        if (induk && semua.length) induk.checked = terpilih.length === semua.length;
+    }
+
+    function bukaModalFinalkan() {
+        const terpilih = Array.from(document.querySelectorAll('.cek-draf:checked')).map(cb => cb.value);
+        if (!terpilih.length) {
+            alert('Pilih minimal satu jadwal mahasiswa yang akan dipublish.');
+            return;
+        }
+        const wrap = document.getElementById('container-ids-terpilih');
+        const jmlModal = document.getElementById('modal-jml-terpilih');
+        if (wrap) {
+            wrap.innerHTML = '';
+            terpilih.forEach(id => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'ids[]';
+                inp.value = id;
+                wrap.appendChild(inp);
+            });
+        }
+        if (jmlModal) jmlModal.textContent = terpilih.length;
+        document.getElementById('modal-finalkan-semua').style.display = 'flex';
     }
 </script>
 @endsection

@@ -802,4 +802,60 @@ class AlurSeminarTest extends TestCase
 
         $this->assertNotContains('Kampus B - RK 888', \App\Models\Setting::ruangan()['Kampus B'] ?? []);
     }
+
+    public function test_kaprodi_checklist_publish_terpilih_dan_publish_berikutnya_tanggal_sama(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+        $dosens = Dosen::where('prodi_id', $prodi->id)->take(3)->get();
+
+        $mhs1 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $mhs2 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        $p1 = $mhs1->pendaftarans()->create($this->dataForm([
+            'nama' => 'Batch Pertama',
+            'nim' => '26001',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+        ]) + [
+            'status' => 'terverifikasi',
+            'dosen_penguji_id' => $dosens[1]->id,
+            'tanggal_ujian' => '2026-12-26',
+            'jam_ujian' => '08:30:00',
+            'ruang' => 'Kampus A - RK 101',
+        ]);
+
+        $p2 = $mhs2->pendaftarans()->create($this->dataForm([
+            'nama' => 'Batch Kedua Tanggal Sama',
+            'nim' => '26002',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+        ]) + [
+            'status' => 'terverifikasi',
+            'dosen_penguji_id' => $dosens[2]->id,
+            'tanggal_ujian' => '2026-12-26',
+            'jam_ujian' => '10:00:00',
+            'ruang' => 'Kampus A - RK 102',
+        ]);
+
+        // Halaman kaprodi menampilkan checkbox untuk memilih jadwal
+        $this->actingAs($kaprodi)->get('/kaprodi')
+            ->assertOk()
+            ->assertSee('class="cek-draf"', false);
+
+        // Publish hanya yang dicentang ($p1)
+        $this->actingAs($kaprodi)->post('/kaprodi/finalkan-semua', [
+            'ids' => [$p1->id],
+            'kirim_email' => '0',
+        ])->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
+
+        $this->assertSame('terjadwal', $p1->fresh()->status);
+        $this->assertSame('terverifikasi', $p2->fresh()->status);
+
+        // Publish berikutnya untuk tanggal & hari yang sama ($p2)
+        $this->actingAs($kaprodi)->post('/kaprodi/finalkan-semua', [
+            'ids' => [$p2->id],
+            'kirim_email' => '0',
+        ])->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
+
+        $this->assertSame('terjadwal', $p2->fresh()->status);
+    }
 }

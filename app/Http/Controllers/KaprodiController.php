@@ -213,12 +213,18 @@ class KaprodiController extends Controller
     public function finalkanSemua(Request $request)
     {
         $kirimEmail = $request->boolean('kirim_email', true);
+        $ids = array_filter((array) $request->input('ids', []));
 
-        $draf = $this->query($request)
+        $q = $this->query($request)
             ->where('status', 'terverifikasi')
             ->whereNotNull('tanggal_ujian')
-            ->whereNotNull('dosen_penguji_id')
-            ->get();
+            ->whereNotNull('dosen_penguji_id');
+
+        if (! empty($ids)) {
+            $q->whereIn('id', $ids);
+        }
+
+        $draf = $q->get();
 
         foreach ($draf as $p) {
             $p->update(['status' => 'terjadwal', 'dijadwalkan_oleh' => $request->user()->id]);
