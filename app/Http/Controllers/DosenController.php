@@ -25,6 +25,7 @@ class DosenController extends Controller
 
         $mengujiQuery = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'ketuaPenguji'])
             ->where('status', 'terjadwal')
+            ->whereNotNull('dokumen_jadwal')
             ->where(fn ($q) => $q->where('dosen_penguji_id', $dosenId)
                 ->orWhere('ketua_penguji_id', $dosenId)
                 ->orWhere('dosen_pembimbing_id', $dosenId))

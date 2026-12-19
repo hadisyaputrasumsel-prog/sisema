@@ -28,12 +28,12 @@
                 </select>
             </form>
             @if ($nDraf > 0)
-                <button type="button" class="kecil" onclick="bukaModalFinalkan()">Finalkan &amp; Publish (<span id="jml-terpilih">{{ $nDraf }}</span>)</button>
+                <button type="button" class="kecil" onclick="bukaModalFinalkan()">Publish (<span id="jml-terpilih">{{ $nDraf }}</span>)</button>
                 <div id="modal-finalkan-semua" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
                     <form method="POST" action="{{ route('kaprodi.jadwal.finalkan_semua') }}" style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
                         @csrf
                         <div id="container-ids-terpilih"></div>
-                        <h3 style="margin:0 0 8px;font-size:17px">Finalkan &amp; Publish <span id="modal-jml-terpilih">{{ $nDraf }}</span> Jadwal</h3>
+                        <h3 style="margin:0 0 8px;font-size:17px">Publish <span id="modal-jml-terpilih">{{ $nDraf }}</span> Jadwal</h3>
                         <p class="muted" style="margin:0 0 14px;font-size:13px">Pilih apakah notifikasi jadwal ujian akan dikirim ke email mahasiswa &amp; admin:</p>
                         <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;font-weight:500;cursor:pointer">
                             <input type="radio" name="kirim_email" value="1" checked style="width:auto;margin-top:3px">
@@ -45,7 +45,7 @@
                         </label>
                         <div class="baris" style="justify-content:flex-end;gap:8px">
                             <button type="button" class="sek kecil" onclick="document.getElementById('modal-finalkan-semua').style.display='none'">Batal</button>
-                            <button class="kecil">Finalkan &amp; Publish</button>
+                            <button class="kecil">Publish</button>
                         </div>
                     </form>
                 </div>

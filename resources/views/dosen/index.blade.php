@@ -132,8 +132,9 @@
                         @endif
                     </td>
                     <td>
-                        @include('partials.status')
-                        @if ($p->status === 'terjadwal')
+                        @php $statusDosen = ($p->status === 'terjadwal' && ! $p->dokumen_jadwal) ? 'terverifikasi' : $p->status; @endphp
+                        @include('partials.status', ['statusOverride' => $statusDosen])
+                        @if ($p->status === 'terjadwal' && $p->dokumen_jadwal)
                             <div class="muted" style="margin-top:4px">{{ $p->tanggal_ujian->translatedFormat('j M Y') }} · {{ $p->waktuUjian() }}<br>{{ $p->ruang }} · Penguji: {{ $p->penguji?->nama }}</div>
                         @endif
                     </td>

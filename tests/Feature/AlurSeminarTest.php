@@ -959,14 +959,23 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Mahasiswa Dokumen Satu')
             ->assertDontSee('Mahasiswa Susulan Tanggal Sama');
 
+        $akunPenguji = User::factory()->create(['role' => 'dosen', 'prodi_id' => $prodi->id, 'dosen_id' => $dosens[2]->id, 'email_verified_at' => now()]);
+        $this->actingAs($akunPenguji)->get('/dosen?tab=menguji')
+            ->assertOk()
+            ->assertDontSee('Mahasiswa Susulan Tanggal Sama');
+
         $this->actingAs($mhs2)->get('/mahasiswa/cetak-jadwal')->assertForbidden();
         $this->actingAs($mhs2)->get('/mahasiswa')->assertOk()->assertDontSee('Cetak Jadwal')->assertDontSee('Kampus A - RK 102');
 
-        // Kunci permanen jadwal susulan -> jadi Dokumen #2, kini muncul ke mhs2 dan admin
+        // Kunci permanen jadwal susulan -> jadi Dokumen #2, kini muncul ke mhs2, dosen, dan admin
         $this->actingAs($kaprodi)->post('/kaprodi/kunci-jadwal')
             ->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
 
         $this->assertSame(2, $p2->fresh()->dokumen_jadwal);
+
+        $this->actingAs($akunPenguji)->get('/dosen?tab=menguji')
+            ->assertOk()
+            ->assertSee('Mahasiswa Susulan Tanggal Sama');
 
         $this->actingAs($admin)->get('/admin?status=terjadwal')
             ->assertOk()

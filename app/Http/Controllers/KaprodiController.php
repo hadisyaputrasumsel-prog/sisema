@@ -171,7 +171,7 @@ class KaprodiController extends Controller
             return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Perubahan jadwal '.$pendaftaran->nama.' tersimpan dan notifikasi dikirim ulang.');
         }
 
-        return redirect()->route('kaprodi.index')->with('ok', 'Draf jadwal '.$pendaftaran->nama.' tersimpan (belum dipublish). Klik Finalkan & Publish jika sudah final.');
+        return redirect()->route('kaprodi.index')->with('ok', 'Draf jadwal '.$pendaftaran->nama.' tersimpan (belum dipublish). Klik Publish jika sudah siap.');
     }
 
     public function finalkan(Request $request, Pendaftaran $pendaftaran)
@@ -239,8 +239,8 @@ class KaprodiController extends Controller
         }
 
         $pesan = $kirimEmail
-            ? $draf->count().' jadwal berhasil difinalkan, dipublish, dan dinotifikasikan ke email.'
-            : $draf->count().' jadwal berhasil difinalkan dan dipublish tanpa mengirim email.';
+            ? $draf->count().' jadwal berhasil dipublish dan dinotifikasikan ke email.'
+            : $draf->count().' jadwal berhasil dipublish tanpa mengirim email.';
 
         return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', $pesan);
     }
