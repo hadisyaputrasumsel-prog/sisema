@@ -271,6 +271,9 @@ class AdminController extends Controller
     // ---------- Daftar mahasiswa ----------
     public function mahasiswa(Request $request)
     {
+        $jenis = (string) ($request->query('jenis') ?? '');
+        $periode = (string) ($request->query('periode') ?? '');
+
         $q = User::where('role', 'mahasiswa')
             ->with(['prodi', 'pendaftaran'])
             ->latest();
@@ -278,15 +281,35 @@ class AdminController extends Controller
         if ($prodi = $request->query('prodi_id')) {
             $q->where('prodi_id', $prodi);
         }
+        if ($jenis !== '' || $periode !== '') {
+            $q->whereHas('pendaftarans', function ($p) use ($jenis, $periode) {
+                if ($jenis !== '') {
+                    $p->where('jenis', $jenis);
+                }
+                if ($periode !== '') {
+                    $p->where('periode', $periode);
+                }
+            });
+        }
         if ($cari = $request->query('cari')) {
             $q->where(fn ($w) => $w->where('name', 'like', "%$cari%")
                 ->orWhere('nim', 'like', "%$cari%")
                 ->orWhere('email', 'like', "%$cari%"));
         }
 
+        $periodeAktif = Setting::periodeAktif();
+        $periodes = Pendaftaran::distinct()->orderByDesc('periode')->pluck('periode');
+        if (! $periodes->contains($periodeAktif)) {
+            $periodes = $periodes->prepend($periodeAktif);
+        }
+
         return view('admin.mahasiswa', [
             'list' => $q->paginate(20)->withQueryString(),
             'prodis' => Prodi::orderBy('nama')->get(),
+            'jenis' => $jenis,
+            'periode' => $periode,
+            'jenisList' => Pendaftaran::JENIS,
+            'periodes' => $periodes,
         ]);
     }
 

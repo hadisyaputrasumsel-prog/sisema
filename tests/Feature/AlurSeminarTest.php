@@ -1095,4 +1095,26 @@ class AlurSeminarTest extends TestCase
             ->assertOk()
             ->assertSee('value="2026-12-25"', false);
     }
+
+    public function test_admin_daftar_mahasiswa_filter_jenis_dan_periode(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+
+        $mhsKkl = User::factory()->create(['name' => 'Mahasiswa KKL Filter', 'role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $mhsSkripsi = User::factory()->create(['name' => 'Mahasiswa Skripsi Filter', 'role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        $mhsKkl->pendaftarans()->create($this->dataForm(['nama' => 'Mahasiswa KKL Filter', 'nim' => '29001', 'jenis' => 'KKL', 'periode' => '2026/2027 Ganjil']));
+        $mhsSkripsi->pendaftarans()->create($this->dataForm(['nama' => 'Mahasiswa Skripsi Filter', 'nim' => '29002', 'jenis' => 'Skripsi', 'periode' => '2026/2027 Genap']));
+
+        $this->actingAs($admin)->get('/admin/mahasiswa?jenis=Skripsi')
+            ->assertOk()
+            ->assertSee('Mahasiswa Skripsi Filter')
+            ->assertDontSee('Mahasiswa KKL Filter');
+
+        $this->actingAs($admin)->get('/admin/mahasiswa?periode=' . urlencode('2026/2027 Ganjil'))
+            ->assertOk()
+            ->assertSee('Mahasiswa KKL Filter')
+            ->assertDontSee('Mahasiswa Skripsi Filter');
+    }
 }

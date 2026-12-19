@@ -9,7 +9,15 @@
                 <option value="">Semua prodi</option>
                 @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected(request('prodi_id') == $pr->id)>{{ $pr->nama }}</option>@endforeach
             </select>
-            <input name="cari" value="{{ request('cari') }}" placeholder="Cari nama / NIM / email" style="width:210px">
+            <select name="jenis" onchange="this.form.submit()" style="width:auto">
+                <option value="">Semua jenis</option>
+                @foreach ($jenisList as $jn)<option value="{{ $jn }}" @selected($jenis === $jn)>{{ $jn }}</option>@endforeach
+            </select>
+            <select name="periode" onchange="this.form.submit()" style="width:auto">
+                <option value="">Semua periode</option>
+                @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
+            </select>
+            <input name="cari" value="{{ request('cari') }}" placeholder="Cari nama / NIM / email" style="width:200px">
             <button class="sek kecil">Cari</button>
         </form>
     </div>
