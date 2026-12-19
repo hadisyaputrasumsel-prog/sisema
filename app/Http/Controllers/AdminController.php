@@ -394,11 +394,11 @@ class AdminController extends Controller
     public function ruangan(Request $request)
     {
         $grup = Setting::ruangan();
-        $kampusFilter = $request->query('kampus', '');
+        $kampusFilter = (string) ($request->query('kampus') ?? '');
 
         $rows = [];
         foreach ($grup as $kampus => $daftar) {
-            if ($kampusFilter !== '' && $kampusFilter !== $kampus) {
+            if (! is_array($daftar) || ($kampusFilter !== '' && $kampusFilter !== $kampus)) {
                 continue;
             }
             foreach ($daftar as $nama) {

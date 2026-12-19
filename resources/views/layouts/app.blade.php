@@ -23,8 +23,13 @@
         </a>
         @auth
             @php
-                $unreadCount = auth()->user()->unreadNotifications()->count();
-                $notifList = auth()->user()->notifications()->latest()->limit(15)->get();
+                try {
+                    $unreadCount = auth()->user()->unreadNotifications()->count();
+                    $notifList = auth()->user()->notifications()->latest()->limit(15)->get();
+                } catch (\Throwable) {
+                    $unreadCount = 0;
+                    $notifList = collect();
+                }
             @endphp
             <nav>
                 <div style="position:relative" id="notif-wrapper">
