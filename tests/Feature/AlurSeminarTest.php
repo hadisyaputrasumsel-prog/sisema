@@ -1019,4 +1019,56 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Mahasiswa Tarik Massal')
             ->assertDontSee('Mahasiswa Dokumen Satu');
     }
+
+    public function test_kaprodi_sort_by_pada_penjadwalan(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+        $dosens = Dosen::where('prodi_id', $prodi->id)->take(3)->get();
+
+        $mhs1 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $mhs2 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        $mhs1->pendaftarans()->create($this->dataForm([
+            'nama' => 'Zaki Mahasiswa',
+            'nim' => '28002',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $dosens[1]->id,
+            'tanggal_ujian' => '2026-12-20',
+            'jam_ujian' => '09:00:00',
+            'ruang' => 'Kampus B - RK401',
+        ]);
+
+        $mhs2->pendaftarans()->create($this->dataForm([
+            'nama' => 'Andi Mahasiswa',
+            'nim' => '28001',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $dosens[2]->id,
+            'tanggal_ujian' => '2026-12-25',
+            'jam_ujian' => '10:00:00',
+            'ruang' => 'Kampus A - RK 101',
+        ]);
+
+        $this->actingAs($kaprodi)->get('/kaprodi?tab=terjadwal&sort=nama_asc')
+            ->assertOk()
+            ->assertSeeInOrder(['Andi Mahasiswa', 'Zaki Mahasiswa']);
+
+        $this->actingAs($kaprodi)->get('/kaprodi?tab=terjadwal&sort=tanggal_desc')
+            ->assertOk()
+            ->assertSeeInOrder(['Andi Mahasiswa', 'Zaki Mahasiswa']);
+
+        $this->actingAs($kaprodi)->get('/kaprodi?tab=terjadwal&sort=ruang')
+            ->assertOk()
+            ->assertSeeInOrder(['Andi Mahasiswa', 'Zaki Mahasiswa']);
+
+        $this->actingAs($kaprodi)->get('/kaprodi?tab=terjadwal&sort=pembimbing')
+            ->assertOk();
+
+        $this->actingAs($kaprodi)->get('/kaprodi?tab=terjadwal&sort=penguji')
+            ->assertOk();
+    }
 }

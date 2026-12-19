@@ -20,7 +20,7 @@ class KaprodiController extends Controller
     {
         $q = Pendaftaran::with(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji', 'beritaAcaraOleh']);
         if ($prodi = $request->user()->prodi_id) {
-            $q->where('prodi_id', $prodi);
+            $q->where('pendaftarans.prodi_id', $prodi);
         }
 
         return $q;
@@ -31,6 +31,7 @@ class KaprodiController extends Controller
         $tab = $request->query('tab', 'perlu');
         $periode = $request->query('periode', '');
         $ba = $request->query('ba', '');
+        $sort = $request->query('sort', '');
 
         $base = $this->query($request);
         if ($periode !== '') {
@@ -39,16 +40,39 @@ class KaprodiController extends Controller
 
         $jadwalBase = (clone $base)->where('status', 'terjadwal');
         if ($tab === 'terjadwal') {
-            $qList = (clone $jadwalBase)->orderBy('tanggal_ujian')->orderBy('jam_ujian');
+            $qList = clone $jadwalBase;
             if ($ba === 'sudah') {
                 $qList->whereNotNull('hasil_status');
             } elseif ($ba === 'belum') {
                 $qList->whereNull('hasil_status');
             }
-            $list = $qList->get();
         } else {
-            $list = (clone $base)->where('status', 'terverifikasi')->oldest('diverifikasi_pada')->get();
+            $qList = (clone $base)->where('status', 'terverifikasi');
         }
+
+        match ($sort) {
+            'tanggal_asc' => $qList->orderByRaw('pendaftarans.tanggal_ujian IS NULL')->orderBy('pendaftarans.tanggal_ujian')->orderBy('pendaftarans.jam_ujian'),
+            'tanggal_desc' => $qList->orderByRaw('pendaftarans.tanggal_ujian IS NULL')->orderByDesc('pendaftarans.tanggal_ujian')->orderByDesc('pendaftarans.jam_ujian'),
+            'ruang' => $qList->orderByRaw('pendaftarans.ruang IS NULL')->orderBy('pendaftarans.ruang')->orderBy('pendaftarans.tanggal_ujian')->orderBy('pendaftarans.jam_ujian'),
+            'nama_asc' => $qList->orderBy('pendaftarans.nama'),
+            'nim_asc' => $qList->orderBy('pendaftarans.nim'),
+            'pembimbing' => $qList->leftJoin('dosens as pb', 'pb.id', '=', 'pendaftarans.dosen_pembimbing_id')
+                ->select('pendaftarans.*')
+                ->orderBy('pb.nama')
+                ->orderBy('pendaftarans.nama'),
+            'penguji' => $qList->leftJoin('dosens as pg', 'pg.id', '=', 'pendaftarans.dosen_penguji_id')
+                ->select('pendaftarans.*')
+                ->orderByRaw('pg.nama IS NULL')
+                ->orderBy('pg.nama')
+                ->orderBy('pendaftarans.tanggal_ujian')
+                ->orderBy('pendaftarans.jam_ujian'),
+            'terverifikasi_desc' => $qList->orderByDesc('pendaftarans.diverifikasi_pada'),
+            default => $tab === 'terjadwal'
+                ? $qList->orderBy('pendaftarans.tanggal_ujian')->orderBy('pendaftarans.jam_ujian')
+                : $qList->oldest('pendaftarans.diverifikasi_pada'),
+        };
+
+        $list = $qList->get();
 
         $periodeAktif = Setting::periodeAktif();
         $periodes = $this->query($request)->distinct()->orderByDesc('periode')->pluck('periode');
@@ -69,6 +93,7 @@ class KaprodiController extends Controller
             'tab' => $tab,
             'periode' => $periode,
             'ba' => $ba,
+            'sort' => $sort,
             'periodes' => $periodes,
             'list' => $list,
             'dosens' => $dosens,

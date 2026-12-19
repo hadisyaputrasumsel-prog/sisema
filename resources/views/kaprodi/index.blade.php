@@ -21,6 +21,18 @@
         <h1 style="margin:0">Penjadwalan ujian seminar @if(auth()->user()->prodi)<span class="muted">· {{ auth()->user()->prodi->nama }}</span>@endif</h1>
         <form method="GET" class="baris">
             <input type="hidden" name="tab" value="{{ $tab }}">
+            <input type="hidden" name="ba" value="{{ $ba }}">
+            <select name="sort" onchange="this.form.submit()" style="width:auto" title="Urutkan daftar">
+                <option value="">Urutkan: Bawaan</option>
+                <option value="tanggal_asc" @selected($sort === 'tanggal_asc')>Tanggal Ujian (Terdekat)</option>
+                <option value="tanggal_desc" @selected($sort === 'tanggal_desc')>Tanggal Ujian (Terbaru)</option>
+                <option value="ruang" @selected($sort === 'ruang')>Ruangan (A-Z)</option>
+                <option value="nama_asc" @selected($sort === 'nama_asc')>Nama Mahasiswa (A-Z)</option>
+                <option value="nim_asc" @selected($sort === 'nim_asc')>NIM (A-Z)</option>
+                <option value="pembimbing" @selected($sort === 'pembimbing')>Dosen Pembimbing (A-Z)</option>
+                <option value="penguji" @selected($sort === 'penguji')>Dosen Penguji (A-Z)</option>
+                <option value="terverifikasi_desc" @selected($sort === 'terverifikasi_desc')>Terbaru Diverifikasi</option>
+            </select>
             <select name="periode" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua periode</option>
                 @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
@@ -102,8 +114,8 @@
     </div>
     <div class="baris antara" style="margin-top:14px">
         <div class="tabs" style="margin:0">
-            <a href="{{ route('kaprodi.index', ['periode' => $periode]) }}" @class(['aktif' => $tab !== 'terjadwal'])>Perlu dijadwalkan ({{ $nPerlu }})</a>
-            <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode]) }}" @class(['aktif' => $tab === 'terjadwal'])>Sudah terjadwal ({{ $nJadwal }})</a>
+            <a href="{{ route('kaprodi.index', ['periode' => $periode, 'sort' => $sort]) }}" @class(['aktif' => $tab !== 'terjadwal'])>Perlu dijadwalkan ({{ $nPerlu }})</a>
+            <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'sort' => $sort]) }}" @class(['aktif' => $tab === 'terjadwal'])>Sudah terjadwal ({{ $nJadwal }})</a>
         </div>
         @if ($tab !== 'terjadwal' && $nDraf > 0)
             <div class="baris">
@@ -139,9 +151,9 @@
     @elseif ($tab === 'terjadwal')
         <div class="baris antara" style="margin:14px 0 12px">
             <div class="baris">
-                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode]) }}" class="btn {{ $ba === '' ? '' : 'sek' }} kecil">Semua ({{ $nJadwal }})</a>
-                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'sudah']) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara ({{ $nBaSudah }})</a>
-                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'belum']) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara ({{ $nBaBelum }})</a>
+                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'sort' => $sort]) }}" class="btn {{ $ba === '' ? '' : 'sek' }} kecil">Semua ({{ $nJadwal }})</a>
+                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'sudah', 'sort' => $sort]) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara ({{ $nBaSudah }})</a>
+                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'belum', 'sort' => $sort]) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara ({{ $nBaBelum }})</a>
             </div>
             @if ($nBelumKunci > 0)
                 <div class="baris">
