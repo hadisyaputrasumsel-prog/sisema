@@ -247,10 +247,17 @@ class KaprodiController extends Controller
 
     public function kunciJadwal(Request $request)
     {
-        $belum = $this->query($request)
+        $ids = array_filter((array) $request->input('ids', []));
+
+        $q = $this->query($request)
             ->where('status', 'terjadwal')
-            ->whereNull('dokumen_jadwal')
-            ->get();
+            ->whereNull('dokumen_jadwal');
+
+        if (! empty($ids)) {
+            $q->whereIn('id', $ids);
+        }
+
+        $belum = $q->get();
 
         if ($belum->isEmpty()) {
             return back()->with('ok', 'Semua jadwal sudah difinalkan permanen.');

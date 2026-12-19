@@ -65,9 +65,10 @@
                 @endif
                 <a id="btn-cetak-jadwal" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode, 'tanggal_ttd' => $tanggalCetak]) }}">Cetak rekap jadwal</a>
                 @if ($nBelumKunci > 0)
-                    <form method="POST" action="{{ route('kaprodi.jadwal.kunci') }}" onsubmit="return confirm('Finalkan permanen {{ $nBelumKunci }} jadwal ini? Jadwal yang sudah difinalkan TIDAK DAPAT diubah, ditarik, atau dihapus lagi. Jadwal susulan berikutnya akan menjadi dokumen baru.')">
+                    <form id="form-kunci-jadwal" method="POST" action="{{ route('kaprodi.jadwal.kunci') }}">
                         @csrf
-                        <button class="kecil">Final Jadwal ({{ $nBelumKunci }})</button>
+                        <div id="container-ids-kunci"></div>
+                        <button type="button" class="kecil" onclick="submitKunciJadwal()">Final Jadwal (<span id="jml-kunci-terpilih">{{ $nBelumKunci }}</span>)</button>
                     </form>
                 @endif
                 <script>
@@ -138,6 +139,7 @@
         <div class="table-wrap">
         <table>
             <tr>
+                <th style="width:36px">@if($nBelumKunci > 0)<input type="checkbox" id="pilih-semua-kunci" checked onclick="togglePilihSemuaKunci(this.checked)" title="Pilih semua jadwal yang akan dikunci" style="width:auto">@endif</th>
                 <th>Jadwal &amp; Ruang</th>
                 <th>Mahasiswa</th>
                 <th>Penguji</th>
@@ -146,6 +148,13 @@
             </tr>
             @foreach ($list as $p)
             <tr>
+                <td style="text-align:center">
+                    @if (! $p->dokumen_jadwal)
+                        <input type="checkbox" class="cek-kunci" value="{{ $p->id }}" checked onchange="perbaruiJumlahKunciTerpilih()" style="width:auto">
+                    @else
+                        <span class="muted">-</span>
+                    @endif
+                </td>
                 <td>
                     <b>{{ $p->tanggal_ujian->translatedFormat('l, j M Y') }}</b>
                     <div class="muted" style="margin-top:2px;white-space:nowrap">{{ $p->waktuUjian() }} · {{ $p->ruang }}</div>
@@ -197,7 +206,7 @@
                 </td>
             </tr>
             @if (! $p->dokumen_jadwal)
-                @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 5])
+                @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 6])
             @endif
             @endforeach
         </table>
@@ -309,6 +318,45 @@
         }
         if (jmlModal) jmlModal.textContent = terpilih.length;
         document.getElementById('modal-finalkan-semua').style.display = 'flex';
+    }
+
+    function togglePilihSemuaKunci(checked) {
+        document.querySelectorAll('.cek-kunci').forEach(cb => cb.checked = checked);
+        perbaruiJumlahKunciTerpilih();
+    }
+
+    function perbaruiJumlahKunciTerpilih() {
+        const semua = document.querySelectorAll('.cek-kunci');
+        const terpilih = document.querySelectorAll('.cek-kunci:checked');
+        const el = document.getElementById('jml-kunci-terpilih');
+        const induk = document.getElementById('pilih-semua-kunci');
+        if (el) el.textContent = terpilih.length;
+        if (induk && semua.length) induk.checked = terpilih.length === semua.length;
+    }
+
+    function submitKunciJadwal() {
+        const semua = document.querySelectorAll('.cek-kunci');
+        const terpilih = Array.from(document.querySelectorAll('.cek-kunci:checked')).map(cb => cb.value);
+        if (semua.length > 0 && !terpilih.length) {
+            alert('Pilih minimal satu jadwal yang akan dikunci permanen.');
+            return;
+        }
+        const jml = semua.length > 0 ? terpilih.length : {{ $nBelumKunci }};
+        if (!confirm('Finalkan permanen ' + jml + ' jadwal ini? Jadwal yang sudah difinalkan TIDAK DAPAT diubah, ditarik, atau dihapus lagi. Jadwal susulan berikutnya akan menjadi dokumen baru.')) {
+            return;
+        }
+        const wrap = document.getElementById('container-ids-kunci');
+        if (wrap) {
+            wrap.innerHTML = '';
+            terpilih.forEach(id => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'ids[]';
+                inp.value = id;
+                wrap.appendChild(inp);
+            });
+        }
+        document.getElementById('form-kunci-jadwal')?.submit();
     }
 </script>
 @endsection
