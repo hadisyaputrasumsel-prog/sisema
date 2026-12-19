@@ -94,10 +94,27 @@
         </div>
         <div class="table-wrap">
         <table>
-            <tr><th>Hari/Tanggal</th><th>Waktu</th><th>Ruang</th><th>Mahasiswa</th><th>Ketua Penguji</th><th>Penguji</th><th>Berita Acara</th><th></th></tr>
+            <tr>
+                <th>Jadwal &amp; Ruang</th>
+                <th>Mahasiswa</th>
+                <th>Penguji</th>
+                <th>Berita Acara</th>
+                <th style="width:120px">Aksi</th>
+            </tr>
             @foreach ($list as $p)
-            <tr><td>{{ $p->tanggal_ujian->translatedFormat('l, j M Y') }}</td><td style="white-space:nowrap">{{ $p->waktuUjian() }}</td><td>{{ $p->ruang }}</td>
-                <td>{{ $p->nama }}<br><span class="muted">{{ $p->nim }} · {{ $p->jenis }}</span></td><td>{{ $p->namaKetuaPenguji() }}</td><td>{{ $p->penguji?->nama }}</td>
+            <tr>
+                <td>
+                    <b>{{ $p->tanggal_ujian->translatedFormat('l, j M Y') }}</b>
+                    <div class="muted" style="margin-top:2px;white-space:nowrap">{{ $p->waktuUjian() }} · {{ $p->ruang }}</div>
+                </td>
+                <td>
+                    <b>{{ $p->nama }}</b>
+                    <div class="muted" style="margin-top:2px">{{ $p->nim }} · {{ $p->jenis }}</div>
+                </td>
+                <td>
+                    <div><span class="muted">Ketua:</span> {{ $p->namaKetuaPenguji() }}</div>
+                    <div style="margin-top:2px"><span class="muted">Penguji:</span> {{ $p->penguji?->nama ?? '-' }}</div>
+                </td>
                 <td>
                     @if ($p->hasil_status)
                         <span class="badge b-hijau">Sudah · Nilai {{ $p->hasil_nilai }}</span>
@@ -111,24 +128,25 @@
                     @else
                         <span class="badge b-kuning">Belum diisi</span>
                         <div style="margin-top:6px">
-                            <a class="btn kecil" href="{{ route('dosen.berita_acara', [$p, 'asal' => 'kaprodi']) }}">Isi Berita Acara</a>
+                            <a class="btn kecil" style="white-space:nowrap" href="{{ route('dosen.berita_acara', [$p, 'asal' => 'kaprodi']) }}">Isi Berita Acara</a>
                         </div>
                     @endif
                 </td>
-                <td style="white-space:nowrap">
-                    <div class="baris" style="gap:6px">
+                <td>
+                    <div style="display:flex;flex-direction:column;gap:6px">
                         <button type="button" class="sek kecil" onclick="toggleJadwal({{ $p->id }})">Ubah</button>
                         <form method="POST" action="{{ route('kaprodi.jadwal.tarik', $p) }}" onsubmit="return confirm('Tarik jadwal {{ $p->nama }} kembali ke draf?')">
                             @csrf
-                            <button class="sek kecil">Tarik ke draf</button>
+                            <button class="sek kecil" style="width:100%">Tarik ke draf</button>
                         </form>
                         <form method="POST" action="{{ route('kaprodi.jadwal.hapus', $p) }}" onsubmit="return confirm('Hapus jadwal {{ $p->nama }}?')">
                             @csrf @method('DELETE')
-                            <button class="merah kecil">Hapus</button>
+                            <button class="merah kecil" style="width:100%">Hapus</button>
                         </form>
                     </div>
-                </td></tr>
-            @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 8])
+                </td>
+            </tr>
+            @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 5])
             @endforeach
         </table>
         </div>
