@@ -217,6 +217,17 @@ class MahasiswaController extends Controller
             $q->where('periode', $periode);
         }
 
+        $pSaya = $user->pendaftarans()->where('status', 'terjadwal')->latest()->first();
+        if ($pSaya) {
+            $pSaya->dokumen_jadwal === null
+                ? $q->whereNull('dokumen_jadwal')
+                : $q->where('dokumen_jadwal', $pSaya->dokumen_jadwal);
+        } elseif ((clone $q)->whereNull('dokumen_jadwal')->exists()) {
+            $q->whereNull('dokumen_jadwal');
+        } elseif ($maxDok = (clone $q)->max('dokumen_jadwal')) {
+            $q->where('dokumen_jadwal', $maxDok);
+        }
+
         $kaprodi = User::where('role', 'kaprodi')
             ->when($user->prodi_id, fn ($w) => $w->where('prodi_id', $user->prodi_id))
             ->first();

@@ -877,4 +877,77 @@ class AlurSeminarTest extends TestCase
 
         $this->assertSame('terverifikasi', $p->fresh()->status);
     }
+
+    public function test_kaprodi_final_jadwal_permanen_dan_dokumen_susulan_tanggal_sama(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+        $dosens = Dosen::where('prodi_id', $prodi->id)->take(3)->get();
+
+        $mhs1 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $mhs2 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        $p1 = $mhs1->pendaftarans()->create($this->dataForm([
+            'nama' => 'Mahasiswa Dokumen Satu',
+            'nim' => '27001',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $dosens[1]->id,
+            'tanggal_ujian' => '2026-12-28',
+            'jam_ujian' => '08:30:00',
+            'ruang' => 'Kampus A - RK 101',
+        ]);
+
+        // Kaprodi mengunci p1 sebagai Final Jadwal Permanen (Dokumen #1)
+        $this->actingAs($kaprodi)->post('/kaprodi/kunci-jadwal')
+            ->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
+
+        $this->assertSame(1, $p1->fresh()->dokumen_jadwal);
+
+        // Setelah difinalkan permanen, p1 tidak bisa diubah, ditarik, atau dihapus
+        $this->actingAs($kaprodi)->post("/kaprodi/jadwal/{$p1->id}/tarik")->assertForbidden();
+        $this->actingAs($kaprodi)->delete("/kaprodi/jadwal/{$p1->id}")->assertForbidden();
+        $this->actingAs($kaprodi)->post("/kaprodi/jadwal/{$p1->id}", [
+            'dosen_penguji_id' => $dosens[2]->id,
+            'tanggal_ujian' => '2026-12-29',
+            'jam_ujian' => '09:00',
+            'ruang' => 'Kampus A - RK 102',
+        ])->assertForbidden();
+
+        // Jadwal susulan (mhs2) pada hari dan tanggal yang sama
+        $p2 = $mhs2->pendaftarans()->create($this->dataForm([
+            'nama' => 'Mahasiswa Susulan Tanggal Sama',
+            'nim' => '27002',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $dosens[2]->id,
+            'tanggal_ujian' => '2026-12-28',
+            'jam_ujian' => '10:00:00',
+            'ruang' => 'Kampus A - RK 102',
+        ]);
+
+        // Cetak dokumen #1 hanya berisi p1, sedangkan cetak dokumen baru/susulan hanya berisi p2
+        $this->actingAs($kaprodi)->get('/kaprodi/cetak-jadwal?dokumen=1')
+            ->assertOk()
+            ->assertSee('Mahasiswa Dokumen Satu')
+            ->assertDontSee('Mahasiswa Susulan Tanggal Sama');
+
+        $this->actingAs($kaprodi)->get('/kaprodi/cetak-jadwal?dokumen=baru')
+            ->assertOk()
+            ->assertSee('Mahasiswa Susulan Tanggal Sama')
+            ->assertDontSee('Mahasiswa Dokumen Satu');
+
+        // Cetak jadwal mahasiswa sesuai dokumen masing-masing
+        $this->actingAs($mhs1)->get('/mahasiswa/cetak-jadwal')
+            ->assertOk()
+            ->assertSee('Mahasiswa Dokumen Satu')
+            ->assertDontSee('Mahasiswa Susulan Tanggal Sama');
+
+        $this->actingAs($mhs2)->get('/mahasiswa/cetak-jadwal')
+            ->assertOk()
+            ->assertSee('Mahasiswa Susulan Tanggal Sama')
+            ->assertDontSee('Mahasiswa Dokumen Satu');
+    }
 }

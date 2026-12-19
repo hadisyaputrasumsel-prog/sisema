@@ -77,6 +77,8 @@ class KaprodiController extends Controller
             'nJadwal' => (clone $jadwalBase)->count(),
             'nBaSudah' => (clone $jadwalBase)->whereNotNull('hasil_status')->count(),
             'nBaBelum' => (clone $jadwalBase)->whereNull('hasil_status')->count(),
+            'nBelumKunci' => (clone $jadwalBase)->whereNull('dokumen_jadwal')->count(),
+            'dokumenList' => (clone $jadwalBase)->whereNotNull('dokumen_jadwal')->distinct()->orderBy('dokumen_jadwal')->pluck('dokumen_jadwal'),
             'tanggalPenting' => $request->user()->prodi_id
                 ? Setting::tanggalPentingUntuk($request->user()->prodi_id)
                 : Setting::tanggalPenting(),
@@ -115,6 +117,7 @@ class KaprodiController extends Controller
     public function simpan(Request $request, Pendaftaran $pendaftaran)
     {
         $this->cekAkses($request, $pendaftaran);
+        abort_if($pendaftaran->dokumen_jadwal !== null, 403, 'Jadwal sudah difinalkan permanen dan tidak dapat diubah.');
 
         $data = $request->validate([
             'dosen_penguji_id' => ['required', 'exists:dosens,id'],
@@ -185,6 +188,7 @@ class KaprodiController extends Controller
     public function tarik(Request $request, Pendaftaran $pendaftaran)
     {
         $this->cekAkses($request, $pendaftaran);
+        abort_if($pendaftaran->dokumen_jadwal !== null, 403, 'Jadwal sudah difinalkan permanen dan tidak dapat ditarik.');
         abort_unless($pendaftaran->status === 'terjadwal', 422);
 
         $pendaftaran->update(['status' => 'terverifikasi']);
@@ -195,6 +199,7 @@ class KaprodiController extends Controller
     public function hapusJadwal(Request $request, Pendaftaran $pendaftaran)
     {
         $this->cekAkses($request, $pendaftaran);
+        abort_if($pendaftaran->dokumen_jadwal !== null, 403, 'Jadwal sudah difinalkan permanen dan tidak dapat dihapus.');
 
         $pendaftaran->update([
             'status' => 'terverifikasi',
@@ -240,6 +245,26 @@ class KaprodiController extends Controller
         return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', $pesan);
     }
 
+    public function kunciJadwal(Request $request)
+    {
+        $belum = $this->query($request)
+            ->where('status', 'terjadwal')
+            ->whereNull('dokumen_jadwal')
+            ->get();
+
+        if ($belum->isEmpty()) {
+            return back()->with('ok', 'Semua jadwal sudah difinalkan permanen.');
+        }
+
+        $nextDok = (int) $this->query($request)->max('dokumen_jadwal') + 1;
+        foreach ($belum as $p) {
+            $p->update(['dokumen_jadwal' => $nextDok]);
+        }
+
+        return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])
+            ->with('ok', $belum->count().' jadwal berhasil dikunci sebagai Dokumen #'.$nextDok.' (final permanen). Jadwal susulan berikutnya akan menjadi dokumen baru.');
+    }
+
     private function kirimNotifikasiTerjadwal(Pendaftaran $pendaftaran): void
     {
         $fresh = $pendaftaran->fresh(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji']);
@@ -269,9 +294,20 @@ class KaprodiController extends Controller
     public function cetakJadwal(Request $request)
     {
         $periode = $request->query('periode', '');
+        $dokumen = $request->query('dokumen', '');
         $q = $this->query($request)->where('status', 'terjadwal');
         if ($periode !== '') {
             $q->where('periode', $periode);
+        }
+
+        if ($dokumen === 'baru') {
+            $q->whereNull('dokumen_jadwal');
+        } elseif ($dokumen !== '' && is_numeric($dokumen)) {
+            $q->where('dokumen_jadwal', (int) $dokumen);
+        } elseif ((clone $q)->whereNull('dokumen_jadwal')->exists()) {
+            $q->whereNull('dokumen_jadwal');
+        } elseif ($maxDok = (clone $q)->max('dokumen_jadwal')) {
+            $q->where('dokumen_jadwal', $maxDok);
         }
 
         return view('cetak.jadwal', [

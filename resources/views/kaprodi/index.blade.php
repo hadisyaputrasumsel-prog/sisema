@@ -53,17 +53,35 @@
             <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='flex'">{{ auth()->user()->ttd_path ? 'TTD (Sudah diunggah)' : 'Upload TTD' }}</button>
             @if ($nJadwal)
                 <input type="date" id="tgl-cetak-jadwal" value="{{ $tanggalCetak }}" title="Tanggal tanda tangan cetak jadwal" onchange="updateLinkCetakJadwal()" style="width:auto;padding:5px 8px;font-size:13px">
+                @if ($dokumenList->isNotEmpty())
+                    <select id="dokumen-cetak-jadwal" onchange="updateLinkCetakJadwal()" style="width:auto;padding:5px 8px;font-size:13px" title="Pilih dokumen jadwal yang akan dicetak">
+                        @if ($nBelumKunci > 0)
+                            <option value="baru">Dokumen Baru / Susulan ({{ $nBelumKunci }})</option>
+                        @endif
+                        @foreach ($dokumenList->sortDesc() as $dokNo)
+                            <option value="{{ $dokNo }}">Dokumen #{{ $dokNo }} (Final)</option>
+                        @endforeach
+                    </select>
+                @endif
                 <a id="btn-cetak-jadwal" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode, 'tanggal_ttd' => $tanggalCetak]) }}">Cetak rekap jadwal</a>
+                @if ($nBelumKunci > 0)
+                    <form method="POST" action="{{ route('kaprodi.jadwal.kunci') }}" onsubmit="return confirm('Finalkan permanen {{ $nBelumKunci }} jadwal ini? Jadwal yang sudah difinalkan TIDAK DAPAT diubah, ditarik, atau dihapus lagi. Jadwal susulan berikutnya akan menjadi dokumen baru.')">
+                        @csrf
+                        <button class="kecil">Final Jadwal ({{ $nBelumKunci }})</button>
+                    </form>
+                @endif
                 <script>
                     function updateLinkCetakJadwal() {
                         const tgl = document.getElementById('tgl-cetak-jadwal')?.value;
+                        const dok = document.getElementById('dokumen-cetak-jadwal')?.value;
                         const btn = document.getElementById('btn-cetak-jadwal');
-                        if (!tgl) return;
                         if (btn) {
                             const url = new URL(btn.href, window.location.origin);
-                            url.searchParams.set('tanggal_ttd', tgl);
+                            if (tgl) url.searchParams.set('tanggal_ttd', tgl);
+                            if (dok) url.searchParams.set('dokumen', dok);
                             btn.href = url.toString();
                         }
+                        if (!tgl) return;
                         fetch('{{ route('kaprodi.tanggal_cetak') }}', {
                             method: 'POST',
                             headers: {
@@ -131,6 +149,9 @@
                 <td>
                     <b>{{ $p->tanggal_ujian->translatedFormat('l, j M Y') }}</b>
                     <div class="muted" style="margin-top:2px;white-space:nowrap">{{ $p->waktuUjian() }} · {{ $p->ruang }}</div>
+                    @if ($p->dokumen_jadwal)
+                        <div style="margin-top:4px"><span class="badge b-biru">Dokumen #{{ $p->dokumen_jadwal }} · Final</span></div>
+                    @endif
                 </td>
                 <td>
                     <b>{{ $p->nama }}</b>
@@ -158,20 +179,26 @@
                     @endif
                 </td>
                 <td>
-                    <div style="display:flex;flex-direction:column;gap:6px">
-                        <button type="button" class="sek kecil" onclick="toggleJadwal({{ $p->id }})">Ubah</button>
-                        <form method="POST" action="{{ route('kaprodi.jadwal.tarik', $p) }}" onsubmit="return confirm('Tarik jadwal {{ $p->nama }} kembali ke draf?')">
-                            @csrf
-                            <button class="sek kecil" style="width:100%">Tarik ke draf</button>
-                        </form>
-                        <form method="POST" action="{{ route('kaprodi.jadwal.hapus', $p) }}" onsubmit="return confirm('Hapus jadwal {{ $p->nama }}?')">
-                            @csrf @method('DELETE')
-                            <button class="merah kecil" style="width:100%">Hapus</button>
-                        </form>
-                    </div>
+                    @if ($p->dokumen_jadwal)
+                        <span class="badge b-hijau" style="display:block;text-align:center">Terkunci (Final)</span>
+                    @else
+                        <div style="display:flex;flex-direction:column;gap:6px">
+                            <button type="button" class="sek kecil" onclick="toggleJadwal({{ $p->id }})">Ubah</button>
+                            <form method="POST" action="{{ route('kaprodi.jadwal.tarik', $p) }}" onsubmit="return confirm('Tarik jadwal {{ $p->nama }} kembali ke draf?')">
+                                @csrf
+                                <button class="sek kecil" style="width:100%">Tarik ke draf</button>
+                            </form>
+                            <form method="POST" action="{{ route('kaprodi.jadwal.hapus', $p) }}" onsubmit="return confirm('Hapus jadwal {{ $p->nama }}?')">
+                                @csrf @method('DELETE')
+                                <button class="merah kecil" style="width:100%">Hapus</button>
+                            </form>
+                        </div>
+                    @endif
                 </td>
             </tr>
-            @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 5])
+            @if (! $p->dokumen_jadwal)
+                @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 5])
+            @endif
             @endforeach
         </table>
         </div>
