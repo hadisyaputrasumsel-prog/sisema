@@ -12,7 +12,7 @@ class NotifikasiPetugas extends Notification
 
     public function via(object $notifiable): array
     {
-        return $this->event === 'jadwal_dosen' ? ['database'] : ['mail', 'database'];
+        return ['mail', 'database'];
     }
 
     public function toArray(object $notifiable): array
@@ -86,6 +86,20 @@ class NotifikasiPetugas extends Notification
                 ->line('Ketua penguji: '.$p->namaKetuaPenguji())
                 ->line('Dosen penguji: '.$p->penguji?->nama)
                 ->action('Lihat detail', route('admin.show', $p)),
+
+            'jadwal_dosen' => (new MailMessage)
+                ->subject('Jadwal ujian seminar ('.$p->jenis.'): '.$p->nama)
+                ->greeting('Halo '.$notifiable->name.',')
+                ->line('Anda terjadwal sebagai pembimbing/penguji pada ujian seminar mahasiswa berikut:')
+                ->line('Mahasiswa: '.$p->nama.' ('.$p->nim.')')
+                ->line('Program studi: '.$p->prodi?->nama)
+                ->line('Jenis & periode: '.$p->jenis.' · '.$p->periode)
+                ->line('Hari/tanggal: '.$p->tanggal_ujian?->translatedFormat('l, j F Y'))
+                ->line('Waktu: '.$p->waktuUjian().' WIB')
+                ->line('Ruang: '.$p->ruang)
+                ->line('Ketua penguji: '.$p->namaKetuaPenguji())
+                ->line('Dosen penguji: '.$p->penguji?->nama)
+                ->action('Lihat jadwal', route('dosen.index')),
 
             default => (new MailMessage)
                 ->subject('Pembaruan pendaftaran seminar: '.$p->nama)

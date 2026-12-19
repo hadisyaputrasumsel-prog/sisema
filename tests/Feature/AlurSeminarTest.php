@@ -586,25 +586,33 @@ class AlurSeminarTest extends TestCase
         $this->assertSame('terjadwal', $p1->fresh()->status);
         Notification::assertNothingSent();
 
+        $dosens = Dosen::where('prodi_id', $prodi->id)->take(3)->get();
+        $akunPembimbing = User::factory()->create(['role' => 'dosen', 'prodi_id' => $prodi->id, 'dosen_id' => $dosens[1]->id, 'email_verified_at' => now()]);
+        $akunPenguji = User::factory()->create(['role' => 'dosen', 'prodi_id' => $prodi->id, 'dosen_id' => $dosens[2]->id, 'email_verified_at' => now()]);
+        $admin = User::where('role', 'admin')->first();
+
         $mhs2 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
         $p2 = $mhs2->pendaftarans()->create($this->dataForm([
             'nama' => 'Draf Dengan Email',
             'nim' => '24002',
-            'dosen_pembimbing_id' => $penguji->id,
+            'dosen_pembimbing_id' => $dosens[1]->id,
         ]) + [
             'status' => 'terverifikasi',
-            'dosen_penguji_id' => $penguji->id,
+            'dosen_penguji_id' => $dosens[2]->id,
             'tanggal_ujian' => '2026-12-21',
             'jam_ujian' => '10:00:00',
             'ruang' => 'RK 102',
         ]);
 
-        // Publish dengan mengirim email
+        // Publish dengan mengirim email -> mahasiswa, pembimbing, penguji & admin menerima notifikasi email
         $this->actingAs($kaprodi)->post('/kaprodi/finalkan-semua', ['kirim_email' => '1'])
             ->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
 
         $this->assertSame('terjadwal', $p2->fresh()->status);
         Notification::assertSentTo($mhs2, StatusPendaftaran::class);
+        Notification::assertSentTo($admin, NotifikasiPetugas::class, fn ($n) => $n->event === 'terjadwal' && in_array('mail', $n->via($admin), true));
+        Notification::assertSentTo($akunPembimbing, NotifikasiPetugas::class, fn ($n) => $n->event === 'jadwal_dosen' && in_array('mail', $n->via($akunPembimbing), true));
+        Notification::assertSentTo($akunPenguji, NotifikasiPetugas::class, fn ($n) => $n->event === 'jadwal_dosen' && in_array('mail', $n->via($akunPenguji), true));
     }
 
     public function test_kaprodi_upload_dan_hapus_scan_ttd_cetak_jadwal(): void

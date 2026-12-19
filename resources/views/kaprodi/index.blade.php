@@ -120,10 +120,10 @@
                 @csrf
                 <div id="container-ids-terpilih"></div>
                 <h3 style="margin:0 0 8px;font-size:17px">Publish <span id="modal-jml-terpilih">{{ $nDraf }}</span> Jadwal</h3>
-                <p class="muted" style="margin:0 0 14px;font-size:13px">Pilih apakah notifikasi jadwal ujian akan dikirim ke email mahasiswa &amp; admin:</p>
+                <p class="muted" style="margin:0 0 14px;font-size:13px">Pilih apakah notifikasi jadwal ujian akan dikirim ke email mahasiswa, dosen pembimbing, dosen penguji &amp; admin:</p>
                 <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;font-weight:500;cursor:pointer">
                     <input type="radio" name="kirim_email" value="1" checked style="width:auto;margin-top:3px">
-                    <span>Kirim notifikasi ke email mahasiswa &amp; admin</span>
+                    <span>Kirim notifikasi ke email mahasiswa, dosen pembimbing, dosen penguji &amp; admin</span>
                 </label>
                 <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:18px;font-weight:500;cursor:pointer">
                     <input type="radio" name="kirim_email" value="0" style="width:auto;margin-top:3px">
