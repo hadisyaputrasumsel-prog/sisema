@@ -118,7 +118,9 @@ class AdminController extends Controller
             report($e);
         }
 
-        return redirect()->route('admin.show', $pendaftaran)->with('ok', 'Berkas terverifikasi. Data sudah diteruskan ke Kaprodi.');
+        $tujuan = $request->input('asal') === 'mahasiswa' ? route('admin.mahasiswa') : route('admin.index');
+
+        return redirect($tujuan)->with('ok', 'Berkas terverifikasi. Data '.$pendaftaran->nama.' sudah diteruskan ke Kaprodi.');
     }
 
     public function kembalikan(Request $request, Pendaftaran $pendaftaran)
@@ -144,7 +146,9 @@ class AdminController extends Controller
             report($e);
         }
 
-        return redirect()->route('admin.index')->with('ok', 'Pendaftaran dikembalikan ke mahasiswa dengan catatan.');
+        $tujuan = $request->input('asal') === 'mahasiswa' ? route('admin.mahasiswa') : route('admin.index');
+
+        return redirect($tujuan)->with('ok', 'Pendaftaran dikembalikan ke mahasiswa dengan catatan.');
     }
 
     public function cetak(Request $request, Pendaftaran $pendaftaran)

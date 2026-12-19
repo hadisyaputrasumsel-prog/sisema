@@ -289,7 +289,7 @@ class AlurSeminarTest extends TestCase
         $proposal = $mhs->pendaftarans()->where('jenis', 'Proposal Skripsi')->first();
         $admin = User::where('role', 'admin')->first();
         $this->actingAs($admin)->post("/admin/pendaftaran/{$proposal->id}/verifikasi", ['ceklist' => [1, 1, 1]])
-            ->assertRedirect(route('admin.show', $proposal));
+            ->assertRedirect(route('admin.index'));
         $this->assertSame('terverifikasi', $proposal->fresh()->status);
     }
 
@@ -857,5 +857,24 @@ class AlurSeminarTest extends TestCase
         ])->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
 
         $this->assertSame('terjadwal', $p2->fresh()->status);
+    }
+
+    public function test_admin_verifikasi_dari_daftar_mahasiswa_kembali_ke_daftar_mahasiswa(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $mhs = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $p = $mhs->pendaftarans()->create($this->dataForm(['prodi_id' => $prodi->id]));
+
+        $this->actingAs($admin)->get("/admin/pendaftaran/{$p->id}?asal=mahasiswa")
+            ->assertOk()
+            ->assertSee('name="asal" value="mahasiswa"', false);
+
+        $this->actingAs($admin)->post("/admin/pendaftaran/{$p->id}/verifikasi", [
+            'asal' => 'mahasiswa',
+            'ceklist' => [1, 1, 1, 1],
+        ])->assertRedirect(route('admin.mahasiswa'));
+
+        $this->assertSame('terverifikasi', $p->fresh()->status);
     }
 }

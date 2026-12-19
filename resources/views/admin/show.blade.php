@@ -1,8 +1,11 @@
 @extends('layouts.app')
 @section('title', 'Checklist berkas')
 @section('content')
-@php $bisa = in_array($p->status, ['menunggu', 'dikembalikan']); @endphp
-<p><a href="{{ route('admin.index') }}">&larr; Kembali ke daftar</a></p>
+@php
+    $bisa = in_array($p->status, ['menunggu', 'dikembalikan']);
+    $asal = request('asal', 'index');
+@endphp
+<p><a href="{{ $asal === 'mahasiswa' ? route('admin.mahasiswa') : route('admin.index') }}">&larr; Kembali ke daftar</a></p>
 <div class="card">
     <div class="baris antara"><h1 style="margin:0">{{ $p->nama }}</h1>@include('partials.status')</div>
     <dl class="data" style="margin-top:14px">
@@ -40,6 +43,7 @@
     <h2>Checklist kelengkapan berkas</h2>
     <form method="POST" action="{{ route('admin.verifikasi', $p) }}" id="fcek">
         @csrf
+        <input type="hidden" name="asal" value="{{ $asal }}">
         <div class="ceklist">
             @php $berkasUnggah = \App\Models\Pendaftaran::berkasUnggahUntuk($p->jenis); @endphp
             @foreach (\App\Models\Pendaftaran::berkasUntuk($p->jenis) as $i => $b)

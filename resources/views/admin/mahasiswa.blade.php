@@ -69,7 +69,7 @@
                             <form method="POST" action="{{ route('admin.mahasiswa.verifikasi', $m) }}">@csrf<button class="kecil">Verifikasi email</button></form>
                         @endif
                         @if ($m->pendaftaran)
-                            <a class="btn sek kecil" href="{{ route('admin.show', $m->pendaftaran) }}">Lihat berkas</a>
+                            <a class="btn sek kecil" href="{{ route('admin.show', [$m->pendaftaran, 'asal' => 'mahasiswa']) }}">Lihat berkas</a>
                         @endif
                     </div>
                 </td>
