@@ -82,6 +82,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/pengguna', [AdminController::class, 'tambahPengguna'])->name('pengguna.tambah');
         Route::patch('/pengguna/{user}', [AdminController::class, 'ubahPengguna'])->name('pengguna.ubah');
         Route::delete('/pengguna/{user}', [AdminController::class, 'hapusPengguna'])->name('pengguna.hapus');
+        Route::delete('/dosen/{dosen}', [AdminController::class, 'hapusDosen'])->name('dosen.hapus');
     });
 
     // Dokumen checklist hanya bisa dicetak oleh admin

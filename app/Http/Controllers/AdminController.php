@@ -510,4 +510,22 @@ class AdminController extends Controller
 
         return back()->with('ok', 'Ruangan '.$nama.' dihapus.');
     }
+
+    public function hapusDosen(Dosen $dosen)
+    {
+        $dipakai = Pendaftaran::where('dosen_pembimbing_id', $dosen->id)
+            ->orWhere('dosen_pembimbing_2_id', $dosen->id)
+            ->orWhere('dosen_penguji_id', $dosen->id)
+            ->orWhere('ketua_penguji_id', $dosen->id)
+            ->exists();
+
+        if ($dipakai) {
+            return back()->withErrors(['dosen' => 'Dosen '.$dosen->nama.' tidak dapat dihapus karena masih tercatat sebagai pembimbing/penguji pada data pendaftaran seminar.']);
+        }
+
+        User::where('dosen_id', $dosen->id)->update(['dosen_id' => null]);
+        $dosen->delete();
+
+        return back()->with('ok', 'Data dosen '.$dosen->nama.' berhasil dihapus.');
+    }
 }

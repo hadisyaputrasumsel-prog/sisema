@@ -547,6 +547,19 @@ class AlurSeminarTest extends TestCase
             ->assertOk()
             ->assertSee('<b>' . e($dosenIlkom->nama) . '</b>', false)
             ->assertDontSee('<b>' . e($dosenManajemen->nama) . '</b>', false);
+
+        // Hapus dosen yang belum dipakai di pendaftaran -> berhasil
+        $dosenBaru = Dosen::create(['nama' => 'Dosen Sementara', 'nidn' => '999999', 'prodi_id' => $ilkom->id]);
+        $this->actingAs($admin)->from('/admin/pengguna')->delete("/admin/dosen/{$dosenBaru->id}")
+            ->assertRedirect('/admin/pengguna');
+        $this->assertDatabaseMissing('dosens', ['id' => $dosenBaru->id]);
+
+        // Dosen yang masih dipakai di pendaftaran tidak bisa dihapus
+        $mhs = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $ilkom->id, 'email_verified_at' => now()]);
+        $mhs->pendaftarans()->create($this->dataForm(['prodi_id' => $ilkom->id, 'dosen_pembimbing_id' => $dosenIlkom->id]));
+        $this->actingAs($admin)->from('/admin/pengguna')->delete("/admin/dosen/{$dosenIlkom->id}")
+            ->assertSessionHasErrors('dosen');
+        $this->assertDatabaseHas('dosens', ['id' => $dosenIlkom->id]);
     }
 
     public function test_kaprodi_finalkan_semua_bisa_pilih_kirim_email_atau_tidak(): void

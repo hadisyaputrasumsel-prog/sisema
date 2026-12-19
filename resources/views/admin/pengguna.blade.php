@@ -117,6 +117,7 @@
                 <th>Program studi</th>
                 <th>Status</th>
                 <th>Akun login</th>
+                <th style="width:90px">Aksi</th>
             </tr>
             @forelse ($semuaDosen as $d)
                 @php
@@ -144,9 +145,15 @@
                             </div>
                         @endif
                     </td>
+                    <td>
+                        <form method="POST" action="{{ route('admin.dosen.hapus', $d) }}" onsubmit="return confirm('Hapus data dosen {{ $d->nama }}?')">
+                            @csrf @method('DELETE')
+                            <button class="merah kecil">Hapus</button>
+                        </form>
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="4" class="muted">Belum ada data dosen.</td></tr>
+                <tr><td colspan="5" class="muted">Belum ada data dosen.</td></tr>
             @endforelse
         </table>
     </div>
