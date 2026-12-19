@@ -241,12 +241,6 @@
                 <td style="white-space:nowrap">
                     <div class="baris" style="gap:6px">
                         <button type="button" class="btn {{ $p->tanggal_ujian ? 'sek' : '' }} kecil" onclick="toggleJadwal({{ $p->id }})">{{ $p->tanggal_ujian ? 'Ubah draf' : 'Atur jadwal' }}</button>
-                        @if ($p->tanggal_ujian && $p->dosen_penguji_id)
-                            <form method="POST" action="{{ route('kaprodi.jadwal.finalkan', $p) }}" onsubmit="return confirm('Finalkan & publish jadwal {{ $p->nama }}?')">
-                                @csrf
-                                <button class="kecil">Finalkan &amp; Publish</button>
-                            </form>
-                        @endif
                         @if ($p->tanggal_ujian)
                             <form method="POST" action="{{ route('kaprodi.jadwal.hapus', $p) }}" onsubmit="return confirm('Hapus draf jadwal {{ $p->nama }}?')">
                                 @csrf @method('DELETE')
