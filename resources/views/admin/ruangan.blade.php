@@ -7,13 +7,35 @@
             <h1 style="margin:0">Daftar Ruangan ({{ count($rows) }})</h1>
             <p class="muted" style="margin:4px 0 0">Ruangan yang terdaftar di sini muncul otomatis pada pilihan penjadwalan ujian Kaprodi.</p>
         </div>
-        <form method="GET" class="baris">
-            <select name="kampus" onchange="this.form.submit()" style="width:auto">
-                <option value="">Semua kampus</option>
-                @foreach ($kampusList as $k)
-                    <option value="{{ $k }}" @selected($kampusFilter === $k)>{{ $k }}</option>
-                @endforeach
-            </select>
+        <div class="baris">
+            <form method="GET" class="baris">
+                <select name="kampus" onchange="this.form.submit()" style="width:auto">
+                    <option value="">Semua kampus</option>
+                    @foreach ($kampusList as $k)
+                        <option value="{{ $k }}" @selected($kampusFilter === $k)>{{ $k }}</option>
+                    @endforeach
+                </select>
+            </form>
+            <button type="button" class="kecil" onclick="document.getElementById('modal-tambah-ruangan').style.display='flex'">+ Tambah Ruangan</button>
+        </div>
+    </div>
+
+    <div id="modal-tambah-ruangan" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
+        <form method="POST" action="{{ route('admin.ruangan.tambah') }}" style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
+            @csrf
+            <h3 style="margin:0 0 12px;font-size:17px">Tambah Ruangan Baru</h3>
+            <div style="margin-bottom:12px">
+                <label>Kampus</label>
+                <input name="kampus" value="{{ old('kampus', $kampusFilter ?: 'Kampus A') }}" list="daftar-kampus" placeholder="Mis. Kampus A" required>
+            </div>
+            <div style="margin-bottom:16px">
+                <label>Nama ruangan</label>
+                <input name="nama" value="{{ old('nama') }}" placeholder="Mis. Kampus A - RK 304" required>
+            </div>
+            <div class="baris" style="justify-content:flex-end;gap:8px">
+                <button type="button" class="sek kecil" onclick="document.getElementById('modal-tambah-ruangan').style.display='none'">Batal</button>
+                <button class="kecil">Simpan Ruangan</button>
+            </div>
         </form>
     </div>
 
