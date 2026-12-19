@@ -272,6 +272,23 @@ class KaprodiController extends Controller
             ->with('ok', $belum->count().' jadwal berhasil dikunci sebagai Dokumen #'.$nextDok.' (final permanen). Jadwal susulan berikutnya akan menjadi dokumen baru.');
     }
 
+    public function tarikSemua(Request $request)
+    {
+        $ids = array_filter((array) $request->input('ids', []));
+
+        $q = $this->query($request)
+            ->where('status', 'terjadwal')
+            ->whereNull('dokumen_jadwal');
+
+        if (! empty($ids)) {
+            $q->whereIn('id', $ids);
+        }
+
+        $jumlah = $q->update(['status' => 'terverifikasi']);
+
+        return redirect()->route('kaprodi.index')->with('ok', $jumlah.' jadwal ditarik kembali ke draf.');
+    }
+
     private function kirimNotifikasiTerjadwal(Pendaftaran $pendaftaran): void
     {
         $fresh = $pendaftaran->fresh(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji']);

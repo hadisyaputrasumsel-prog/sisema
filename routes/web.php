@@ -102,6 +102,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/jadwal/{pendaftaran}/tarik', [KaprodiController::class, 'tarik'])->name('jadwal.tarik');
         Route::post('/finalkan-semua', [KaprodiController::class, 'finalkanSemua'])->name('jadwal.finalkan_semua');
         Route::post('/kunci-jadwal', [KaprodiController::class, 'kunciJadwal'])->name('jadwal.kunci');
+        Route::post('/tarik-jadwal', [KaprodiController::class, 'tarikSemua'])->name('jadwal.tarik_semua');
         Route::get('/cetak-jadwal', [KaprodiController::class, 'cetakJadwal'])->name('cetak.jadwal');
         Route::post('/tanggal-cetak', [KaprodiController::class, 'simpanTanggalCetak'])->name('tanggal_cetak');
         Route::get('/ttd', [KaprodiController::class, 'lihatTtd'])->name('ttd.lihat');

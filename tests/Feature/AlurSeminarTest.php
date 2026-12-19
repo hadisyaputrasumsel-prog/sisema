@@ -983,5 +983,24 @@ class AlurSeminarTest extends TestCase
             ->assertOk()
             ->assertSee('Mahasiswa Susulan Tanggal Sama')
             ->assertDontSee('Mahasiswa Dokumen Satu');
+
+        // Tarik ke draf via checklist (/kaprodi/tarik-jadwal) tidak menarik yang sudah final permanen, hanya yang belum dikunci
+        $mhs3 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $p3 = $mhs3->pendaftarans()->create($this->dataForm([
+            'nama' => 'Mahasiswa Tarik Massal',
+            'nim' => '27003',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $dosens[1]->id,
+            'tanggal_ujian' => '2026-12-29',
+            'jam_ujian' => '11:00:00',
+            'ruang' => 'Kampus A - RK 103',
+        ]);
+
+        $this->actingAs($kaprodi)->post('/kaprodi/tarik-jadwal', ['ids' => [$p3->id]])
+            ->assertRedirect(route('kaprodi.index'));
+        $this->assertSame('terverifikasi', $p3->fresh()->status);
+        $this->assertSame('terjadwal', $p1->fresh()->status);
     }
 }

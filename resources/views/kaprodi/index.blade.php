@@ -70,6 +70,13 @@
                         <div id="container-ids-kunci"></div>
                         <button type="button" class="kecil" onclick="submitKunciJadwal()">Final Jadwal (<span id="jml-kunci-terpilih">{{ $nBelumKunci }}</span>)</button>
                     </form>
+                    @if ($tab === 'terjadwal')
+                        <form id="form-tarik-jadwal" method="POST" action="{{ route('kaprodi.jadwal.tarik_semua') }}">
+                            @csrf
+                            <div id="container-ids-tarik"></div>
+                            <button type="button" class="sek kecil" onclick="submitTarikJadwal()">Tarik ke draf (<span id="jml-tarik-terpilih">{{ $nBelumKunci }}</span>)</button>
+                        </form>
+                    @endif
                 @endif
                 <script>
                     function updateLinkCetakJadwal() {
@@ -193,10 +200,6 @@
                     @else
                         <div style="display:flex;flex-direction:column;gap:6px">
                             <button type="button" class="sek kecil" onclick="toggleJadwal({{ $p->id }})">Ubah</button>
-                            <form method="POST" action="{{ route('kaprodi.jadwal.tarik', $p) }}" onsubmit="return confirm('Tarik jadwal {{ $p->nama }} kembali ke draf?')">
-                                @csrf
-                                <button class="sek kecil" style="width:100%">Tarik ke draf</button>
-                            </form>
                             <form method="POST" action="{{ route('kaprodi.jadwal.hapus', $p) }}" onsubmit="return confirm('Hapus jadwal {{ $p->nama }}?')">
                                 @csrf @method('DELETE')
                                 <button class="merah kecil" style="width:100%">Hapus</button>
@@ -323,9 +326,34 @@
         const semua = document.querySelectorAll('.cek-kunci');
         const terpilih = document.querySelectorAll('.cek-kunci:checked');
         const el = document.getElementById('jml-kunci-terpilih');
+        const elTarik = document.getElementById('jml-tarik-terpilih');
         const induk = document.getElementById('pilih-semua-kunci');
         if (el) el.textContent = terpilih.length;
+        if (elTarik) elTarik.textContent = terpilih.length;
         if (induk && semua.length) induk.checked = terpilih.length === semua.length;
+    }
+
+    function submitTarikJadwal() {
+        const terpilih = Array.from(document.querySelectorAll('.cek-kunci:checked')).map(cb => cb.value);
+        if (!terpilih.length) {
+            alert('Pilih minimal satu jadwal yang akan ditarik ke draf.');
+            return;
+        }
+        if (!confirm('Tarik ' + terpilih.length + ' jadwal terpilih kembali ke draf?')) {
+            return;
+        }
+        const wrap = document.getElementById('container-ids-tarik');
+        if (wrap) {
+            wrap.innerHTML = '';
+            terpilih.forEach(id => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'ids[]';
+                inp.value = id;
+                wrap.appendChild(inp);
+            });
+        }
+        document.getElementById('form-tarik-jadwal')?.submit();
     }
 
     function submitKunciJadwal() {
