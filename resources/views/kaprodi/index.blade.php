@@ -19,129 +19,135 @@
 <div class="card">
     <div class="baris antara">
         <h1 style="margin:0">Penjadwalan ujian seminar @if(auth()->user()->prodi)<span class="muted">· {{ auth()->user()->prodi->nama }}</span>@endif</h1>
-        <div class="baris">
-            <form method="GET" class="baris">
-                <input type="hidden" name="tab" value="{{ $tab }}">
-                <select name="periode" onchange="this.form.submit()" style="width:auto">
-                    <option value="">Semua periode</option>
-                    @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
+        <form method="GET" class="baris">
+            <input type="hidden" name="tab" value="{{ $tab }}">
+            <select name="periode" onchange="this.form.submit()" style="width:auto">
+                <option value="">Semua periode</option>
+                @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
+            </select>
+        </form>
+    </div>
+    <div class="baris" style="margin-top:10px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
+        <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='flex'">{{ auth()->user()->ttd_path ? 'TTD (Sudah diunggah)' : 'Upload TTD' }}</button>
+        @if ($nJadwal)
+            <input type="date" id="tgl-cetak-jadwal" value="{{ $tanggalCetak }}" title="Tanggal tanda tangan cetak jadwal" onchange="updateLinkCetakJadwal()" style="width:auto;padding:5px 8px;font-size:13px">
+            @if ($dokumenList->isNotEmpty())
+                <select id="dokumen-cetak-jadwal" onchange="updateLinkCetakJadwal()" style="width:auto;padding:5px 8px;font-size:13px" title="Pilih dokumen jadwal yang akan dicetak">
+                    @if ($nBelumKunci > 0)
+                        <option value="baru">Dokumen Baru / Susulan ({{ $nBelumKunci }})</option>
+                    @endif
+                    @foreach ($dokumenList->sortDesc() as $dokNo)
+                        <option value="{{ $dokNo }}">Dokumen #{{ $dokNo }} (Final)</option>
+                    @endforeach
                 </select>
-            </form>
-            @if ($nDraf > 0)
-                <button type="button" class="kecil" onclick="bukaModalFinalkan()">Publish (<span id="jml-terpilih">{{ $nDraf }}</span>)</button>
-                <div id="modal-finalkan-semua" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
-                    <form method="POST" action="{{ route('kaprodi.jadwal.finalkan_semua') }}" style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
-                        @csrf
-                        <div id="container-ids-terpilih"></div>
-                        <h3 style="margin:0 0 8px;font-size:17px">Publish <span id="modal-jml-terpilih">{{ $nDraf }}</span> Jadwal</h3>
-                        <p class="muted" style="margin:0 0 14px;font-size:13px">Pilih apakah notifikasi jadwal ujian akan dikirim ke email mahasiswa &amp; admin:</p>
-                        <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;font-weight:500;cursor:pointer">
-                            <input type="radio" name="kirim_email" value="1" checked style="width:auto;margin-top:3px">
-                            <span>Kirim notifikasi ke email mahasiswa &amp; admin</span>
-                        </label>
-                        <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:18px;font-weight:500;cursor:pointer">
-                            <input type="radio" name="kirim_email" value="0" style="width:auto;margin-top:3px">
-                            <span>Publish tanpa mengirim email</span>
-                        </label>
-                        <div class="baris" style="justify-content:flex-end;gap:8px">
-                            <button type="button" class="sek kecil" onclick="document.getElementById('modal-finalkan-semua').style.display='none'">Batal</button>
-                            <button class="kecil">Publish</button>
-                        </div>
-                    </form>
-                </div>
             @endif
-            <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='flex'">{{ auth()->user()->ttd_path ? 'TTD (Sudah diunggah)' : 'Upload TTD' }}</button>
-            @if ($nJadwal)
-                <input type="date" id="tgl-cetak-jadwal" value="{{ $tanggalCetak }}" title="Tanggal tanda tangan cetak jadwal" onchange="updateLinkCetakJadwal()" style="width:auto;padding:5px 8px;font-size:13px">
-                @if ($dokumenList->isNotEmpty())
-                    <select id="dokumen-cetak-jadwal" onchange="updateLinkCetakJadwal()" style="width:auto;padding:5px 8px;font-size:13px" title="Pilih dokumen jadwal yang akan dicetak">
-                        @if ($nBelumKunci > 0)
-                            <option value="baru">Dokumen Baru / Susulan ({{ $nBelumKunci }})</option>
-                        @endif
-                        @foreach ($dokumenList->sortDesc() as $dokNo)
-                            <option value="{{ $dokNo }}">Dokumen #{{ $dokNo }} (Final)</option>
-                        @endforeach
-                    </select>
+            <a id="btn-cetak-jadwal" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode, 'tanggal_ttd' => $tanggalCetak]) }}">Cetak rekap jadwal</a>
+            <script>
+                function updateLinkCetakJadwal() {
+                    const tgl = document.getElementById('tgl-cetak-jadwal')?.value;
+                    const dok = document.getElementById('dokumen-cetak-jadwal')?.value;
+                    const btn = document.getElementById('btn-cetak-jadwal');
+                    if (btn) {
+                        const url = new URL(btn.href, window.location.origin);
+                        if (tgl) url.searchParams.set('tanggal_ttd', tgl);
+                        if (dok) url.searchParams.set('dokumen', dok);
+                        btn.href = url.toString();
+                    }
+                    if (!tgl) return;
+                    fetch('{{ route('kaprodi.tanggal_cetak') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({ tanggal_ttd: tgl })
+                    });
+                }
+            </script>
+        @endif
+        <div id="modal-ttd-kaprodi" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
+            <div style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
+                <h3 style="margin:0 0 8px;font-size:17px">Scan Tanda Tangan Kaprodi</h3>
+                <p class="muted" style="margin:0 0 12px;font-size:13px">Gambar tanda tangan akan ditampilkan otomatis pada dokumen <b>Cetak rekap jadwal</b> (format PNG/JPG/WEBP, maks. 2 MB, disarankan PNG transparan).</p>
+                @if (auth()->user()->ttd_path)
+                    <div style="border:1px dashed #cbd5e1;border-radius:8px;padding:10px;text-align:center;margin-bottom:14px;background:#f8fafc">
+                        <div class="muted" style="font-size:12px;margin-bottom:6px">Tanda tangan saat ini:</div>
+                        <img src="{{ route('kaprodi.ttd.lihat') }}?v={{ auth()->user()->updated_at?->timestamp }}" alt="Scan TTD Kaprodi" style="max-height:80px;max-width:220px;object-fit:contain">
+                    </div>
                 @endif
-                <a id="btn-cetak-jadwal" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode, 'tanggal_ttd' => $tanggalCetak]) }}">Cetak rekap jadwal</a>
-                @if ($nBelumKunci > 0)
+                <form method="POST" action="{{ route('kaprodi.ttd.simpan') }}" enctype="multipart/form-data">
+                    @csrf
+                    <label>Pilih file gambar tanda tangan</label>
+                    <input type="file" name="ttd" accept="image/png,image/jpeg,image/webp" required>
+                    <div class="baris" style="justify-content:flex-end;gap:8px;margin-top:14px">
+                        <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='none'">Tutup</button>
+                        <button class="kecil">{{ auth()->user()->ttd_path ? 'Ganti Scan TTD' : 'Simpan Scan TTD' }}</button>
+                    </div>
+                </form>
+                @if (auth()->user()->ttd_path)
+                    <form method="POST" action="{{ route('kaprodi.ttd.hapus') }}" onsubmit="return confirm('Hapus scan tanda tangan?')" style="margin-top:10px;padding-top:10px;border-top:1px solid #e2e8f0;text-align:right">
+                        @csrf @method('DELETE')
+                        <button class="merah kecil">Hapus Scan TTD</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+    </div>
+    <div class="baris antara" style="margin-top:14px">
+        <div class="tabs" style="margin:0">
+            <a href="{{ route('kaprodi.index', ['periode' => $periode]) }}" @class(['aktif' => $tab !== 'terjadwal'])>Perlu dijadwalkan ({{ $nPerlu }})</a>
+            <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode]) }}" @class(['aktif' => $tab === 'terjadwal'])>Sudah terjadwal ({{ $nJadwal }})</a>
+        </div>
+        @if ($tab !== 'terjadwal' && $nDraf > 0)
+            <button type="button" class="kecil" onclick="bukaModalFinalkan()">Publish (<span id="jml-terpilih">{{ $nDraf }}</span>)</button>
+        @endif
+    </div>
+    @if ($nDraf > 0)
+        <div id="modal-finalkan-semua" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
+            <form method="POST" action="{{ route('kaprodi.jadwal.finalkan_semua') }}" style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
+                @csrf
+                <div id="container-ids-terpilih"></div>
+                <h3 style="margin:0 0 8px;font-size:17px">Publish <span id="modal-jml-terpilih">{{ $nDraf }}</span> Jadwal</h3>
+                <p class="muted" style="margin:0 0 14px;font-size:13px">Pilih apakah notifikasi jadwal ujian akan dikirim ke email mahasiswa &amp; admin:</p>
+                <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;font-weight:500;cursor:pointer">
+                    <input type="radio" name="kirim_email" value="1" checked style="width:auto;margin-top:3px">
+                    <span>Kirim notifikasi ke email mahasiswa &amp; admin</span>
+                </label>
+                <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:18px;font-weight:500;cursor:pointer">
+                    <input type="radio" name="kirim_email" value="0" style="width:auto;margin-top:3px">
+                    <span>Publish tanpa mengirim email</span>
+                </label>
+                <div class="baris" style="justify-content:flex-end;gap:8px">
+                    <button type="button" class="sek kecil" onclick="document.getElementById('modal-finalkan-semua').style.display='none'">Batal</button>
+                    <button class="kecil">Publish</button>
+                </div>
+            </form>
+        </div>
+    @endif
+    @if ($list->isEmpty())
+        <p class="muted" style="margin-top:14px">Belum ada data.</p>
+    @elseif ($tab === 'terjadwal')
+        <div class="baris antara" style="margin:14px 0 12px">
+            <div class="baris">
+                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode]) }}" class="btn {{ $ba === '' ? '' : 'sek' }} kecil">Semua ({{ $nJadwal }})</a>
+                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'sudah']) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara ({{ $nBaSudah }})</a>
+                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'belum']) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara ({{ $nBaBelum }})</a>
+            </div>
+            @if ($nBelumKunci > 0)
+                <div class="baris">
+                    <form id="form-tarik-jadwal" method="POST" action="{{ route('kaprodi.jadwal.tarik_semua') }}">
+                        @csrf
+                        <div id="container-ids-tarik"></div>
+                        <button type="button" class="sek kecil" onclick="submitTarikJadwal()">Tarik ke draf (<span id="jml-tarik-terpilih">{{ $nBelumKunci }}</span>)</button>
+                    </form>
                     <form id="form-kunci-jadwal" method="POST" action="{{ route('kaprodi.jadwal.kunci') }}">
                         @csrf
                         <div id="container-ids-kunci"></div>
                         <button type="button" class="kecil" onclick="submitKunciJadwal()">Final Jadwal (<span id="jml-kunci-terpilih">{{ $nBelumKunci }}</span>)</button>
                     </form>
-                    @if ($tab === 'terjadwal')
-                        <form id="form-tarik-jadwal" method="POST" action="{{ route('kaprodi.jadwal.tarik_semua') }}">
-                            @csrf
-                            <div id="container-ids-tarik"></div>
-                            <button type="button" class="sek kecil" onclick="submitTarikJadwal()">Tarik ke draf (<span id="jml-tarik-terpilih">{{ $nBelumKunci }}</span>)</button>
-                        </form>
-                    @endif
-                @endif
-                <script>
-                    function updateLinkCetakJadwal() {
-                        const tgl = document.getElementById('tgl-cetak-jadwal')?.value;
-                        const dok = document.getElementById('dokumen-cetak-jadwal')?.value;
-                        const btn = document.getElementById('btn-cetak-jadwal');
-                        if (btn) {
-                            const url = new URL(btn.href, window.location.origin);
-                            if (tgl) url.searchParams.set('tanggal_ttd', tgl);
-                            if (dok) url.searchParams.set('dokumen', dok);
-                            btn.href = url.toString();
-                        }
-                        if (!tgl) return;
-                        fetch('{{ route('kaprodi.tanggal_cetak') }}', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                            },
-                            body: JSON.stringify({ tanggal_ttd: tgl })
-                        });
-                    }
-                </script>
-            @endif
-            <div id="modal-ttd-kaprodi" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
-                <div style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
-                    <h3 style="margin:0 0 8px;font-size:17px">Scan Tanda Tangan Kaprodi</h3>
-                    <p class="muted" style="margin:0 0 12px;font-size:13px">Gambar tanda tangan akan ditampilkan otomatis pada dokumen <b>Cetak rekap jadwal</b> (format PNG/JPG/WEBP, maks. 2 MB, disarankan PNG transparan).</p>
-                    @if (auth()->user()->ttd_path)
-                        <div style="border:1px dashed #cbd5e1;border-radius:8px;padding:10px;text-align:center;margin-bottom:14px;background:#f8fafc">
-                            <div class="muted" style="font-size:12px;margin-bottom:6px">Tanda tangan saat ini:</div>
-                            <img src="{{ route('kaprodi.ttd.lihat') }}?v={{ auth()->user()->updated_at?->timestamp }}" alt="Scan TTD Kaprodi" style="max-height:80px;max-width:220px;object-fit:contain">
-                        </div>
-                    @endif
-                    <form method="POST" action="{{ route('kaprodi.ttd.simpan') }}" enctype="multipart/form-data">
-                        @csrf
-                        <label>Pilih file gambar tanda tangan</label>
-                        <input type="file" name="ttd" accept="image/png,image/jpeg,image/webp" required>
-                        <div class="baris" style="justify-content:flex-end;gap:8px;margin-top:14px">
-                            <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='none'">Tutup</button>
-                            <button class="kecil">{{ auth()->user()->ttd_path ? 'Ganti Scan TTD' : 'Simpan Scan TTD' }}</button>
-                        </div>
-                    </form>
-                    @if (auth()->user()->ttd_path)
-                        <form method="POST" action="{{ route('kaprodi.ttd.hapus') }}" onsubmit="return confirm('Hapus scan tanda tangan?')" style="margin-top:10px;padding-top:10px;border-top:1px solid #e2e8f0;text-align:right">
-                            @csrf @method('DELETE')
-                            <button class="merah kecil">Hapus Scan TTD</button>
-                        </form>
-                    @endif
                 </div>
-            </div>
-        </div>
-    </div>
-    <div class="tabs" style="margin-top:14px">
-        <a href="{{ route('kaprodi.index', ['periode' => $periode]) }}" @class(['aktif' => $tab !== 'terjadwal'])>Perlu dijadwalkan ({{ $nPerlu }})</a>
-        <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode]) }}" @class(['aktif' => $tab === 'terjadwal'])>Sudah terjadwal ({{ $nJadwal }})</a>
-    </div>
-    @if ($list->isEmpty())
-        <p class="muted">Belum ada data.</p>
-    @elseif ($tab === 'terjadwal')
-        <div class="baris" style="margin-bottom:12px">
-            <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode]) }}" class="btn {{ $ba === '' ? '' : 'sek' }} kecil">Semua ({{ $nJadwal }})</a>
-            <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'sudah']) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara ({{ $nBaSudah }})</a>
-            <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'belum']) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara ({{ $nBaBelum }})</a>
+            @endif
         </div>
         <div class="table-wrap">
         <table>
