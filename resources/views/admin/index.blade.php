@@ -42,6 +42,10 @@
                 <option value="">Semua prodi</option>
                 @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected((string) $prodiId === (string) $pr->id)>{{ $pr->nama }}</option>@endforeach
             </select>
+            <select name="jenis" onchange="this.form.submit()" style="width:auto">
+                <option value="">Semua jenis</option>
+                @foreach ($jenisList as $jn)<option value="{{ $jn }}" @selected($jenis === $jn)>{{ $jn }}</option>@endforeach
+            </select>
             <select name="periode" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua periode</option>
                 @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
@@ -52,14 +56,14 @@
     </div>
     <div class="tabs" style="margin-top:14px">
         @foreach (['menunggu' => 'Menunggu', 'dikembalikan' => 'Dikembalikan', 'terverifikasi' => 'Terverifikasi', 'terjadwal' => 'Terjadwal', 'semua' => 'Semua'] as $k => $t)
-            <a href="{{ route('admin.index', ['status' => $k, 'periode' => $periode, 'prodi_id' => $prodiId]) }}" @class(['aktif' => $status === $k])>{{ $t }} ({{ $k === 'semua' ? $jumlah->sum() : ($jumlah[$k] ?? 0) }})</a>
+            <a href="{{ route('admin.index', ['status' => $k, 'periode' => $periode, 'prodi_id' => $prodiId, 'jenis' => $jenis]) }}" @class(['aktif' => $status === $k])>{{ $t }} ({{ $k === 'semua' ? $jumlah->sum() : ($jumlah[$k] ?? 0) }})</a>
         @endforeach
     </div>
     @if ($status === 'terjadwal')
         <div class="baris" style="margin-bottom:12px">
-            <a href="{{ route('admin.index', ['status' => 'terjadwal', 'periode' => $periode, 'prodi_id' => $prodiId]) }}" class="btn {{ $ba === '' ? '' : 'sek' }} kecil">Semua</a>
-            <a href="{{ route('admin.index', ['status' => 'terjadwal', 'periode' => $periode, 'prodi_id' => $prodiId, 'ba' => 'sudah']) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara</a>
-            <a href="{{ route('admin.index', ['status' => 'terjadwal', 'periode' => $periode, 'prodi_id' => $prodiId, 'ba' => 'belum']) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara</a>
+            <a href="{{ route('admin.index', ['status' => 'terjadwal', 'periode' => $periode, 'prodi_id' => $prodiId, 'jenis' => $jenis]) }}" class="btn {{ $ba === '' ? '' : 'sek' }} kecil">Semua</a>
+            <a href="{{ route('admin.index', ['status' => 'terjadwal', 'periode' => $periode, 'prodi_id' => $prodiId, 'jenis' => $jenis, 'ba' => 'sudah']) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara</a>
+            <a href="{{ route('admin.index', ['status' => 'terjadwal', 'periode' => $periode, 'prodi_id' => $prodiId, 'jenis' => $jenis, 'ba' => 'belum']) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara</a>
         </div>
     @endif
     @if ($list->isEmpty())

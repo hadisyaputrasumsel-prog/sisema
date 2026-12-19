@@ -1116,5 +1116,11 @@ class AlurSeminarTest extends TestCase
             ->assertOk()
             ->assertSee('Mahasiswa KKL Filter')
             ->assertDontSee('Mahasiswa Skripsi Filter');
+
+        // Filter jenis pada halaman Verifikasi berkas pendaftaran (/admin)
+        $this->actingAs($admin)->get('/admin?status=menunggu&jenis=Skripsi')
+            ->assertOk()
+            ->assertSee('Mahasiswa Skripsi Filter')
+            ->assertDontSee('Mahasiswa KKL Filter');
     }
 }
