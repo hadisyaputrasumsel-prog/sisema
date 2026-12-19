@@ -119,7 +119,9 @@
                 <div class="sidebar-title">Menu Mahasiswa</div>
                 <nav class="sidebar-nav">
                     <a href="{{ route('mahasiswa.index') }}" @class(['aktif' => request()->routeIs('mahasiswa.index')])>Pendaftaran Seminar</a>
-                    <a href="{{ route('mahasiswa.cetak.jadwal') }}" target="_blank">Cetak Jadwal</a>
+                    @if (auth()->user()->pendaftarans()->where('status', 'terjadwal')->whereNotNull('dokumen_jadwal')->exists())
+                        <a href="{{ route('mahasiswa.cetak.jadwal') }}" target="_blank">Cetak Jadwal</a>
+                    @endif
                     <a href="{{ route('mahasiswa.email') }}" @class(['aktif' => request()->routeIs('mahasiswa.email')])>Ubah Email</a>
                 </nav>
             @endif

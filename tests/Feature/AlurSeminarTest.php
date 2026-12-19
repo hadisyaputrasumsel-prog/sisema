@@ -140,7 +140,11 @@ class AlurSeminarTest extends TestCase
         $this->get("/cetak/checklist/{$p->id}")->assertForbidden();
         $this->actingAs($admin)->get("/cetak/checklist/{$p->id}")->assertOk()->assertSee('Rina Kartika');
 
-        // Mahasiswa melihat jadwalnya
+        // Sebelum kunci permanen, mahasiswa belum melihat jadwal final
+        $this->actingAs($mhs)->get('/mahasiswa')->assertDontSee('Lab 2');
+
+        // Kunci permanen -> mahasiswa melihat jadwalnya
+        $this->actingAs($kaprodi)->post('/kaprodi/kunci-jadwal')->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
         $this->actingAs($mhs)->get('/mahasiswa')->assertSee('Rina Kartika')->assertSee('Lab 2');
     }
 
@@ -386,6 +390,7 @@ class AlurSeminarTest extends TestCase
             'dosen_pembimbing_id' => $dosen->id,
         ]) + [
             'status' => 'terjadwal',
+            'dokumen_jadwal' => 1,
             'dosen_penguji_id' => $penguji->id,
             'tanggal_ujian' => '2026-12-06',
             'jam_ujian' => '09:00:00',
@@ -695,6 +700,7 @@ class AlurSeminarTest extends TestCase
             'dosen_pembimbing_id' => $dosenIlkom->id,
         ]) + [
             'status' => 'terjadwal',
+            'dokumen_jadwal' => 1,
             'dosen_penguji_id' => $dosenIlkom->id,
             'tanggal_ujian' => '2026-12-22',
             'jam_ujian' => '09:00:00',
@@ -708,6 +714,7 @@ class AlurSeminarTest extends TestCase
             'dosen_pembimbing_id' => $dosenManajemen->id,
         ]) + [
             'status' => 'terjadwal',
+            'dokumen_jadwal' => 1,
             'dosen_penguji_id' => $dosenManajemen->id,
             'tanggal_ujian' => '2026-12-22',
             'jam_ujian' => '10:00:00',
@@ -938,6 +945,27 @@ class AlurSeminarTest extends TestCase
             ->assertOk()
             ->assertSee('Mahasiswa Susulan Tanggal Sama')
             ->assertDontSee('Mahasiswa Dokumen Satu');
+
+        // Sebelum dikunci permanen, mhs2 belum melihat jadwal / cetak jadwal dan admin belum melihat di tab Terjadwal
+        $admin = User::where('role', 'admin')->first();
+        $this->actingAs($admin)->get('/admin?status=terjadwal')
+            ->assertOk()
+            ->assertSee('Mahasiswa Dokumen Satu')
+            ->assertDontSee('Mahasiswa Susulan Tanggal Sama');
+
+        $this->actingAs($mhs2)->get('/mahasiswa/cetak-jadwal')->assertForbidden();
+        $this->actingAs($mhs2)->get('/mahasiswa')->assertOk()->assertDontSee('Cetak Jadwal')->assertDontSee('Kampus A - RK 102');
+
+        // Kunci permanen jadwal susulan -> jadi Dokumen #2, kini muncul ke mhs2 dan admin
+        $this->actingAs($kaprodi)->post('/kaprodi/kunci-jadwal')
+            ->assertRedirect(route('kaprodi.index', ['tab' => 'terjadwal']));
+
+        $this->assertSame(2, $p2->fresh()->dokumen_jadwal);
+
+        $this->actingAs($admin)->get('/admin?status=terjadwal')
+            ->assertOk()
+            ->assertSee('Mahasiswa Dokumen Satu')
+            ->assertSee('Mahasiswa Susulan Tanggal Sama');
 
         // Cetak jadwal mahasiswa sesuai dokumen masing-masing
         $this->actingAs($mhs1)->get('/mahasiswa/cetak-jadwal')

@@ -25,7 +25,12 @@ class AdminController extends Controller
         $prodiId = $request->query('prodi_id', '');
         $ba = $request->query('ba', '');
         $q = Pendaftaran::with(['prodi', 'pembimbing', 'beritaAcaraOleh'])->latest('updated_at');
-        if ($status !== 'semua') {
+        if ($status === 'terjadwal') {
+            $q->where('status', 'terjadwal')->whereNotNull('dokumen_jadwal');
+        } elseif ($status === 'terverifikasi') {
+            $q->where(fn ($w) => $w->where('status', 'terverifikasi')
+                ->orWhere(fn ($s) => $s->where('status', 'terjadwal')->whereNull('dokumen_jadwal')));
+        } elseif ($status !== 'semua') {
             $q->where('status', $status);
         }
         if ($periode !== '') {
@@ -57,6 +62,10 @@ class AdminController extends Controller
             $periodes = $periodes->prepend($periodeAktif);
         }
 
+        $jumlah = (clone $jumlahQuery)->selectRaw("CASE WHEN status = 'terjadwal' AND dokumen_jadwal IS NULL THEN 'terverifikasi' ELSE status END as st, count(*) as n")
+            ->groupBy('st')
+            ->pluck('n', 'st');
+
         return view('admin.index', [
             'list' => $q->paginate(20)->withQueryString(),
             'status' => $status,
@@ -66,7 +75,7 @@ class AdminController extends Controller
             'ba' => $ba,
             'periodeAktif' => $periodeAktif,
             'periodes' => $periodes,
-            'jumlah' => $jumlahQuery->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
+            'jumlah' => $jumlah,
         ]);
     }
 

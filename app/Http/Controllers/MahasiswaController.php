@@ -217,16 +217,15 @@ class MahasiswaController extends Controller
             $q->where('periode', $periode);
         }
 
-        $pSaya = $user->pendaftarans()->where('status', 'terjadwal')->latest()->first();
-        if ($pSaya) {
-            $pSaya->dokumen_jadwal === null
-                ? $q->whereNull('dokumen_jadwal')
-                : $q->where('dokumen_jadwal', $pSaya->dokumen_jadwal);
-        } elseif ((clone $q)->whereNull('dokumen_jadwal')->exists()) {
-            $q->whereNull('dokumen_jadwal');
-        } elseif ($maxDok = (clone $q)->max('dokumen_jadwal')) {
-            $q->where('dokumen_jadwal', $maxDok);
-        }
+        $pSaya = $user->pendaftarans()
+            ->where('status', 'terjadwal')
+            ->whereNotNull('dokumen_jadwal')
+            ->latest()
+            ->first();
+
+        abort_unless($pSaya, 403, 'Jadwal seminar Anda belum difinalkan permanen oleh Kaprodi.');
+
+        $q->where('dokumen_jadwal', $pSaya->dokumen_jadwal);
 
         $kaprodi = User::where('role', 'kaprodi')
             ->when($user->prodi_id, fn ($w) => $w->where('prodi_id', $user->prodi_id))

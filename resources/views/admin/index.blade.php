@@ -88,7 +88,8 @@
             </td>
             <td style="min-width:160px;max-width:260px">{{ $p->judul }}</td>
             <td style="white-space:nowrap">
-                <div>@include('partials.status')</div>
+                @php $statusAdmin = ($p->status === 'terjadwal' && ! $p->dokumen_jadwal) ? 'terverifikasi' : $p->status; @endphp
+                <div>@include('partials.status', ['statusOverride' => $statusAdmin])</div>
                 <div class="muted" style="margin-top:4px">{{ count(array_filter($p->berkas ?? [])) }}/{{ count(\App\Models\Pendaftaran::berkasUnggahUntuk($p->jenis)) }} file</div>
             </td>
             @if ($tampilBa)

@@ -54,7 +54,9 @@
 
 @foreach ($riwayat as $item)
 @php
-    $tahap = ['menunggu' => 1, 'dikembalikan' => 1, 'terverifikasi' => 2, 'terjadwal' => 3][$item->status ?? ''] ?? 0;
+    $jadwalFinal = $item->status === 'terjadwal' && $item->dokumen_jadwal !== null;
+    $statusTampil = ($item->status === 'terjadwal' && ! $jadwalFinal) ? 'terverifikasi' : $item->status;
+    $tahap = ['menunggu' => 1, 'dikembalikan' => 1, 'terverifikasi' => 2, 'terjadwal' => 3][$statusTampil ?? ''] ?? 0;
 @endphp
 <div class="card">
     <div class="baris antara">
@@ -62,20 +64,20 @@
             <h2 style="margin:0">Status pendaftaran · {{ $item->jenis }}</h2>
             <div class="muted">{{ $item->judul }} · Periode {{ $item->periode }}</div>
         </div>
-        @include('partials.status', ['p' => $item])
+        @include('partials.status', ['p' => $item, 'statusOverride' => $statusTampil])
     </div>
     <div class="langkah">
         <span @class(['ok' => $tahap >= 1])>1. Formulir dikirim</span>
         <span @class(['ok' => $tahap >= 2])>2. Berkas diverifikasi admin</span>
         <span @class(['ok' => $tahap >= 3])>3. Jadwal ditetapkan Kaprodi</span>
     </div>
-    @if ($item->status === 'menunggu')
+    @if ($statusTampil === 'menunggu')
         <div class="alert info">Pendaftaran sedang menunggu verifikasi admin. Pastikan semua berkas sudah diunggah (atau dibawa ke admin bila perlu).</div>
-    @elseif ($item->status === 'dikembalikan')
+    @elseif ($statusTampil === 'dikembalikan')
         <div class="alert err"><b>Catatan admin:</b> {{ $item->catatan }}<br>Lengkapi berkas, perbaiki formulir bila perlu, lalu kirim ulang di bawah.</div>
-    @elseif ($item->status === 'terverifikasi')
-        <div class="alert info">Berkas sudah lengkap. Tunggu Ketua Program Studi menetapkan jadwal ujian. Anda juga akan diberi tahu lewat email.</div>
-    @elseif ($item->status === 'terjadwal')
+    @elseif ($statusTampil === 'terverifikasi')
+        <div class="alert info">Berkas sudah lengkap. Tunggu Ketua Program Studi menetapkan jadwal ujian final. Anda juga akan diberi tahu lewat email.</div>
+    @elseif ($jadwalFinal)
         <table>
             <tr><th>Hari/Tanggal</th><th>Waktu</th><th>Ruang</th><th>Ketua Penguji</th><th>Dosen Penguji</th></tr>
             <tr><td>{{ $item->tanggal_ujian->translatedFormat('l, j F Y') }}</td><td>{{ $item->waktuUjian() }} WIB</td><td>{{ $item->ruang }}</td><td>{{ $item->namaKetuaPenguji() }}</td><td>{{ $item->penguji?->nama }}</td></tr>

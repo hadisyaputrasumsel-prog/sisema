@@ -57,7 +57,8 @@
                 </td>
                 <td>
                     @if ($p = $m->pendaftaran)
-                        @include('partials.status', ['p' => $p])
+                        @php $statusAdmin = ($p->status === 'terjadwal' && ! $p->dokumen_jadwal) ? 'terverifikasi' : $p->status; @endphp
+                        @include('partials.status', ['p' => $p, 'statusOverride' => $statusAdmin])
                         <div class="muted" style="margin-top:4px">{{ $p->jenis }} · {{ $p->periode }}</div>
                     @else
                         <span class="muted">Belum mendaftar</span>
