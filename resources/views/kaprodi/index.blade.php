@@ -50,7 +50,20 @@
                 </div>
             @endif
             <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-kaprodi').style.display='flex'">{{ auth()->user()->ttd_path ? 'TTD (Sudah diunggah)' : 'Upload TTD' }}</button>
-            @if ($nJadwal)<a class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode]) }}">Cetak rekap jadwal</a>@endif
+            @if ($nJadwal)
+                <input type="date" id="tgl-cetak-jadwal" value="{{ now()->format('Y-m-d') }}" title="Tanggal tanda tangan cetak jadwal" onchange="updateLinkCetakJadwal()" style="width:auto;padding:5px 8px;font-size:13px">
+                <a id="btn-cetak-jadwal" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode, 'tanggal_ttd' => now()->format('Y-m-d')]) }}">Cetak rekap jadwal</a>
+                <script>
+                    function updateLinkCetakJadwal() {
+                        const tgl = document.getElementById('tgl-cetak-jadwal')?.value;
+                        const btn = document.getElementById('btn-cetak-jadwal');
+                        if (!btn || !tgl) return;
+                        const url = new URL(btn.href, window.location.origin);
+                        url.searchParams.set('tanggal_ttd', tgl);
+                        btn.href = url.toString();
+                    }
+                </script>
+            @endif
             <div id="modal-ttd-kaprodi" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
                 <div style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
                     <h3 style="margin:0 0 8px;font-size:17px">Scan Tanda Tangan Kaprodi</h3>
