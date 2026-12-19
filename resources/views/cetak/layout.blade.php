@@ -26,7 +26,7 @@
 </style>
 </head>
 <body>
-<div class="aksi"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
+<div class="aksi">@yield('aksi_ekstra')<button onclick="window.print()">Cetak / Simpan PDF</button></div>
 <div class="kertas">
     @include('cetak.kop')
     @yield('isi')

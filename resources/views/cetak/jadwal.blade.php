@@ -1,7 +1,15 @@
 @extends('cetak.layout')
 @section('title', 'Jadwal Ujian Seminar KKL/Magang')
+@section('aksi_ekstra')
+    <label style="font-size:13px;margin-right:10px">
+        Tanggal TTD:
+        <input type="date" id="input-tgl-ttd" value="{{ request('tanggal_ttd', now()->format('Y-m-d')) }}" onchange="ubahTanggalTtd(this.value)" style="padding:5px 8px;font-size:13px;border:1px solid #cbd5e1;border-radius:6px">
+    </label>
+@endsection
 @section('isi')
 <style>
+    @page{size:A4 landscape;margin:12mm 15mm}
+    .kertas{width:297mm;min-height:210mm;padding:12mm 15mm}
     .judul-jadwal{text-align:center;font-weight:bold;font-size:11pt;line-height:1.35;margin:14px 0 12px}
     .grup-jadwal{margin-top:14px;page-break-inside:avoid}
     .grup-header{display:flex;justify-content:space-between;font-weight:bold;font-size:10.5pt;margin-bottom:4px}
@@ -69,8 +77,12 @@
     }
 @endphp
 
+@php
+    $tglTtd = request('tanggal_ttd') ? \Illuminate\Support\Carbon::parse(request('tanggal_ttd')) : now();
+@endphp
+
 <div class="ttd-kaprodi">
-    {{ config('sipsem.kota') }}, {{ now()->translatedFormat('j F Y') }}<br>
+    {{ config('sipsem.kota') }}, <span id="teks-tgl-ttd">{{ $tglTtd->translatedFormat('j F Y') }}</span><br>
     <b>Ketua Program Studi</b><br>
     @if ($ttdDataUri)
         <img src="{{ $ttdDataUri }}" alt="Tanda Tangan Kaprodi" style="display:block;max-height:70px;max-width:180px;object-fit:contain;margin:6px 0">
@@ -82,4 +94,17 @@
         <br><b>NUPTK. {{ $penandatangan->nidn }}</b>
     @endif
 </div>
+<script>
+    function ubahTanggalTtd(val) {
+        if (!val) return;
+        const bagian = val.split('-');
+        if (bagian.length !== 3) return;
+        const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+        const tgl = parseInt(bagian[2], 10);
+        const bln = bulan[parseInt(bagian[1], 10) - 1] || '';
+        const thn = bagian[0];
+        const el = document.getElementById('teks-tgl-ttd');
+        if (el && bln) el.textContent = tgl + ' ' + bln + ' ' + thn;
+    }
+</script>
 @endsection
