@@ -4,9 +4,6 @@
 @php
     $tglSurat = $s->tanggal_surat ?? now();
     $fakultas = $s->prodi?->fakultas ?? config('sipsem.fakultas');
-    $hal = $s->jenis === 'Penelitian'
-        ? 'Permohonan Izin Penelitian'
-        : 'Permohonan Kuliah Kerja Lapangan (KKL) / Magang';
     $periodeAktif = \App\Models\Setting::periodeAktif();
 @endphp
 <style>
@@ -22,88 +19,134 @@
     .tembusan{margin-top:34px;margin-left:48px;font-size:9.5pt;line-height:1.4;page-break-inside:avoid}
 </style>
 
-<table class="meta-surat">
-    <tr>
-        <td style="width:85px">Nomor</td>
-        <td style="width:12px">:</td>
-        <td>{{ $s->nomor_surat ?: '..... / ..... / ..... / '.date('Y') }}</td>
-        <td style="text-align:right;white-space:nowrap">{{ config('sipsem.kota') }}, {{ $tglSurat->translatedFormat('j F Y') }}</td>
-    </tr>
-    <tr>
-        <td>Lampiran</td>
-        <td>:</td>
-        <td colspan="2">-</td>
-    </tr>
-    <tr>
-        <td>Perihal</td>
-        <td>:</td>
-        <td colspan="2">{{ $hal }}</td>
-    </tr>
-</table>
-
-<div class="tujuan-surat">
-    Kepada Yth.<br>
-    <b>{{ $s->kepada }}</b><br>
-    <b>{{ $s->instansi }}</b><br>
-    <div style="margin-top:8px">
-        Di –<br>
-        <span style="display:inline-block;margin-left:24px">{{ $s->alamat_instansi ?: 'Tempat.' }}</span>
+@if ($s->jenis === 'Penelitian')
+    <div style="text-align:right;margin-top:14px;font-size:11.5pt">
+        {{ config('sipsem.kota') }}, {{ $tglSurat->translatedFormat('j F Y') }}
     </div>
-</div>
 
-<div class="isi-surat">
-    <p>Dengan Hormat,</p>
-    <p>
-        Dalam rangka memenuhi salah satu persyaratan akademik pada Program Studi {{ $s->prodi?->nama }} {{ $fakultas }} {{ config('sipsem.universitas') }} Tahun Akademik {{ $periodeAktif }}, maka dari itu kami mengharapkan kesediaan Bapak/Ibu untuk dapat memberikan izin kepada mahasiswa di bawah ini :
-    </p>
-
-    <table class="tbl-mhs">
-        <thead>
-            <tr>
-                <th style="width:36px">No</th>
-                <th>Nama</th>
-                <th style="width:130px">NIM</th>
-                <th style="width:170px">Program Studi</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td class="c">1.</td>
-                <td>{{ $s->nama }}</td>
-                <td class="c">{{ $s->nim }}</td>
-                <td class="c">{{ $s->prodi?->nama }}</td>
-            </tr>
-        </tbody>
+    <table class="meta-surat" style="margin-top:8px">
+        <tr><td style="width:85px">Nomor</td><td style="width:12px">:</td><td>{{ $s->nomor_surat ?: '..... / ..... / ..... / '.date('Y') }}</td></tr>
+        <tr><td>Lampiran</td><td>:</td><td>-</td></tr>
+        <tr><td>Perihal</td><td>:</td><td>Permohonan Izin Penelitian</td></tr>
     </table>
 
-    @if ($s->jenis === 'Penelitian')
-        <p>Untuk mengadakan penelitian / pengambilan data pada Perusahaan/Instansi yang Bapak/Ibu pimpin dengan judul: <i>"{{ $s->judul }}"</i>.</p>
-    @else
-        <p>Untuk mengadakan Kuliah Kerja Lapangan (KKL)/Magang pada Perusahaan/Instansi yang Bapak/Ibu pimpin.</p>
-    @endif
+    <div class="tujuan-surat" style="margin-left:0">
+        Kepada Yth,<br>
+        <b>{{ $s->kepada }}</b><br>
+        <b>{{ $s->instansi }}</b><br>
+        Di<br>
+        <span style="display:inline-block;margin-left:36px">{{ $s->alamat_instansi ?: 'Tempat' }}</span>
+    </div>
 
-    <p>
-        @if ($s->tanggal_mulai)
-            Kegiatan tersebut dilaksanakan terhitung mulai tanggal {{ $s->tanggal_mulai->translatedFormat('j F Y') }}@if($s->tanggal_selesai) – {{ $s->tanggal_selesai->translatedFormat('j F Y') }}@endif. Adapun jadwal di luar tanggal tersebut dapat menyesuaikan jika dibutuhkan.
+    <div class="isi-surat" style="margin-left:0">
+        <p>Dengan Hormat,</p>
+        <p>Bersama ini kami mengajukan permohonan kepada bapak/ibu untuk dapat memberikan izin kepada mahasiswa/i kami dengan identitas sebagai berikut :</p>
+
+        <table class="data" style="margin:12px 0 12px 36px;font-size:11.5pt">
+            <tr><td style="width:140px;padding:4px">Nama</td><td style="padding:4px">: {{ $s->nama }}</td></tr>
+            <tr><td style="padding:4px">NIM</td><td style="padding:4px">: {{ $s->nim }}</td></tr>
+            <tr><td style="padding:4px">Fakultas / Prodi</td><td style="padding:4px">: {{ $fakultas }} / {{ $s->prodi?->nama }}</td></tr>
+            <tr><td style="padding:4px;vertical-align:top">Judul</td><td style="padding:4px">: &ldquo; {{ $s->judul }} &rdquo;</td></tr>
+        </table>
+
+        <p>
+            Untuk melaksanakan pengambilan data penelitian skripsi pada <b>{{ $s->instansi }}</b>. Pelaksanaan penelitian skripsi mahasiswa/i Universitas Sumatera Selatan disesuaikan dengan jadwal Instansi/Perusahaan.
+            @if ($s->tanggal_mulai)
+                (Rencana waktu: {{ $s->tanggal_mulai->translatedFormat('j F Y') }}@if($s->tanggal_selesai) – {{ $s->tanggal_selesai->translatedFormat('j F Y') }}@endif).
+            @endif
+        </p>
+
+        <p>Demikian surat ini disampaikan, atas perhatian dan bantuan bapak/ibu diucapkan terima kasih.</p>
+    </div>
+
+    <div class="ttd-dekan">
+        Mengetahui<br>
+        Dekan,<br><br><br><br><br>
+        <u>{{ $s->nama_dekan ?: '........................................' }}</u>
+        @if ($s->nidn_dekan)
+            <br>NIDN. {{ $s->nidn_dekan }}
         @endif
-        Perlu diketahui bahwa data dan/atau laporan yang diperoleh hanya digunakan untuk kepentingan Akademik semata.
-    </p>
+    </div>
+@else
+    <table class="meta-surat">
+        <tr>
+            <td style="width:85px">Nomor</td>
+            <td style="width:12px">:</td>
+            <td>{{ $s->nomor_surat ?: '..... / ..... / ..... / '.date('Y') }}</td>
+            <td style="text-align:right;white-space:nowrap">{{ config('sipsem.kota') }}, {{ $tglSurat->translatedFormat('j F Y') }}</td>
+        </tr>
+        <tr>
+            <td>Lampiran</td>
+            <td>:</td>
+            <td colspan="2">-</td>
+        </tr>
+        <tr>
+            <td>Perihal</td>
+            <td>:</td>
+            <td colspan="2">Permohonan Kuliah Kerja Lapangan (KKL) / Magang</td>
+        </tr>
+    </table>
 
-    <p>Demikianlah permohonan ini kami sampaikan. Atas perhatian dan bantuan yang diberikan, sebelumnya kami ucapkan terima kasih.</p>
-</div>
+    <div class="tujuan-surat">
+        Kepada Yth.<br>
+        <b>{{ $s->kepada }}</b><br>
+        <b>{{ $s->instansi }}</b><br>
+        <div style="margin-top:8px">
+            Di –<br>
+            <span style="display:inline-block;margin-left:24px">{{ $s->alamat_instansi ?: 'Tempat.' }}</span>
+        </div>
+    </div>
 
-<div class="ttd-dekan">
-    Mengetahui,<br>
-    <b>Dekan {{ $fakultas }}</b><br><br><br><br><br>
-    <u><b>{{ $s->nama_dekan ?: '........................................' }}</b></u>
-    @if ($s->nidn_dekan)
-        <br>NIDN. {{ $s->nidn_dekan }}
-    @endif
-</div>
+    <div class="isi-surat">
+        <p>Dengan Hormat,</p>
+        <p>
+            Dalam rangka memenuhi salah satu persyaratan akademik pada Program Studi {{ $s->prodi?->nama }} {{ $fakultas }} {{ config('sipsem.universitas') }} Tahun Akademik {{ $periodeAktif }}, maka dari itu kami mengharapkan kesediaan Bapak/Ibu untuk dapat memberikan izin kepada mahasiswa di bawah ini :
+        </p>
 
-<div class="tembusan">
-    Tembusan :<br>
-    - Wakil Rektor I;<br>
-    - Yang Bersangkutan;
-</div>
+        <table class="tbl-mhs">
+            <thead>
+                <tr>
+                    <th style="width:36px">No</th>
+                    <th>Nama</th>
+                    <th style="width:130px">NIM</th>
+                    <th style="width:170px">Program Studi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="c">1.</td>
+                    <td>{{ $s->nama }}</td>
+                    <td class="c">{{ $s->nim }}</td>
+                    <td class="c">{{ $s->prodi?->nama }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>Untuk mengadakan Kuliah Kerja Lapangan (KKL)/Magang pada Perusahaan/Instansi yang Bapak/Ibu pimpin.</p>
+
+        <p>
+            @if ($s->tanggal_mulai)
+                Kegiatan tersebut dilaksanakan terhitung mulai tanggal {{ $s->tanggal_mulai->translatedFormat('j F Y') }}@if($s->tanggal_selesai) – {{ $s->tanggal_selesai->translatedFormat('j F Y') }}@endif. Adapun jadwal di luar tanggal tersebut dapat menyesuaikan jika dibutuhkan.
+            @endif
+            Perlu diketahui bahwa data dan/atau laporan yang diperoleh hanya digunakan untuk kepentingan Akademik semata.
+        </p>
+
+        <p>Demikianlah permohonan ini kami sampaikan. Atas perhatian dan bantuan yang diberikan, sebelumnya kami ucapkan terima kasih.</p>
+    </div>
+
+    <div class="ttd-dekan">
+        Mengetahui,<br>
+        <b>Dekan {{ $fakultas }}</b><br><br><br><br><br>
+        <u><b>{{ $s->nama_dekan ?: '........................................' }}</b></u>
+        @if ($s->nidn_dekan)
+            <br>NIDN. {{ $s->nidn_dekan }}
+        @endif
+    </div>
+
+    <div class="tembusan">
+        Tembusan :<br>
+        - Wakil Rektor I;<br>
+        - Yang Bersangkutan;
+    </div>
+@endif
 @endsection

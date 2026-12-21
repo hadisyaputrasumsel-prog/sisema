@@ -1198,7 +1198,7 @@ class AlurSeminarTest extends TestCase
             ->assertOk()
             ->assertSee('015/FIK-USS/XII/2026')
             ->assertSee('Permohonan Izin Penelitian')
-            ->assertSee('Dekan Fakultas Ilmu Komputer')
+            ->assertSee('Dekan,')
             ->assertSee('Dr. Hadi Syaputra, S.Kom., M.Kom');
 
         // 3. Admin mengunggah scan surat bertanda tangan & cap Dekan, kirim ke mahasiswa
