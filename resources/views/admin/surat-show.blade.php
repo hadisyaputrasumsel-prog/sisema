@@ -178,28 +178,27 @@
             File terkirim: <b>{{ $s->nama_file_surat }}</b> · <a href="{{ route('surat.unduh', $s) }}">Unduh file</a>
         </div>
     @endif
-    <form method="POST" action="{{ route('admin.surat.kirim', $s) }}" enctype="multipart/form-data">
+    <form method="POST" action="{{ route('admin.surat.kirim', $s) }}" enctype="multipart/form-data" style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
         @csrf
         <input type="hidden" name="nomor_surat" value="{{ $s->nomor_surat }}">
         <input type="hidden" name="lampiran" value="{{ $s->lampiran }}">
         <input type="hidden" name="tanggal_surat" value="{{ ($s->tanggal_surat ?? now())->format('Y-m-d') }}">
         <input type="hidden" name="nama_dekan" value="{{ $dekanDefault }}">
         <input type="hidden" name="nidn_dekan" value="{{ $nidnDekanDefault }}">
-        <label>File Scan Surat (PDF, JPG, atau PNG · maks. 10 MB)</label>
-        <input type="file" name="file_surat" accept=".pdf,.jpg,.jpeg,.png" required>
-        <div style="margin-top:12px">
+        <label style="margin-top:0">File Scan Surat (PDF, JPG, atau PNG · maks. 10 MB)</label>
+        <input type="file" name="file_surat" accept=".pdf,.jpg,.jpeg,.png" required style="background:#fff">
+        <div style="margin-top:10px">
             <button>Upload &amp; Kirim ke Mahasiswa</button>
         </div>
     </form>
 
     @if ($s->status !== 'selesai')
-        <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0">
-        <form method="POST" action="{{ route('admin.surat.kembalikan', $s) }}">
+        <form method="POST" action="{{ route('admin.surat.kembalikan', $s) }}" style="margin-top:16px;padding:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px">
             @csrf
-            <label>Atau Kembalikan ke Mahasiswa (jika data tujuan kurang lengkap)</label>
-            <textarea name="catatan_admin" rows="2" placeholder="Tuliskan catatan perbaikan untuk mahasiswa" required>{{ old('catatan_admin', $s->catatan_admin) }}</textarea>
-            <div style="margin-top:8px">
-                <button class="merah sek">Kembalikan ke Mahasiswa</button>
+            <label style="margin-top:0;color:#991b1b">Atau Kembalikan ke Mahasiswa (jika data tujuan kurang lengkap)</label>
+            <textarea name="catatan_admin" rows="2" placeholder="Tuliskan catatan perbaikan untuk mahasiswa" required style="background:#fff">{{ old('catatan_admin', $s->catatan_admin) }}</textarea>
+            <div style="margin-top:10px">
+                <button class="merah">Kembalikan ke Mahasiswa</button>
             </div>
         </form>
     @endif
