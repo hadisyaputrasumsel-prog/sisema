@@ -182,9 +182,7 @@ class DosenController extends Controller
         $terkait = $dosenId && in_array($dosenId, array_filter([
             $p->dosen_pembimbing_id,
             $p->dosen_pembimbing_2_id,
-            $p->dosen_penguji_id,
-            $p->ketua_penguji_id,
         ]), true);
-        abort_unless($isKaprodiProdi || $terkait, 403, 'Anda tidak terdaftar sebagai pembimbing/penguji atau Kaprodi prodi mahasiswa ini.');
+        abort_unless($isKaprodiProdi || $terkait, 403, 'Anda tidak terdaftar sebagai pembimbing atau Kaprodi prodi mahasiswa ini.');
     }
 }

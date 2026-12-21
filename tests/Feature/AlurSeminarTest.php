@@ -1123,4 +1123,32 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Mahasiswa Skripsi Filter')
             ->assertDontSee('Mahasiswa KKL Filter');
     }
+
+    public function test_jadwal_menguji_dosen_tidak_ada_input_berita_acara(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $dosens = Dosen::where('prodi_id', $prodi->id)->take(2)->get();
+        $akunPenguji = User::factory()->create(['role' => 'dosen', 'prodi_id' => $prodi->id, 'dosen_id' => $dosens[1]->id, 'email_verified_at' => now()]);
+        $mhs = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        $p = $mhs->pendaftarans()->create($this->dataForm([
+            'nama' => 'Peserta Menguji Saja',
+            'nim' => '29500',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dokumen_jadwal' => 1,
+            'dosen_penguji_id' => $dosens[1]->id,
+            'tanggal_ujian' => '2026-12-26',
+            'jam_ujian' => '09:00:00',
+            'ruang' => 'RK 101',
+        ]);
+
+        $this->actingAs($akunPenguji)->get('/dosen?tab=menguji')
+            ->assertOk()
+            ->assertSee('Peserta Menguji Saja')
+            ->assertDontSee('Input Berita Acara');
+
+        $this->actingAs($akunPenguji)->get("/dosen/berita-acara/{$p->id}")->assertForbidden();
+    }
 }

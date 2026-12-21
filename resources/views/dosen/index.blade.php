@@ -86,15 +86,18 @@
                     </td>
                     <td style="white-space:nowrap">
                         @if ($p->hasil_status)
-                            <span class="badge b-hijau">Nilai {{ $p->hasil_nilai }}</span>
+                            <span class="badge b-hijau">Nilai {{ $p->hasil_nilai }}@if($p->nilai_angka) ({{ $p->nilai_angka }})@endif</span>
                             <div class="muted" style="margin-top:4px">{{ $p->hasil_status }}</div>
+                            @if (! empty($p->daftarScanBeritaAcara()))
+                                <div class="baris" style="gap:6px;margin-top:4px">
+                                    @foreach ($p->daftarScanBeritaAcara() as $idx => $scan)
+                                        <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', [$p, $idx]) }}">{{ $scan['keterangan'] }}</a>
+                                    @endforeach
+                                </div>
+                            @endif
+                        @else
+                            <span class="badge b-kuning">Belum diisi</span>
                         @endif
-                        <div class="baris" style="gap:6px;margin-top:4px">
-                            <a class="btn {{ $p->hasil_status ? 'sek' : '' }} kecil" href="{{ route('dosen.berita_acara', $p) }}">{{ $p->hasil_status ? 'Ubah' : 'Input Berita Acara' }}</a>
-                            @foreach ($p->daftarScanBeritaAcara() as $idx => $scan)
-                                <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', [$p, $idx]) }}">{{ $scan['keterangan'] }}</a>
-                            @endforeach
-                        </div>
                     </td>
                 </tr>
                 @endforeach
