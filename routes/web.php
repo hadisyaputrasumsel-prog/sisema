@@ -48,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/akun/foto/{user}', [AuthController::class, 'foto'])->name('akun.foto');
     Route::post('/akun/foto', [AuthController::class, 'simpanFoto'])->name('akun.foto.simpan');
     Route::delete('/akun/foto', [AuthController::class, 'hapusFoto'])->name('akun.foto.hapus');
+    Route::post('/akun/lokasi', [AuthController::class, 'simpanLokasi'])->name('akun.lokasi.simpan');
 });
 
 Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
@@ -92,6 +93,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/pengaturan', [AdminController::class, 'pengaturan'])->name('pengaturan');
         Route::post('/pengaturan', [AdminController::class, 'simpanPengaturan'])->name('pengaturan.simpan');
         Route::post('/pengaturan/tes-email', [AdminController::class, 'tesEmail'])->name('pengaturan.tes');
+        Route::get('/lokasi-pengguna', [AdminController::class, 'lokasiPengguna'])->name('lokasi');
+        Route::post('/lokasi-pengguna/{user}/cek-ip', [AdminController::class, 'cekLokasiIp'])->name('lokasi.cek_ip');
     });
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {

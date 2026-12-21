@@ -201,4 +201,22 @@ class AuthController extends Controller
 
         return back()->with('ok', 'Foto profil berhasil dihapus.');
     }
+
+    public function simpanLokasi(Request $request)
+    {
+        $data = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        $request->user()->update([
+            'last_lat' => $data['lat'],
+            'last_lng' => $data['lng'],
+            'last_location_label' => 'GPS Perangkat',
+            'last_seen_at' => now(),
+            'last_ip' => $request->ip(),
+        ]);
+
+        return response()->json(['ok' => true]);
+    }
 }

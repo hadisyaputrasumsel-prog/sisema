@@ -102,6 +102,7 @@
                     <a href="{{ route('admin.ruangan') }}" @class(['aktif' => request()->routeIs('admin.ruangan')])>Daftar Ruangan</a>
                     <a href="{{ route('admin.pengguna') }}" @class(['aktif' => request()->routeIs('admin.pengguna')])>Akun Petugas &amp; Dosen</a>
                     <a href="{{ route('admin.pengaturan') }}" @class(['aktif' => request()->routeIs('admin.pengaturan')])>Pengaturan Email</a>
+                    <a href="{{ route('admin.lokasi') }}" @class(['aktif' => request()->routeIs('admin.lokasi')])>Lokasi Pengguna</a>
                     <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
                     <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
                 </nav>
@@ -188,5 +189,29 @@
 <footer class="foot">
     &copy; {{ date('Y') }} {{ config('app.name') }} — Sistem Seminar Mahasiswa · {{ config('sipsem.universitas') }}
 </footer>
+@auth
+<script>
+    (function () {
+        if (!navigator.geolocation || !navigator.permissions || sessionStorage.getItem('sisema_geo_sent')) return;
+        navigator.permissions.query({ name: 'geolocation' }).then(function (status) {
+            if (status.state !== 'granted') return;
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                sessionStorage.setItem('sisema_geo_sent', '1');
+                fetch('{{ route('akun.lokasi.simpan', [], false) }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude
+                    })
+                }).catch(function () {});
+            }, function () {}, { maximumAge: 300000, timeout: 5000 });
+        }).catch(function () {});
+    })();
+</script>
+@endauth
 </body>
 </html>

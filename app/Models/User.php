@@ -22,7 +22,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'kaprodi' => 'Ketua Program Studi',
     ];
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'dosen_id', 'nidn', 'ttd_path', 'foto_path'];
+    protected $fillable = [
+        'name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'dosen_id', 'nidn', 'ttd_path', 'foto_path',
+        'last_seen_at', 'last_ip', 'last_user_agent', 'last_lat', 'last_lng', 'last_location_label',
+    ];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -31,6 +34,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'last_seen_at' => 'datetime',
         ];
     }
 
