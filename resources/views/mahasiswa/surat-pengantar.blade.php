@@ -14,7 +14,7 @@
         @if ($item->jenis === 'Penelitian' && $item->judul)
             <div><b>Judul Penelitian:</b> {{ $item->judul }}</div>
         @endif
-        @if ($item->tanggal_mulai)
+        @if ($item->jenis !== 'Penelitian' && $item->tanggal_mulai)
             <div class="muted" style="margin-top:2px">Waktu: {{ $item->tanggal_mulai->translatedFormat('j M Y') }}@if($item->tanggal_selesai) – {{ $item->tanggal_selesai->translatedFormat('j M Y') }}@endif</div>
         @endif
     </div>
@@ -100,14 +100,14 @@
             <textarea id="input-judul-surat" name="judul" rows="2" placeholder="Tuliskan judul penelitian skripsi">{{ old('judul', $s?->judul) }}</textarea>
         </div>
 
-        <div class="grid2">
+        <div id="wrap-tanggal-surat" class="grid2">
             <div>
                 <label>Tanggal Mulai (opsional)</label>
-                <input type="date" name="tanggal_mulai" value="{{ old('tanggal_mulai', $s?->tanggal_mulai?->format('Y-m-d')) }}">
+                <input id="input-tgl-mulai" type="date" name="tanggal_mulai" value="{{ old('tanggal_mulai', $s?->tanggal_mulai?->format('Y-m-d')) }}">
             </div>
             <div>
                 <label>Tanggal Selesai (opsional)</label>
-                <input type="date" name="tanggal_selesai" value="{{ old('tanggal_selesai', $s?->tanggal_selesai?->format('Y-m-d')) }}">
+                <input id="input-tgl-selesai" type="date" name="tanggal_selesai" value="{{ old('tanggal_selesai', $s?->tanggal_selesai?->format('Y-m-d')) }}">
             </div>
         </div>
 
@@ -124,9 +124,11 @@
         const jenis = document.getElementById('jenis-surat-pengantar')?.value;
         const wrap = document.getElementById('wrap-judul-surat');
         const inp = document.getElementById('input-judul-surat');
+        const wrapTgl = document.getElementById('wrap-tanggal-surat');
         const isPenelitian = jenis === 'Penelitian';
         if (wrap) wrap.style.display = isPenelitian ? 'block' : 'none';
         if (inp) inp.required = isPenelitian;
+        if (wrapTgl) wrapTgl.style.display = isPenelitian ? 'none' : 'grid';
     }
     toggleJudulSurat();
 </script>

@@ -60,6 +60,10 @@ class SuratPengantarController extends Controller
         ]);
 
         $data['judul'] = trim((string) ($data['judul'] ?? ''));
+        if ($data['jenis'] === 'Penelitian') {
+            $data['tanggal_mulai'] = null;
+            $data['tanggal_selesai'] = null;
+        }
 
         if ($user->prodi_id) {
             $data['prodi_id'] = $user->prodi_id;

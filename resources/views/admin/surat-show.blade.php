@@ -18,7 +18,7 @@
         @if ($s->jenis === 'Penelitian' && $s->judul)
             <dt>Judul Penelitian</dt><dd>{{ $s->judul }}</dd>
         @endif
-        @if ($s->tanggal_mulai)
+        @if ($s->jenis !== 'Penelitian' && $s->tanggal_mulai)
             <dt>Waktu Pelaksanaan</dt><dd>{{ $s->tanggal_mulai->translatedFormat('j F Y') }}@if($s->tanggal_selesai) s.d. {{ $s->tanggal_selesai->translatedFormat('j F Y') }}@endif</dd>
         @endif
         @if ($s->no_hp)<dt>No. HP / WA</dt><dd>{{ $s->no_hp }}</dd>@endif

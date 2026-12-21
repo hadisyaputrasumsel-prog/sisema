@@ -51,9 +51,6 @@
 
         <p>
             Untuk melaksanakan pengambilan data penelitian skripsi pada <b>{{ $s->instansi }}</b>. Pelaksanaan penelitian skripsi mahasiswa/i Universitas Sumatera Selatan disesuaikan dengan jadwal Instansi/Perusahaan.
-            @if ($s->tanggal_mulai)
-                (Rencana waktu: {{ $s->tanggal_mulai->translatedFormat('j F Y') }}@if($s->tanggal_selesai) – {{ $s->tanggal_selesai->translatedFormat('j F Y') }}@endif).
-            @endif
         </p>
 
         <p>Demikian surat ini disampaikan, atas perhatian dan bantuan bapak/ibu diucapkan terima kasih.</p>
