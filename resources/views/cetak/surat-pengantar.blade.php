@@ -1,5 +1,5 @@
 @extends('cetak.layout')
-@section('title', \App\Models\SuratPengantar::JENIS[$s->jenis] ?? 'Surat Pengantar')
+@section('title', (\App\Models\SuratPengantar::JENIS[$s->jenis] ?? 'Surat Pengantar').' - '.$s->nim.' - '.$s->nama)
 @section('isi')
 @php
     $tglSurat = $s->tanggal_surat ?? now();
