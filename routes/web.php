@@ -45,6 +45,9 @@ Route::middleware('auth')->group(function () {
     })->name('notifikasi.baca_semua');
     Route::get('/akun/password', [AuthController::class, 'showPassword'])->name('akun.password');
     Route::post('/akun/password', [AuthController::class, 'updatePassword'])->name('akun.password.simpan');
+    Route::get('/akun/foto/{user}', [AuthController::class, 'foto'])->name('akun.foto');
+    Route::post('/akun/foto', [AuthController::class, 'simpanFoto'])->name('akun.foto.simpan');
+    Route::delete('/akun/foto', [AuthController::class, 'hapusFoto'])->name('akun.foto.hapus');
 });
 
 Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {

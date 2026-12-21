@@ -1547,4 +1547,35 @@ class AlurSeminarTest extends TestCase
         ])->assertRedirect('/akun/password')->assertSessionHas('ok');
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('kaprodibaru123', $kaprodi->fresh()->password));
     }
+
+    public function test_mahasiswa_dosen_kaprodi_update_foto_profil(): void
+    {
+        Storage::fake('local');
+
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $mhs = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $dosen = User::factory()->create(['role' => 'dosen', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $kaprodi = User::factory()->create(['role' => 'kaprodi', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        foreach ([$mhs, $dosen, $kaprodi] as $akun) {
+            $asal = $akun->isRole('mahasiswa') ? '/mahasiswa/password' : '/akun/password';
+
+            $this->actingAs($akun)->from($asal)->post('/akun/foto', [
+                'foto' => UploadedFile::fake()->image('profil.jpg', 300, 300),
+            ])->assertRedirect($asal)->assertSessionHas('ok');
+
+            $akun->refresh();
+            $this->assertNotNull($akun->foto_path);
+            Storage::disk('local')->assertExists($akun->foto_path);
+            $this->actingAs($akun)->get("/akun/foto/{$akun->id}")->assertOk();
+
+            $oldPath = $akun->foto_path;
+            $this->actingAs($akun)->from($asal)->delete('/akun/foto')
+                ->assertRedirect($asal)
+                ->assertSessionHas('ok');
+
+            $this->assertNull($akun->fresh()->foto_path);
+            Storage::disk('local')->assertMissing($oldPath);
+        }
+    }
 }

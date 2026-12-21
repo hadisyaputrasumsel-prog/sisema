@@ -77,7 +77,13 @@
                         if (wrap && drop && !wrap.contains(e.target)) drop.style.display = 'none';
                     });
                 </script>
-                <span class="user-pill">{{ auth()->user()->name }} · {{ \App\Models\User::ROLES[auth()->user()->role] }}</span>
+                @php $navFoto = auth()->user()->fotoUrl(); @endphp
+                <a href="{{ auth()->user()->isRole('mahasiswa') ? route('mahasiswa.password') : route('akun.password') }}" class="user-pill" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none">
+                    @if ($navFoto)
+                        <img src="{{ $navFoto }}" alt="{{ auth()->user()->name }}" style="width:24px;height:24px;border-radius:999px;object-fit:cover;border:1px solid rgba(255,255,255,.5)">
+                    @endif
+                    <span>{{ auth()->user()->name }} · {{ \App\Models\User::ROLES[auth()->user()->role] }}</span>
+                </a>
                 <form method="POST" action="{{ route('logout') }}">@csrf<button class="sek kecil">Keluar</button></form>
             </nav>
         @endauth
@@ -99,7 +105,7 @@
                     <a href="{{ route('admin.ruangan') }}" @class(['aktif' => request()->routeIs('admin.ruangan')])>Daftar Ruangan</a>
                     <a href="{{ route('admin.pengguna') }}" @class(['aktif' => request()->routeIs('admin.pengguna')])>Akun Petugas &amp; Dosen</a>
                     <a href="{{ route('admin.pengaturan') }}" @class(['aktif' => request()->routeIs('admin.pengaturan')])>Pengaturan Email</a>
-                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Ubah Password</a>
+                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
                     <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
                 </nav>
             @elseif (auth()->user()->isRole('kaprodi'))
@@ -109,7 +115,7 @@
                     <a href="{{ route('kaprodi.bimbingan') }}" @class(['aktif' => request()->routeIs('kaprodi.bimbingan')])>Bimbingan Dosen</a>
                     <a href="{{ route('kaprodi.pedoman') }}" @class(['aktif' => request()->routeIs('kaprodi.pedoman')])>Pedoman Seminar</a>
                     <a href="{{ route('kaprodi.dosen') }}" @class(['aktif' => request()->routeIs('kaprodi.dosen')])>Data Dosen</a>
-                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Ubah Password</a>
+                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
                     <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
                 </nav>
                 @if (auth()->user()->effectiveDosenId())
@@ -124,7 +130,7 @@
                 <nav class="sidebar-nav">
                     <a href="{{ route('dosen.index', ['tab' => 'bimbingan']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab', 'bimbingan') !== 'menguji'])>Mahasiswa Bimbingan</a>
                     <a href="{{ route('dosen.index', ['tab' => 'menguji']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab') === 'menguji'])>Jadwal Menguji</a>
-                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Ubah Password</a>
+                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
                     <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
                 </nav>
             @else
@@ -136,7 +142,7 @@
                         <a href="{{ route('mahasiswa.cetak.jadwal') }}" target="_blank">Cetak Jadwal</a>
                     @endif
                     <a href="{{ route('mahasiswa.email') }}" @class(['aktif' => request()->routeIs('mahasiswa.email')])>Ubah Email</a>
-                    <a href="{{ route('mahasiswa.password') }}" @class(['aktif' => request()->routeIs('mahasiswa.password')])>Ubah Password</a>
+                    <a href="{{ route('mahasiswa.password') }}" @class(['aktif' => request()->routeIs('mahasiswa.password')])>Profil &amp; Password</a>
                     <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
                 </nav>
             @endif

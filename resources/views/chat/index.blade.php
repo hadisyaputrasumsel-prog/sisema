@@ -44,6 +44,11 @@
                 <a href="{{ route('chat.index', ['dengan' => $k->id]) }}"
                    class="chat-kontak {{ $lawan && $lawan->id === $k->id ? 'aktif' : '' }}"
                    data-nama="{{ mb_strtolower($k->name.' '.\App\Models\User::ROLES[$k->role].' '.($k->prodi?->nama ?? '')) }}">
+                    @if ($k->fotoUrl())
+                        <img src="{{ $k->fotoUrl() }}" alt="{{ $k->name }}" style="width:36px;height:36px;border-radius:999px;object-fit:cover;flex-shrink:0;border:1px solid #cbd5e1">
+                    @else
+                        <div style="width:36px;height:36px;border-radius:999px;background:#e0f2fe;color:var(--biru);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">{{ $k->inisial() }}</div>
+                    @endif
                     <div style="min-width:0;flex:1">
                         <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $k->name }}</div>
                         <div class="muted" style="font-size:12px">{{ \App\Models\User::ROLES[$k->role] }}@if($k->prodi) · {{ $k->prodi->nama }}@endif</div>
@@ -65,6 +70,11 @@
         @if ($lawan)
             <div class="chat-head">
                 <a href="{{ route('chat.index') }}" class="btn sek kecil chat-back">&larr; Kontak</a>
+                @if ($lawan->fotoUrl())
+                    <img src="{{ $lawan->fotoUrl() }}" alt="{{ $lawan->name }}" style="width:38px;height:38px;border-radius:999px;object-fit:cover;flex-shrink:0;border:1px solid #cbd5e1">
+                @else
+                    <div style="width:38px;height:38px;border-radius:999px;background:#e0f2fe;color:var(--biru);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">{{ $lawan->inisial() }}</div>
+                @endif
                 <div style="min-width:0">
                     <div style="font-weight:700;font-size:15px">{{ $lawan->name }}</div>
                     <div class="muted" style="font-size:12px">{{ \App\Models\User::ROLES[$lawan->role] }}@if($lawan->prodi) · {{ $lawan->prodi->nama }}@endif</div>

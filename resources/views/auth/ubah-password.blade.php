@@ -1,6 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Ubah Password')
+@section('title', 'Profil & Ubah Password')
 @section('content')
+@include('partials.foto-profil', ['user' => $user])
+
 <div class="card" style="max-width:560px">
     <h1 style="margin:0 0 6px">Ubah Password Akun</h1>
     <p class="muted" style="margin:0 0 16px">{{ $user->name }} · {{ \App\Models\User::ROLES[$user->role] ?? ucfirst($user->role) }}. Gunakan kata sandi minimal 8 karakter.</p>

@@ -21,7 +21,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'kaprodi' => 'Ketua Program Studi',
     ];
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'dosen_id', 'nidn', 'ttd_path'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'dosen_id', 'nidn', 'ttd_path', 'foto_path'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -87,5 +87,20 @@ class User extends Authenticatable implements MustVerifyEmail
             'dosen' => 'dosen.index',
             default => 'mahasiswa.index',
         };
+    }
+
+    public function fotoUrl(): ?string
+    {
+        return $this->foto_path
+            ? route('akun.foto', [$this, 'v' => $this->updated_at?->timestamp ?? 1], false)
+            : null;
+    }
+
+    public function inisial(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->name)) ?: [];
+        $letters = collect($parts)->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+
+        return $letters !== '' ? $letters : 'U';
     }
 }

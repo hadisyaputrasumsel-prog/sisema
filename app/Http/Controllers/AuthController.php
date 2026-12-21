@@ -10,6 +10,7 @@ use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
@@ -158,5 +159,46 @@ class AuthController extends Controller
         $user->update(['password' => $data['password']]);
 
         return back()->with('ok', 'Kata sandi akun berhasil diperbarui.');
+    }
+
+    public function foto(User $user)
+    {
+        abort_unless($user->foto_path && Storage::disk('local')->exists($user->foto_path), 404);
+
+        return Storage::disk('local')->response($user->foto_path);
+    }
+
+    public function simpanFoto(Request $request)
+    {
+        $user = $request->user();
+
+        $request->validate([
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'foto.required' => 'Pilih file foto profil terlebih dahulu.',
+            'foto.image' => 'File harus berupa gambar.',
+            'foto.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        if ($user->foto_path) {
+            Storage::disk('local')->delete($user->foto_path);
+        }
+
+        $path = $request->file('foto')->store("foto_profil/{$user->id}", 'local');
+        $user->update(['foto_path' => $path]);
+
+        return back()->with('ok', 'Foto profil berhasil diperbarui.');
+    }
+
+    public function hapusFoto(Request $request)
+    {
+        $user = $request->user();
+        if ($user->foto_path) {
+            Storage::disk('local')->delete($user->foto_path);
+            $user->update(['foto_path' => null]);
+        }
+
+        return back()->with('ok', 'Foto profil berhasil dihapus.');
     }
 }
