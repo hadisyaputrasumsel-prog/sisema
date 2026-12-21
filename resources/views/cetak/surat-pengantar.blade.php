@@ -4,7 +4,7 @@
 @php
     $tglSurat = $s->tanggal_surat ?? now();
     $fakultas = $s->prodi?->fakultas ?? config('sipsem.fakultas');
-    $periodeAktif = \App\Models\Setting::periodeAktif();
+    $periodeAktif = $s->periode ?: \App\Models\Setting::periodeAktif();
     $ttdDekanDataUri = null;
     $ttdDekanPath = \App\Models\Setting::getValue('dekan_ttd_'.md5((string) $fakultas));
     if ($ttdDekanPath && \Illuminate\Support\Facades\Storage::disk('local')->exists($ttdDekanPath)) {

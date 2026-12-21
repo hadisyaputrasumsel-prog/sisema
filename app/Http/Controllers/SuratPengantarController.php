@@ -86,7 +86,11 @@ class SuratPengantarController extends Controller
             $surat->update($data + ['status' => 'menunggu', 'catatan_admin' => null]);
             $pesan = 'Perbaikan pengajuan surat pengantar berhasil dikirim ke admin.';
         } else {
-            $surat = SuratPengantar::create($data + ['user_id' => $user->id, 'status' => 'menunggu']);
+            $surat = SuratPengantar::create($data + [
+                'user_id' => $user->id,
+                'periode' => Setting::periodeAktif(),
+                'status' => 'menunggu',
+            ]);
             $pesan = 'Pengajuan surat pengantar berhasil dikirim. Admin akan memproses surat untuk ditandatangani Dekan.';
         }
 
