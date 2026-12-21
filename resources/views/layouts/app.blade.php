@@ -102,7 +102,6 @@
                     <a href="{{ route('admin.ruangan') }}" @class(['aktif' => request()->routeIs('admin.ruangan')])>Daftar Ruangan</a>
                     <a href="{{ route('admin.pengguna') }}" @class(['aktif' => request()->routeIs('admin.pengguna')])>Akun Petugas &amp; Dosen</a>
                     <a href="{{ route('admin.pengaturan') }}" @class(['aktif' => request()->routeIs('admin.pengaturan')])>Pengaturan Email</a>
-                    <a href="{{ route('admin.lokasi') }}" @class(['aktif' => request()->routeIs('admin.lokasi')])>Lokasi Pengguna</a>
                     <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
                     <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
                 </nav>
