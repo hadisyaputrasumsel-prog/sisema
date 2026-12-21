@@ -113,13 +113,15 @@
 
 <div class="card">
     <div class="baris antara">
-        <h2 style="margin:0">1. Generate &amp; Cetak Surat (TTD Dekan)</h2>
+        <div>
+            <h2 style="margin:0">1. Generate &amp; Cetak Surat (TTD Dekan)</h2>
+            <p class="muted" style="margin:4px 0 0">Isi nomor surat, lampiran, dan nama Dekan fakultas, simpan, lalu klik <b>Generate &amp; Cetak Surat</b>.</p>
+        </div>
         <a class="btn sek" target="_blank" href="{{ route('admin.surat.cetak', $s) }}">Generate &amp; Cetak Surat</a>
     </div>
-    <p class="muted" style="margin:6px 0 14px">Isi nomor surat dan nama Dekan fakultas, simpan, lalu klik <b>Generate &amp; Cetak Surat</b> untuk dicetak dan ditandatangani serta dicap basah oleh Dekan.</p>
-    <form method="POST" action="{{ route('admin.surat.draft', $s) }}" enctype="multipart/form-data">
+    <form method="POST" action="{{ route('admin.surat.draft', $s) }}" enctype="multipart/form-data" style="margin-top:14px">
         @csrf
-        <div class="grid2">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
             <div>
                 <label>Nomor Surat</label>
                 <input name="nomor_surat" value="{{ old('nomor_surat', $s->nomor_surat) }}" placeholder="Mis. 012/FIK-USS/XII/2026">
@@ -132,6 +134,8 @@
                 <label>Tanggal Surat</label>
                 <input type="date" name="tanggal_surat" value="{{ old('tanggal_surat', ($s->tanggal_surat ?? now())->format('Y-m-d')) }}">
             </div>
+        </div>
+        <div class="grid2" style="margin-top:10px">
             <div>
                 <label>Nama Dekan</label>
                 <input name="nama_dekan" value="{{ old('nama_dekan', $dekanDefault) }}" placeholder="Nama lengkap &amp; gelar Dekan" required>
@@ -141,25 +145,30 @@
                 <input name="nidn_dekan" value="{{ old('nidn_dekan', $nidnDekanDefault) }}" placeholder="NUPTK / NIDN">
             </div>
         </div>
-        <div style="margin-top:12px">
-            <label>Scan Tanda Tangan Dekan — {{ $fakultas }} (PNG/JPG/WEBP · maks. 2 MB, opsional)</label>
+        <div style="margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
+            <div class="baris antara" style="margin-bottom:8px">
+                <label style="margin:0">Scan Tanda Tangan Dekan — {{ $fakultas }} <span class="muted" style="font-weight:400">(PNG/JPG/WEBP · maks. 2 MB)</span></label>
+                @if ($adaTtdDekan)
+                    <button type="submit" form="form-hapus-ttd-dekan" class="merah kecil">Hapus Scan TTD</button>
+                @endif
+            </div>
             @if ($adaTtdDekan)
-                <div style="border:1px dashed #cbd5e1;border-radius:8px;padding:8px 12px;margin:6px 0 8px;display:inline-flex;align-items:center;gap:14px;background:#f8fafc">
-                    <img src="{{ route('admin.surat.ttd.lihat', $fakultasKey) }}?v={{ time() }}" alt="Scan TTD Dekan" style="max-height:60px;max-width:180px;object-fit:contain">
+                <div style="border:1px dashed #cbd5e1;border-radius:8px;padding:8px 12px;margin-bottom:10px;display:inline-flex;align-items:center;gap:14px;background:#fff">
+                    <img src="{{ route('admin.surat.ttd.lihat', $fakultasKey) }}?v={{ time() }}" alt="Scan TTD Dekan" style="max-height:56px;max-width:170px;object-fit:contain">
                     <span class="muted" style="font-size:12px">Scan TTD Dekan aktif (otomatis tampil di cetak surat)</span>
                 </div>
             @endif
-            <input type="file" name="ttd_dekan" accept="image/png,image/jpeg,image/webp">
+            <input type="file" name="ttd_dekan" accept="image/png,image/jpeg,image/webp" style="margin-bottom:0;background:#fff">
         </div>
-        <div class="baris" style="margin-top:12px">
-            <button class="sek">Simpan Data Surat</button>
+        <div class="baris" style="margin-top:14px">
+            <button>Simpan Data Surat</button>
+            <a class="btn sek" target="_blank" href="{{ route('admin.surat.cetak', $s) }}">Generate &amp; Cetak Surat</a>
         </div>
     </form>
     @if ($adaTtdDekan)
-        <form method="POST" action="{{ route('admin.surat.ttd.hapus') }}" onsubmit="return confirm('Hapus scan tanda tangan Dekan {{ $fakultas }}?')" style="margin-top:8px">
+        <form id="form-hapus-ttd-dekan" method="POST" action="{{ route('admin.surat.ttd.hapus') }}" onsubmit="return confirm('Hapus scan tanda tangan Dekan {{ $fakultas }}?')">
             @csrf @method('DELETE')
             <input type="hidden" name="fakultas" value="{{ $fakultas }}">
-            <button class="merah kecil">Hapus Scan TTD Dekan</button>
         </form>
     @endif
 </div>
