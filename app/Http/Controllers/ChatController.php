@@ -6,6 +6,7 @@ use App\Models\Pendaftaran;
 use App\Models\Pesan;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ChatController extends Controller
 {
@@ -76,14 +77,7 @@ class ChatController extends Controller
             ->whereNull('dibaca_pada')
             ->update(['dibaca_pada' => now()]);
 
-        $items = $this->ambilPercakapan($user->id, $lawan->id)->map(fn (Pesan $p) => [
-            'id' => $p->id,
-            'sendiri' => $p->pengirim_id === $user->id,
-            'isi' => $p->isi,
-            'waktu' => $p->created_at->format('H:i'),
-            'tanggal' => $p->created_at->translatedFormat('j M Y'),
-            'dibaca' => (bool) $p->dibaca_pada,
-        ]);
+        $items = $this->ambilPercakapan($user->id, $lawan->id)->map(fn (Pesan $p) => $this->formatPesan($p, $user->id));
 
         return response()->json(['pesans' => $items]);
     }
@@ -94,31 +88,82 @@ class ChatController extends Controller
         abort_if($lawan->id === $user->id, 422);
 
         $data = $request->validate([
-            'isi' => ['required', 'string', 'max:2000'],
+            'isi' => ['nullable', 'required_without:lampiran', 'string', 'max:2000'],
+            'lampiran' => [
+                'nullable',
+                'file',
+                'max:15360',
+                'mimes:jpg,jpeg,png,webp,gif,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip,mp3,wav,ogg,m4a,webm,aac',
+            ],
+            'lampiran_tipe' => ['nullable', 'in:gambar,suara,file'],
         ], [
-            'isi.required' => 'Pesan tidak boleh kosong.',
+            'isi.required_without' => 'Pesan atau lampiran tidak boleh kosong.',
+            'lampiran.mimes' => 'Format lampiran tidak didukung.',
+            'lampiran.max' => 'Ukuran lampiran maksimal 15 MB.',
         ]);
+
+        $lampiranPath = null;
+        $lampiranNama = null;
+        $lampiranTipe = null;
+
+        if ($request->hasFile('lampiran')) {
+            $file = $request->file('lampiran');
+            $lampiranNama = $file->getClientOriginalName() ?: 'lampiran';
+            $lampiranPath = $file->store("chat_lampiran/{$user->id}", 'local');
+
+            $mime = (string) $file->getMimeType();
+            $ext = strtolower((string) $file->getClientOriginalExtension());
+            if (str_starts_with($mime, 'image/') || in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+                $lampiranTipe = 'gambar';
+            } elseif (($data['lampiran_tipe'] ?? null) === 'suara' || str_starts_with($mime, 'audio/') || in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'webm'], true)) {
+                $lampiranTipe = 'suara';
+            } else {
+                $lampiranTipe = 'file';
+            }
+        }
+
+        $isi = isset($data['isi']) ? trim((string) $data['isi']) : '';
 
         $pesan = Pesan::create([
             'pengirim_id' => $user->id,
             'penerima_id' => $lawan->id,
-            'isi' => trim($data['isi']),
+            'isi' => $isi !== '' ? $isi : null,
+            'lampiran_path' => $lampiranPath,
+            'lampiran_nama' => $lampiranNama,
+            'lampiran_tipe' => $lampiranTipe,
         ]);
 
         if ($request->expectsJson()) {
             return response()->json([
-                'pesan' => [
-                    'id' => $pesan->id,
-                    'sendiri' => true,
-                    'isi' => $pesan->isi,
-                    'waktu' => $pesan->created_at->format('H:i'),
-                    'tanggal' => $pesan->created_at->translatedFormat('j M Y'),
-                    'dibaca' => false,
-                ],
+                'pesan' => $this->formatPesan($pesan, $user->id),
             ]);
         }
 
         return redirect()->route('chat.index', ['dengan' => $lawan->id]);
+    }
+
+    public function lampiran(Request $request, Pesan $pesan)
+    {
+        $user = $request->user();
+        abort_unless($pesan->pengirim_id === $user->id || $pesan->penerima_id === $user->id, 403);
+        abort_unless($pesan->lampiran_path && Storage::disk('local')->exists($pesan->lampiran_path), 404);
+
+        return Storage::disk('local')->response($pesan->lampiran_path, $pesan->lampiran_nama ?? basename($pesan->lampiran_path));
+    }
+
+    private function formatPesan(Pesan $p, int $userId): array
+    {
+        return [
+            'id' => $p->id,
+            'sendiri' => $p->pengirim_id === $userId,
+            'isi' => $p->isi ?? '',
+            'lampiran_url' => $p->lampiranUrl(),
+            'lampiran_nama' => $p->lampiran_nama,
+            'lampiran_tipe' => $p->lampiran_tipe,
+            'waktu' => $p->created_at->format('H:i'),
+            'tanggal' => $p->created_at->translatedFormat('j M Y'),
+            'dibaca' => (bool) $p->dibaca_pada,
+        ];
     }
 
     private function ambilPercakapan(int $userA, int $userB)

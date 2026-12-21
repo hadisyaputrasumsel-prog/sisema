@@ -113,6 +113,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Chat antar akun (Mahasiswa, Dosen, Kaprodi, Admin)
     Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::get('/chat/lampiran/{pesan}', [ChatController::class, 'lampiran'])->name('chat.lampiran');
     Route::get('/chat/{lawan}/pesan', [ChatController::class, 'pesan'])->name('chat.pesan');
     Route::post('/chat/{lawan}', [ChatController::class, 'kirim'])->name('chat.kirim');
 

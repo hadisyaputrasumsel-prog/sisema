@@ -55,7 +55,7 @@
                         <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $k->name }}</div>
                         <div class="muted" style="font-size:12px">{{ \App\Models\User::ROLES[$k->role] }}@if($k->prodi) · {{ $k->prodi->nama }}@endif</div>
                         @if ($last)
-                            <div class="muted" style="font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $last->pengirim_id === auth()->id() ? 'Anda: ' : '' }}{{ $last->isi }}</div>
+                            <div class="muted" style="font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $last->pengirim_id === auth()->id() ? 'Anda: ' : '' }}{{ $last->ringkasan() }}</div>
                         @endif
                     </div>
                     @if ($unread > 0)
@@ -87,7 +87,29 @@
             <div class="chat-msgs" id="chat-msgs">
                 @forelse ($pesans as $p)
                     <div class="bubble {{ $p->pengirim_id === auth()->id() ? 'sendiri' : 'lawan' }}">
-                        <div>{{ $p->isi }}</div>
+                        @if ($p->lampiranUrl())
+                            @if ($p->lampiran_tipe === 'gambar')
+                                <div style="margin-bottom:{{ $p->isi ? '6px' : '0' }}">
+                                    <img src="{{ $p->lampiranUrl() }}" alt="{{ $p->lampiran_nama }}"
+                                         onclick="lihatFotoProfil(@js($p->lampiranUrl()), @js($p->lampiran_nama ?? 'Gambar'), 'Lampiran gambar')"
+                                         style="max-width:220px;max-height:220px;border-radius:10px;display:block;cursor:zoom-in;object-fit:cover">
+                                </div>
+                            @elseif ($p->lampiran_tipe === 'suara')
+                                <div style="margin-bottom:{{ $p->isi ? '6px' : '0' }}">
+                                    <audio controls preload="metadata" src="{{ $p->lampiranUrl() }}" style="max-width:240px;height:36px;display:block"></audio>
+                                </div>
+                            @else
+                                <div style="margin-bottom:{{ $p->isi ? '6px' : '0' }}">
+                                    <a href="{{ $p->lampiranUrl() }}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:{{ $p->pengirim_id === auth()->id() ? 'rgba(255,255,255,.16)' : '#f1f5f9' }};color:inherit;text-decoration:none;font-size:13px;font-weight:600">
+                                        <span>📎</span>
+                                        <span style="word-break:break-all">{{ $p->lampiran_nama ?? 'Unduh File' }}</span>
+                                    </a>
+                                </div>
+                            @endif
+                        @endif
+                        @if ($p->isi)
+                            <div>{{ $p->isi }}</div>
+                        @endif
                         <div class="bubble-meta">
                             {{ $p->created_at->format('H:i') }}
                             @if ($p->pengirim_id === auth()->id())
@@ -99,9 +121,24 @@
                     <div class="chat-empty">Mulai percakapan dengan <b>{{ $lawan->name }}</b>.</div>
                 @endforelse
             </div>
-            <form method="POST" action="{{ route('chat.kirim', $lawan) }}" class="chat-form" id="form-kirim-chat" onsubmit="kirimChat(event)">
+            <div id="chat-preview" style="display:none;padding:8px 12px;background:#f8fafc;border-top:1px solid #e2e8f0;align-items:center;justify-content:space-between;gap:8px;font-size:13px;flex-shrink:0">
+                <div id="chat-preview-info" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600"></div>
+                <button type="button" class="sek kecil" onclick="batalLampiran()">&times; Batal</button>
+            </div>
+            <div id="chat-rekam-bar" style="display:none;padding:8px 12px;background:#fef2f2;border-top:1px solid #fecaca;align-items:center;justify-content:space-between;gap:8px;font-size:13px;flex-shrink:0">
+                <div style="color:#b91c1c;font-weight:700">🔴 Merekam suara <span id="chat-rekam-durasi">00:00</span></div>
+                <div class="baris" style="gap:6px">
+                    <button type="button" class="sek kecil" onclick="batalRekamSuara()">Batal</button>
+                    <button type="button" class="kecil" onclick="selesaiDanKirimSuara()">Kirim Suara</button>
+                </div>
+            </div>
+            <form method="POST" action="{{ route('chat.kirim', $lawan) }}" enctype="multipart/form-data" class="chat-form" id="form-kirim-chat" onsubmit="kirimChat(event)">
                 @csrf
-                <input type="text" name="isi" id="input-pesan-chat" placeholder="Tulis pesan..." autocomplete="off" required>
+                <input type="file" name="lampiran" id="input-lampiran-chat" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" style="display:none" onchange="pilihLampiran(this, 'file')">
+                <input type="file" id="input-suara-fallback" accept="audio/*" capture="microphone" style="display:none" onchange="pilihLampiran(this, 'suara')">
+                <button type="button" class="sek kecil" title="Kirim gambar atau file" onclick="document.getElementById('input-lampiran-chat').click()" style="padding:8px 10px;flex-shrink:0">📎</button>
+                <button type="button" class="sek kecil" id="btn-rekam-suara" title="Kirim pesan suara" onclick="mulaiRekamSuara()" style="padding:8px 10px;flex-shrink:0">🎤</button>
+                <input type="text" name="isi" id="input-pesan-chat" placeholder="Tulis pesan..." autocomplete="off">
                 <button id="btn-kirim-chat">Kirim</button>
             </form>
         @else
@@ -133,9 +170,23 @@
 
     let lastRenderKey = '';
 
+    function renderLampiranHtml(p) {
+        if (!p.lampiran_url) return '';
+        const nama = escapeHtml(p.lampiran_nama || 'Lampiran');
+        const url = escapeHtml(p.lampiran_url);
+        if (p.lampiran_tipe === 'gambar') {
+            return `<div style="margin-bottom:${p.isi ? '6px' : '0'}"><img src="${url}" alt="${nama}" onclick='lihatFotoProfil(${JSON.stringify(p.lampiran_url)}, ${JSON.stringify(p.lampiran_nama || "Gambar")}, "Lampiran gambar")' style="max-width:220px;max-height:220px;border-radius:10px;display:block;cursor:zoom-in;object-fit:cover"></div>`;
+        }
+        if (p.lampiran_tipe === 'suara') {
+            return `<div style="margin-bottom:${p.isi ? '6px' : '0'}"><audio controls preload="metadata" src="${url}" style="max-width:240px;height:36px;display:block"></audio></div>`;
+        }
+        const bg = p.sendiri ? 'rgba(255,255,255,.16)' : '#f1f5f9';
+        return `<div style="margin-bottom:${p.isi ? '6px' : '0'}"><a href="${url}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:${bg};color:inherit;text-decoration:none;font-size:13px;font-weight:600"><span>📎</span><span style="word-break:break-all">${nama}</span></a></div>`;
+    }
+
     function renderPesans(items) {
         if (!chatBox) return;
-        const key = items.map(p => `${p.id}:${p.dibaca ? 1 : 0}`).join(',');
+        const key = items.map(p => `${p.id}:${p.dibaca ? 1 : 0}:${p.lampiran_url ? 1 : 0}`).join(',');
         if (key === lastRenderKey) return;
         lastRenderKey = key;
 
@@ -147,7 +198,8 @@
         }
         chatBox.innerHTML = items.map(p => `
             <div class="bubble ${p.sendiri ? 'sendiri' : 'lawan'}">
-                <div>${escapeHtml(p.isi)}</div>
+                ${renderLampiranHtml(p)}
+                ${p.isi ? `<div>${escapeHtml(p.isi)}</div>` : ''}
                 <div class="bubble-meta">${escapeHtml(p.waktu)}${p.sendiri ? ' · ' + (p.dibaca ? '✓✓' : '✓') : ''}</div>
             </div>
         `).join('');
@@ -167,37 +219,143 @@
         } catch (e) {}
     }
 
-    async function kirimChat(e) {
-        e.preventDefault();
-        const form = e.target;
+    let lampiranTerpilih = null;
+    let tipeLampiranTerpilih = '';
+
+    function pilihLampiran(input, tipe) {
+        const file = input?.files?.[0];
+        if (!file) return;
+        lampiranTerpilih = file;
+        tipeLampiranTerpilih = file.type?.startsWith('image/') ? 'gambar' : (tipe === 'suara' || file.type?.startsWith('audio/') ? 'suara' : 'file');
+        const bar = document.getElementById('chat-preview');
+        const info = document.getElementById('chat-preview-info');
+        if (bar && info) {
+            const ikon = tipeLampiranTerpilih === 'gambar' ? '🖼️' : (tipeLampiranTerpilih === 'suara' ? '🎤' : '📎');
+            info.textContent = `${ikon} ${file.name}`;
+            bar.style.display = 'flex';
+        }
+    }
+
+    function batalLampiran() {
+        lampiranTerpilih = null;
+        tipeLampiranTerpilih = '';
+        const inpFile = document.getElementById('input-lampiran-chat');
+        const inpSuara = document.getElementById('input-suara-fallback');
+        if (inpFile) inpFile.value = '';
+        if (inpSuara) inpSuara.value = '';
+        const bar = document.getElementById('chat-preview');
+        if (bar) bar.style.display = 'none';
+    }
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let rekamStream = null;
+    let rekamTimer = null;
+    let rekamDetik = 0;
+
+    async function mulaiRekamSuara() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+            document.getElementById('input-suara-fallback')?.click();
+            return;
+        }
+        try {
+            rekamStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/ogg') ? 'audio/ogg' : '');
+            mediaRecorder = mimeType ? new MediaRecorder(rekamStream, { mimeType }) : new MediaRecorder(rekamStream);
+            audioChunks = [];
+            mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+            mediaRecorder.start();
+
+            rekamDetik = 0;
+            const durasiEl = document.getElementById('chat-rekam-durasi');
+            if (durasiEl) durasiEl.textContent = '00:00';
+            document.getElementById('chat-rekam-bar').style.display = 'flex';
+            rekamTimer = setInterval(() => {
+                rekamDetik++;
+                const m = String(Math.floor(rekamDetik / 60)).padStart(2, '0');
+                const s = String(rekamDetik % 60).padStart(2, '0');
+                if (durasiEl) durasiEl.textContent = `${m}:${s}`;
+            }, 1000);
+        } catch (err) {
+            document.getElementById('input-suara-fallback')?.click();
+        }
+    }
+
+    function hentikanStreamRekam() {
+        if (rekamTimer) { clearInterval(rekamTimer); rekamTimer = null; }
+        if (rekamStream) { rekamStream.getTracks().forEach(t => t.stop()); rekamStream = null; }
+        const bar = document.getElementById('chat-rekam-bar');
+        if (bar) bar.style.display = 'none';
+    }
+
+    function batalRekamSuara() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            mediaRecorder.onstop = null;
+            mediaRecorder.stop();
+        }
+        audioChunks = [];
+        mediaRecorder = null;
+        hentikanStreamRekam();
+    }
+
+    function selesaiDanKirimSuara() {
+        if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+        mediaRecorder.onstop = async () => {
+            const type = mediaRecorder?.mimeType || 'audio/webm';
+            const ext = type.includes('ogg') ? 'ogg' : 'webm';
+            const blob = new Blob(audioChunks, { type });
+            hentikanStreamRekam();
+            mediaRecorder = null;
+            audioChunks = [];
+            if (blob.size > 0) {
+                const file = new File([blob], `pesan-suara-${Date.now()}.${ext}`, { type });
+                await kirimFormData('', file, 'suara');
+            }
+        };
+        mediaRecorder.stop();
+    }
+
+    async function kirimFormData(isi, file, tipe) {
         const inp = document.getElementById('input-pesan-chat');
         const btn = document.getElementById('btn-kirim-chat');
-        const isi = (inp?.value || '').trim();
-        if (!isi) return;
         if (btn) btn.disabled = true;
         try {
+            const fd = new FormData();
+            if (isi) fd.append('isi', isi);
+            if (file) fd.append('lampiran', file);
+            if (tipe) fd.append('lampiran_tipe', tipe);
+
             const res = await fetch('{{ route('chat.kirim', $lawan, false) }}', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
-                body: JSON.stringify({ isi })
+                body: fd
             });
             if (res.ok) {
-                inp.value = '';
+                if (inp) inp.value = '';
+                batalLampiran();
                 await muatPesan();
                 if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
             } else {
-                form.submit();
+                const data = await res.json().catch(() => null);
+                alert(data?.message || 'Gagal mengirim pesan/lampiran.');
             }
         } catch (err) {
-            form.submit();
+            alert('Terjadi gangguan jaringan saat mengirim.');
         } finally {
             if (btn) btn.disabled = false;
             inp?.focus();
         }
+    }
+
+    async function kirimChat(e) {
+        e.preventDefault();
+        const inp = document.getElementById('input-pesan-chat');
+        const isi = (inp?.value || '').trim();
+        if (!isi && !lampiranTerpilih) return;
+        await kirimFormData(isi, lampiranTerpilih, tipeLampiranTerpilih);
     }
 
     setInterval(muatPesan, 4000);

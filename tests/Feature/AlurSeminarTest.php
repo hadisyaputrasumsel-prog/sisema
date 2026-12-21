@@ -1616,4 +1616,50 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Peserta Proposal')
             ->assertDontSee('Peserta KKL');
     }
+
+    public function test_chat_upload_gambar_file_dan_suara(): void
+    {
+        Storage::fake('local');
+
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+        $mhs = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $orangLain = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        // 1. Kirim gambar
+        $this->actingAs($mhs)->postJson("/chat/{$kaprodi->id}", [
+            'isi' => 'Ini foto revisinya',
+            'lampiran' => UploadedFile::fake()->image('revisi.png', 200, 200),
+        ])->assertOk()
+            ->assertJsonPath('pesan.lampiran_tipe', 'gambar')
+            ->assertJsonPath('pesan.lampiran_nama', 'revisi.png');
+
+        // 2. Kirim file dokumen tanpa teks
+        $this->actingAs($mhs)->postJson("/chat/{$kaprodi->id}", [
+            'lampiran' => UploadedFile::fake()->create('laporan.pdf', 150, 'application/pdf'),
+        ])->assertOk()
+            ->assertJsonPath('pesan.lampiran_tipe', 'file')
+            ->assertJsonPath('pesan.lampiran_nama', 'laporan.pdf');
+
+        // 3. Kirim pesan suara
+        $this->actingAs($kaprodi)->postJson("/chat/{$mhs->id}", [
+            'lampiran' => UploadedFile::fake()->create('pesan-suara.mp3', 80, 'audio/mpeg'),
+            'lampiran_tipe' => 'suara',
+        ])->assertOk()
+            ->assertJsonPath('pesan.lampiran_tipe', 'suara');
+
+        $pesanGambar = \App\Models\Pesan::where('lampiran_tipe', 'gambar')->first();
+        Storage::disk('local')->assertExists($pesanGambar->lampiran_path);
+
+        // Pengirim & penerima bisa akses; pihak ketiga ditolak
+        $this->actingAs($kaprodi)->get("/chat/lampiran/{$pesanGambar->id}")->assertOk();
+        $this->actingAs($orangLain)->get("/chat/lampiran/{$pesanGambar->id}")->assertForbidden();
+
+        // Tampil di halaman chat
+        $this->actingAs($kaprodi)->get("/chat?dengan={$mhs->id}")
+            ->assertOk()
+            ->assertSee('revisi.png')
+            ->assertSee('laporan.pdf')
+            ->assertSee('<audio controls', false);
+    }
 }
