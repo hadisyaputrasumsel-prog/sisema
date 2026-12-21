@@ -112,12 +112,9 @@
 </div>
 
 <div class="card">
-    <div class="baris antara">
-        <div>
-            <h2 style="margin:0">1. Generate &amp; Cetak Surat (TTD Dekan)</h2>
-            <p class="muted" style="margin:4px 0 0">Isi nomor surat, lampiran, dan nama Dekan fakultas, simpan, lalu klik <b>Generate &amp; Cetak Surat</b>.</p>
-        </div>
-        <a class="btn sek" target="_blank" href="{{ route('admin.surat.cetak', $s) }}">Generate &amp; Cetak Surat</a>
+    <div>
+        <h2 style="margin:0">1. Generate &amp; Cetak Surat (TTD Dekan)</h2>
+        <p class="muted" style="margin:4px 0 0">Isi nomor surat, lampiran, dan nama Dekan fakultas, simpan, lalu klik <b>Generate &amp; Cetak Surat</b>.</p>
     </div>
     <form method="POST" action="{{ route('admin.surat.draft', $s) }}" enctype="multipart/form-data" style="margin-top:14px">
         @csrf
