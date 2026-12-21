@@ -284,7 +284,7 @@ class AdminController extends Controller
         $periode = (string) ($request->query('periode') ?? '');
 
         $q = User::where('role', 'mahasiswa')
-            ->with(['prodi', 'pendaftaran'])
+            ->with(['prodi', 'pendaftaran', 'pendaftarans', 'suratPengantars'])
             ->latest();
 
         if ($prodi = $request->query('prodi_id')) {

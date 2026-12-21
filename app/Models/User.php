@@ -69,6 +69,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Pendaftaran::class)->latest();
     }
 
+    public function suratPengantars(): HasMany
+    {
+        return $this->hasMany(SuratPengantar::class)->latest();
+    }
+
     public function isRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);

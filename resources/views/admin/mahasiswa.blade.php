@@ -30,7 +30,7 @@
             <tr>
                 <th>Mahasiswa</th>
                 <th>Kontak (Email &amp; WhatsApp)</th>
-                <th>Pendaftaran Seminar</th>
+                <th>Aktivitas di SISEMA</th>
                 <th>Aksi</th>
             </tr>
             @foreach ($list as $m)
@@ -64,12 +64,30 @@
                     @endif
                 </td>
                 <td>
-                    @if ($p = $m->pendaftaran)
-                        @php $statusAdmin = ($p->status === 'terjadwal' && ! $p->dokumen_jadwal) ? 'terverifikasi' : $p->status; @endphp
-                        @include('partials.status', ['p' => $p, 'statusOverride' => $statusAdmin])
-                        <div class="muted" style="margin-top:4px">{{ $p->jenis }} · {{ $p->periode }}</div>
+                    @if ($m->suratPengantars->isEmpty() && $m->pendaftarans->isEmpty())
+                        <span class="muted">Belum ada aktivitas</span>
                     @else
-                        <span class="muted">Belum mendaftar</span>
+                        <div style="display:flex;flex-direction:column;gap:6px">
+                            @foreach ($m->suratPengantars as $sp)
+                                <div>
+                                    <a href="{{ route('admin.surat.show', $sp) }}" style="font-weight:600">Surat {{ $sp->jenis }}</a>
+                                    <span class="muted">· {{ $sp->instansi }}</span>
+                                    <div style="margin-top:2px"><span class="badge b-{{ $sp->statusWarna() }}">{{ $sp->statusLabel() }}</span></div>
+                                </div>
+                            @endforeach
+                            @foreach ($m->pendaftarans as $pd)
+                                @php $statusAdmin = ($pd->status === 'terjadwal' && ! $pd->dokumen_jadwal) ? 'terverifikasi' : $pd->status; @endphp
+                                <div>
+                                    <b>Seminar {{ $pd->jenis }}</b> <span class="muted">· {{ $pd->periode }}</span>
+                                    <div style="margin-top:2px">
+                                        @include('partials.status', ['p' => $pd, 'statusOverride' => $statusAdmin])
+                                        @if ($pd->hasil_status)
+                                            <span class="badge b-hijau">Nilai {{ $pd->hasil_nilai }}</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
                     @endif
                 </td>
                 <td style="white-space:nowrap">
@@ -79,6 +97,8 @@
                         @endif
                         @if ($m->pendaftaran)
                             <a class="btn sek kecil" href="{{ route('admin.show', [$m->pendaftaran, 'asal' => 'mahasiswa']) }}">Lihat berkas</a>
+                        @elseif ($m->suratPengantars->isNotEmpty())
+                            <a class="btn sek kecil" href="{{ route('admin.surat.show', $m->suratPengantars->first()) }}">Proses surat</a>
                         @endif
                     </div>
                 </td>
