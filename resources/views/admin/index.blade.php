@@ -36,7 +36,7 @@
 <div class="card">
     <div class="baris antara">
         <div class="baris" style="gap:10px">
-            <h1 style="margin:0">Verifikasi berkas pendaftaran</h1>
+            <h1 style="margin:0">Verifikasi berkas pendaftaran Seminar</h1>
             <button type="button" class="sek kecil" onclick="document.getElementById('modal-jenis-seminar').style.display='flex'">Kelola Jenis Seminar</button>
         </div>
         <form method="GET" class="baris">
