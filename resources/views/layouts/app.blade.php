@@ -33,13 +33,13 @@
             @endphp
             <nav>
                 <div style="position:relative" id="notif-wrapper">
-                    <button type="button" id="notif-toggle" aria-label="Notifikasi" onclick="document.getElementById('notif-dropdown').style.display = document.getElementById('notif-dropdown').style.display === 'block' ? 'none' : 'block'" style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;cursor:pointer;padding:0">
+                    <button type="button" id="notif-toggle" aria-label="Notifikasi" onclick="const d=document.getElementById('notif-dropdown');d.style.display=d.style.display==='block'?'none':'block'" style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;cursor:pointer;padding:0;flex-shrink:0">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
                         @if ($unreadCount > 0)
                             <span style="position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;line-height:1">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
                         @endif
                     </button>
-                    <div id="notif-dropdown" style="display:none;position:absolute;right:0;top:44px;width:340px;max-width:92vw;background:#fff;color:#0f172a;border-radius:12px;box-shadow:0 18px 40px rgba(15,23,42,.22);border:1px solid #e2e8f0;z-index:9998;overflow:hidden;text-align:left">
+                    <div id="notif-dropdown" class="notif-dropdown">
                         <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #e2e8f0;background:#f8fafc">
                             <b style="font-size:14px">Notifikasi @if($unreadCount > 0)({{ $unreadCount }})@endif</b>
                             @if ($unreadCount > 0)
