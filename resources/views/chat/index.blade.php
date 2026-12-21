@@ -45,7 +45,9 @@
                    class="chat-kontak {{ $lawan && $lawan->id === $k->id ? 'aktif' : '' }}"
                    data-nama="{{ mb_strtolower($k->name.' '.\App\Models\User::ROLES[$k->role].' '.($k->prodi?->nama ?? '')) }}">
                     @if ($k->fotoUrl())
-                        <img src="{{ $k->fotoUrl() }}" alt="{{ $k->name }}" style="width:36px;height:36px;border-radius:999px;object-fit:cover;flex-shrink:0;border:1px solid #cbd5e1">
+                        <img src="{{ $k->fotoUrl() }}" alt="{{ $k->name }}" title="Lihat foto profil"
+                             onclick="event.preventDefault();event.stopPropagation();lihatFotoProfil(@js($k->fotoUrl()), @js($k->name), @js(\App\Models\User::ROLES[$k->role].($k->prodi ? ' · '.$k->prodi->nama : '')))"
+                             style="width:36px;height:36px;border-radius:999px;object-fit:cover;flex-shrink:0;border:1px solid #cbd5e1;cursor:zoom-in">
                     @else
                         <div style="width:36px;height:36px;border-radius:999px;background:#e0f2fe;color:var(--biru);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">{{ $k->inisial() }}</div>
                     @endif
@@ -71,7 +73,9 @@
             <div class="chat-head">
                 <a href="{{ route('chat.index') }}" class="btn sek kecil chat-back">&larr; Kontak</a>
                 @if ($lawan->fotoUrl())
-                    <img src="{{ $lawan->fotoUrl() }}" alt="{{ $lawan->name }}" style="width:38px;height:38px;border-radius:999px;object-fit:cover;flex-shrink:0;border:1px solid #cbd5e1">
+                    <img src="{{ $lawan->fotoUrl() }}" alt="{{ $lawan->name }}" title="Lihat foto profil"
+                         onclick="lihatFotoProfil(@js($lawan->fotoUrl()), @js($lawan->name), @js(\App\Models\User::ROLES[$lawan->role].($lawan->prodi ? ' · '.$lawan->prodi->nama : '')))"
+                         style="width:38px;height:38px;border-radius:999px;object-fit:cover;flex-shrink:0;border:1px solid #cbd5e1;cursor:zoom-in">
                 @else
                     <div style="width:38px;height:38px;border-radius:999px;background:#e0f2fe;color:var(--biru);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">{{ $lawan->inisial() }}</div>
                 @endif
@@ -198,5 +202,38 @@
 
     setInterval(muatPesan, 4000);
     @endif
+
+    function lihatFotoProfil(url, nama, info) {
+        const modal = document.getElementById('modal-foto-chat');
+        const img = document.getElementById('modal-foto-img');
+        const title = document.getElementById('modal-foto-nama');
+        const sub = document.getElementById('modal-foto-info');
+        if (!modal || !img) return;
+        img.src = url;
+        img.alt = nama || 'Foto profil';
+        if (title) title.textContent = nama || '';
+        if (sub) sub.textContent = info || '';
+        modal.style.display = 'flex';
+    }
+
+    function tutupFotoProfil() {
+        const modal = document.getElementById('modal-foto-chat');
+        if (modal) modal.style.display = 'none';
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') tutupFotoProfil();
+    });
 </script>
+
+<div id="modal-foto-chat" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.72);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)tutupFotoProfil()">
+    <div style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:18px;box-shadow:0 20px 45px rgba(15,23,42,.35);text-align:center">
+        <img id="modal-foto-img" src="" alt="Foto Profil" style="width:100%;max-height:360px;object-fit:contain;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0">
+        <div id="modal-foto-nama" style="font-weight:700;font-size:16px;margin-top:12px"></div>
+        <div id="modal-foto-info" class="muted" style="font-size:13px;margin-top:2px"></div>
+        <div style="margin-top:14px">
+            <button type="button" class="sek kecil" onclick="tutupFotoProfil()">Tutup</button>
+        </div>
+    </div>
+</div>
 @endsection
