@@ -6,14 +6,14 @@
     .chat-list{border-right:1px solid #e2e8f0;display:flex;flex-direction:column;background:#f8fafc;min-height:0;height:100%;overflow:hidden}
     .chat-search{padding:12px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0}
     .chat-search input{margin:0}
-    .chat-kontaks{flex:1;min-height:0;overflow-y:auto}
+    .chat-kontaks{flex:1;min-height:0;overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
     .chat-kontak{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid #eef2f7;text-decoration:none;color:inherit;transition:background .12s}
     .chat-kontak:hover{background:#eff6ff;text-decoration:none}
     .chat-kontak.aktif{background:#e0f2fe;border-left:4px solid var(--biru)}
     .chat-room{display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden;background:#f1f5f9}
     .chat-head{padding:12px 16px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;flex-shrink:0}
     .chat-back{display:none}
-    .chat-msgs{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+    .chat-msgs{flex:1;min-height:0;overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;padding:16px;display:flex;flex-direction:column;gap:10px}
     .bubble{max-width:78%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.45;word-wrap:break-word;box-shadow:0 1px 2px rgba(15,23,42,.08)}
     .bubble.sendiri{align-self:flex-end;background:#0b5a8a;color:#fff;border-bottom-right-radius:4px}
     .bubble.lawan{align-self:flex-start;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-bottom-left-radius:4px}
@@ -117,8 +117,15 @@
         return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
     }
 
+    let lastRenderKey = '';
+
     function renderPesans(items) {
         if (!chatBox) return;
+        const key = items.map(p => `${p.id}:${p.dibaca ? 1 : 0}`).join(',');
+        if (key === lastRenderKey) return;
+        lastRenderKey = key;
+
+        const prevScrollTop = chatBox.scrollTop;
         const atBottom = chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 60;
         if (!items.length) {
             chatBox.innerHTML = '<div class="chat-empty">Mulai percakapan dengan <b>{{ e($lawan->name) }}</b>.</div>';
@@ -130,7 +137,11 @@
                 <div class="bubble-meta">${escapeHtml(p.waktu)}${p.sendiri ? ' · ' + (p.dibaca ? '✓✓' : '✓') : ''}</div>
             </div>
         `).join('');
-        if (atBottom) chatBox.scrollTop = chatBox.scrollHeight;
+        if (atBottom) {
+            chatBox.scrollTop = chatBox.scrollHeight;
+        } else {
+            chatBox.scrollTop = prevScrollTop;
+        }
     }
 
     async function muatPesan() {
