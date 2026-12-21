@@ -75,6 +75,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
         Route::post('/periode', [AdminController::class, 'simpanPeriode'])->name('periode.simpan');
+        Route::post('/jenis-seminar', [AdminController::class, 'tambahJenisSeminar'])->name('jenis_seminar.tambah');
+        Route::patch('/jenis-seminar', [AdminController::class, 'ubahJenisSeminar'])->name('jenis_seminar.ubah');
+        Route::delete('/jenis-seminar', [AdminController::class, 'hapusJenisSeminar'])->name('jenis_seminar.hapus');
         Route::get('/pendaftaran/{pendaftaran}', [AdminController::class, 'show'])->name('show');
         Route::post('/pendaftaran/{pendaftaran}/verifikasi', [AdminController::class, 'verifikasi'])->name('verifikasi');
         Route::post('/pendaftaran/{pendaftaran}/kembalikan', [AdminController::class, 'kembalikan'])->name('kembalikan');

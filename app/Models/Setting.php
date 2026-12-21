@@ -269,4 +269,125 @@ class Setting extends Model
 
         static::setValue('jenis_surat', json_encode(array_values($bersih), JSON_UNESCAPED_UNICODE));
     }
+
+    public static function jenisSeminarDefault(): array
+    {
+        return [
+            'KKL' => [
+                'nama' => 'KKL',
+                'dua_pembimbing' => false,
+                'berkas_fisik' => Pendaftaran::BERKAS,
+                'berkas_unggah' => Pendaftaran::BERKAS_UNGGAH,
+            ],
+            'Magang' => [
+                'nama' => 'Magang',
+                'dua_pembimbing' => false,
+                'berkas_fisik' => Pendaftaran::BERKAS,
+                'berkas_unggah' => Pendaftaran::BERKAS_UNGGAH,
+            ],
+            'Proposal Skripsi' => [
+                'nama' => 'Proposal Skripsi',
+                'dua_pembimbing' => true,
+                'berkas_fisik' => [
+                    'Menunjukkan lembar Konsultasi persetujuan ujian Proposal Skripsi dari Dosen Pembimbing 1 & 2',
+                    'Membawa 2 eksemplar draft Proposal Skripsi',
+                    'Membawa Berita Acara dan print-out lembar penilaian ujian Proposal Skripsi',
+                ],
+                'berkas_unggah' => [
+                    'File lembar Konsultasi persetujuan ujian Proposal Skripsi dari Dosen Pembimbing 1 & 2',
+                    'File draft Proposal Skripsi',
+                ],
+            ],
+            'Skripsi' => [
+                'nama' => 'Skripsi',
+                'dua_pembimbing' => true,
+                'berkas_fisik' => [
+                    'Menunjukkan lembar Konsultasi persetujuan ujian Skripsi dari Dosen Pembimbing 1 & 2',
+                    'Membawa 2 eksemplar draft Skripsi',
+                    'Membawa Berita Acara dan print-out lembar penilaian ujian Skripsi',
+                ],
+                'berkas_unggah' => [
+                    'File lembar Konsultasi persetujuan ujian Skripsi dari Dosen Pembimbing 1 & 2',
+                    'File draft Skripsi',
+                ],
+            ],
+        ];
+    }
+
+    public static function jenisSeminar(): array
+    {
+        $default = static::jenisSeminarDefault();
+
+        try {
+            if (! Schema::hasTable('settings')) {
+                return $default;
+            }
+            $raw = static::getValue('jenis_seminar');
+            if ($raw === null) {
+                return $default;
+            }
+            $data = json_decode($raw, true);
+            if (! is_array($data) || empty($data)) {
+                return $default;
+            }
+
+            $bersih = [];
+            foreach ($data as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $nama = trim((string) ($item['nama'] ?? ''));
+                if ($nama === '') {
+                    continue;
+                }
+                $unggah = array_values(array_filter(array_map('trim', (array) ($item['berkas_unggah'] ?? [])), fn ($v) => $v !== ''));
+                $fisik = array_values(array_filter(array_map('trim', (array) ($item['berkas_fisik'] ?? [])), fn ($v) => $v !== ''));
+                $bersih[$nama] = [
+                    'nama' => $nama,
+                    'dua_pembimbing' => (bool) ($item['dua_pembimbing'] ?? false),
+                    'berkas_unggah' => ! empty($unggah) ? $unggah : [
+                        'File lembar Konsultasi persetujuan ujian '.$nama.' dari Dosen Pembimbing',
+                        'File draft laporan '.$nama,
+                    ],
+                    'berkas_fisik' => ! empty($fisik) ? $fisik : [
+                        'Menunjukkan lembar Konsultasi persetujuan ujian '.$nama.' dari Dosen Pembimbing',
+                        'Membawa 2 eksemplar draft laporan '.$nama,
+                        'Membawa Berita Acara dan print-out lembar penilaian ujian '.$nama,
+                    ],
+                ];
+            }
+
+            return ! empty($bersih) ? $bersih : $default;
+        } catch (\Throwable) {
+            return $default;
+        }
+    }
+
+    public static function simpanJenisSeminar(array $items): void
+    {
+        $bersih = [];
+        foreach ($items as $item) {
+            $nama = trim((string) ($item['nama'] ?? ''));
+            if ($nama === '') {
+                continue;
+            }
+            $unggah = array_values(array_filter(array_map('trim', (array) ($item['berkas_unggah'] ?? [])), fn ($v) => $v !== ''));
+            $fisik = array_values(array_filter(array_map('trim', (array) ($item['berkas_fisik'] ?? [])), fn ($v) => $v !== ''));
+            $bersih[$nama] = [
+                'nama' => $nama,
+                'dua_pembimbing' => (bool) ($item['dua_pembimbing'] ?? false),
+                'berkas_unggah' => ! empty($unggah) ? $unggah : [
+                    'File lembar Konsultasi persetujuan ujian '.$nama.' dari Dosen Pembimbing',
+                    'File draft laporan '.$nama,
+                ],
+                'berkas_fisik' => ! empty($fisik) ? $fisik : [
+                    'Menunjukkan lembar Konsultasi persetujuan ujian '.$nama.' dari Dosen Pembimbing',
+                    'Membawa 2 eksemplar draft laporan '.$nama,
+                    'Membawa Berita Acara dan print-out lembar penilaian ujian '.$nama,
+                ],
+            ];
+        }
+
+        static::setValue('jenis_seminar', json_encode(array_values($bersih), JSON_UNESCAPED_UNICODE));
+    }
 }

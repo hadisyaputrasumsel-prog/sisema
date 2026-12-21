@@ -4,7 +4,8 @@
 @php
     $terakhir = $riwayat->first();
     $jenisDipakai = $riwayat->where('periode', $periodeAktif)->pluck('jenis')->all();
-    $jenisDefault = collect(\App\Models\Pendaftaran::JENIS)->first(fn ($j) => ! in_array($j, $jenisDipakai, true)) ?? 'KKL';
+    $daftarJenisSeminar = \App\Models\Pendaftaran::daftarJenis();
+    $jenisDefault = collect($daftarJenisSeminar)->first(fn ($j) => ! in_array($j, $jenisDipakai, true)) ?? ($daftarJenisSeminar[0] ?? 'KKL');
     $v = $p ?? new \App\Models\Pendaftaran([
         'nama' => $terakhir?->nama ?? $user->name,
         'nim' => $terakhir?->nim ?? $user->nim,
@@ -142,7 +143,11 @@
                 <input type="hidden" name="prodi_id" value="{{ $user->prodi_id ?? $v->prodi_id }}"></div>
             <div><label>Semester</label><input name="semester" type="number" min="1" max="14" value="{{ old('semester', $v->semester) }}" required></div>
             <div><label>Jenis</label>
-                <select name="jenis" id="jenis-seminar" onchange="toggleJenisSeminar()">@foreach (\App\Models\Pendaftaran::JENIS as $j)<option @selected(old('jenis', $v->jenis) === $j)>{{ $j }}</option>@endforeach</select></div>
+                <select name="jenis" id="jenis-seminar" onchange="toggleJenisSeminar()">
+                    @foreach (\App\Models\Pendaftaran::konfigJenis() as $j => $cfg)
+                        <option value="{{ $j }}" data-dua-pembimbing="{{ $cfg['dua_pembimbing'] ? '1' : '0' }}" @selected(old('jenis', $v->jenis) === $j)>{{ $j }}</option>
+                    @endforeach
+                </select></div>
             <div><label>No. HP / WhatsApp</label><input name="no_hp" value="{{ old('no_hp', $v->no_hp) }}" required></div>
         </div>
         <label id="label-pembimbing-1">Dosen pembimbing</label>
@@ -176,12 +181,17 @@
         <textarea name="judul" required>{{ old('judul', $v->judul) }}</textarea>
         </fieldset>
 
+        @php
+            $petaBerkasUnggah = collect(\App\Models\Pendaftaran::daftarJenis())
+                ->mapWithKeys(fn ($j) => [$j => \App\Models\Pendaftaran::berkasUnggahUntuk($j)]);
+            $maksBerkas = max(1, $petaBerkasUnggah->map(fn ($arr) => count($arr))->max() ?? 3);
+        @endphp
         <div style="margin-top:16px">
             <label style="font-size:15px">Unggah Dokumen Persyaratan (PDF, JPG, atau PNG · maks. 5 MB per file)</label>
             <div class="ceklist" style="margin-top:8px">
-                @foreach (\App\Models\Pendaftaran::berkasUnggahUntuk('KKL') as $i => $b)
+                @for ($i = 0; $i < $maksBerkas; $i++)
                     <div id="berkas-slot-{{ $i }}" style="padding:10px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:8px">
-                        <div style="margin-bottom:6px"><b>{{ $i + 1 }}.</b> <span id="berkas-label-{{ $i }}">{{ $b }}</span></div>
+                        <div style="margin-bottom:6px"><b>{{ $i + 1 }}.</b> <span id="berkas-label-{{ $i }}">Dokumen {{ $i + 1 }}</span></div>
                         @if ($p && !empty($p->berkas[$i]))
                             <div style="margin-bottom:6px"><a class="btn sek kecil" target="_blank" href="{{ route('berkas.lihat', [$p, $i]) }}">Lihat file terunggah</a></div>
                         @endif
@@ -189,7 +199,7 @@
                             <input type="file" id="berkas-input-{{ $i }}" name="berkas[{{ $i }}]" accept=".pdf,.jpg,.jpeg,.png" style="margin-bottom:0">
                         @endunless
                     </div>
-                @endforeach
+                @endfor
             </div>
         </div>
         @unless ($kunci)
@@ -199,16 +209,15 @@
         @endunless
     </form>
 </div>
-@php
-    $petaBerkasUnggah = collect(\App\Models\Pendaftaran::JENIS)
-        ->mapWithKeys(fn ($j) => [$j => \App\Models\Pendaftaran::berkasUnggahUntuk($j)]);
-@endphp
 <script>
     const petaBerkasUnggah = @json($petaBerkasUnggah);
+    const maksBerkas = {{ $maksBerkas }};
 
     function toggleJenisSeminar() {
-        const jenis = document.getElementById('jenis-seminar')?.value || 'KKL';
-        const isSkripsi = jenis === 'Proposal Skripsi' || jenis === 'Skripsi';
+        const sel = document.getElementById('jenis-seminar');
+        const opt = sel?.options[sel.selectedIndex];
+        const jenis = sel?.value || 'KKL';
+        const isSkripsi = opt ? opt.dataset.duaPembimbing === '1' : (jenis === 'Proposal Skripsi' || jenis === 'Skripsi');
         const wrap = document.getElementById('wrap-pembimbing-2');
         const sel2 = document.getElementById('dosen_pembimbing_2_id');
         const lbl1 = document.getElementById('label-pembimbing-1');
@@ -216,8 +225,8 @@
         if (sel2) sel2.required = isSkripsi;
         if (lbl1) lbl1.textContent = isSkripsi ? 'Dosen pembimbing 1' : 'Dosen pembimbing';
 
-        const daftar = petaBerkasUnggah[jenis] || petaBerkasUnggah['KKL'] || [];
-        for (let i = 0; i < 3; i++) {
+        const daftar = petaBerkasUnggah[jenis] || Object.values(petaBerkasUnggah)[0] || [];
+        for (let i = 0; i < maksBerkas; i++) {
             const slot = document.getElementById('berkas-slot-' + i);
             const lbl = document.getElementById('berkas-label-' + i);
             const inp = document.getElementById('berkas-input-' + i);

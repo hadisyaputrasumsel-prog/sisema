@@ -57,7 +57,7 @@ class KaprodiController extends Controller
             ->groupBy('pendaftarans.jenis')
             ->pluck('n', 'pendaftarans.jenis');
 
-        if ($jenis !== '' && in_array($jenis, Pendaftaran::JENIS, true)) {
+        if ($jenis !== '' && in_array($jenis, Pendaftaran::daftarJenis(), true)) {
             $qList->where('pendaftarans.jenis', $jenis);
         }
 

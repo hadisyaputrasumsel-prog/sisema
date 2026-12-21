@@ -23,8 +23,30 @@ class Pendaftaran extends Model
         'File draft laporan KKL / Magang',
     ];
 
+    public static function konfigJenis(): array
+    {
+        return Setting::jenisSeminar();
+    }
+
+    public static function daftarJenis(): array
+    {
+        return array_keys(static::konfigJenis());
+    }
+
+    public static function butuhDuaPembimbing(?string $jenis): bool
+    {
+        $cfg = static::konfigJenis()[$jenis ?? ''] ?? null;
+
+        return $cfg ? (bool) $cfg['dua_pembimbing'] : in_array($jenis, ['Proposal Skripsi', 'Skripsi'], true);
+    }
+
     public static function berkasUntuk(?string $jenis): array
     {
+        $cfg = static::konfigJenis()[$jenis ?? ''] ?? null;
+        if ($cfg && ! empty($cfg['berkas_fisik'])) {
+            return $cfg['berkas_fisik'];
+        }
+
         return match ($jenis) {
             'Proposal Skripsi' => [
                 'Menunjukkan lembar Konsultasi persetujuan ujian Proposal Skripsi dari Dosen Pembimbing 1 & 2',
@@ -42,6 +64,11 @@ class Pendaftaran extends Model
 
     public static function berkasUnggahUntuk(?string $jenis): array
     {
+        $cfg = static::konfigJenis()[$jenis ?? ''] ?? null;
+        if ($cfg && ! empty($cfg['berkas_unggah'])) {
+            return $cfg['berkas_unggah'];
+        }
+
         return match ($jenis) {
             'Proposal Skripsi' => [
                 'File lembar Konsultasi persetujuan ujian Proposal Skripsi dari Dosen Pembimbing 1 & 2',

@@ -1714,4 +1714,52 @@ class AlurSeminarTest extends TestCase
 
         $this->assertArrayNotHasKey('Observasi Lapangan', \App\Models\SuratPengantar::daftarJenis());
     }
+
+    public function test_admin_tambah_ubah_hapus_jenis_pendaftaran_seminar(): void
+    {
+        Storage::fake('local');
+
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $admin = User::where('role', 'admin')->first();
+        $dosens = Dosen::where('prodi_id', $prodi->id)->take(2)->get();
+        $mhs = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        // 1. Admin menambah jenis seminar baru
+        $this->actingAs($admin)->from('/admin')->post('/admin/jenis-seminar', [
+            'nama' => 'Seminar Hasil',
+            'dua_pembimbing' => '1',
+            'berkas_unggah_teks' => "File persetujuan Seminar Hasil\nFile draft Seminar Hasil",
+        ])->assertRedirect('/admin')->assertSessionHas('ok');
+
+        // Mahasiswa melihat pilihan jenis baru dan bisa mendaftar
+        $this->actingAs($mhs)->get('/mahasiswa')
+            ->assertOk()
+            ->assertSee('Seminar Hasil');
+
+        $this->actingAs($mhs)->post('/mahasiswa/pendaftaran', $this->dataForm([
+            'jenis' => 'Seminar Hasil',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+            'dosen_pembimbing_2_id' => $dosens[1]->id,
+        ]))->assertRedirect('/mahasiswa')->assertSessionHas('ok');
+
+        // 2. Admin mengubah nama jenis seminar -> pendaftaran lama ikut ter-update
+        $this->actingAs($admin)->from('/admin')->patch('/admin/jenis-seminar', [
+            'nama_lama' => 'Seminar Hasil',
+            'nama' => 'Kolokium',
+            'dua_pembimbing' => '1',
+            'berkas_unggah_teks' => "File persetujuan Kolokium\nFile draft Kolokium",
+        ])->assertRedirect('/admin')->assertSessionHas('ok');
+
+        $this->assertDatabaseHas('pendaftarans', [
+            'user_id' => $mhs->id,
+            'jenis' => 'Kolokium',
+        ]);
+
+        // 3. Admin menghapus jenis seminar
+        $this->actingAs($admin)->from('/admin')->delete('/admin/jenis-seminar', [
+            'nama' => 'Kolokium',
+        ])->assertRedirect('/admin')->assertSessionHas('ok');
+
+        $this->assertNotContains('Kolokium', \App\Models\Pendaftaran::daftarJenis());
+    }
 }

@@ -80,7 +80,7 @@ class AdminController extends Controller
             'periode' => $periode,
             'prodiId' => $prodiId,
             'jenis' => $jenis,
-            'jenisList' => Pendaftaran::JENIS,
+            'jenisList' => Pendaftaran::daftarJenis(),
             'prodis' => Prodi::orderBy('nama')->get(),
             'ba' => $ba,
             'periodeAktif' => $periodeAktif,
@@ -98,6 +98,91 @@ class AdminController extends Controller
         Setting::setValue('periode_aktif', trim($data['periode_aktif']));
 
         return back()->with('ok', 'Periode aktif berhasil diubah menjadi '.trim($data['periode_aktif']).'.');
+    }
+
+    public function tambahJenisSeminar(Request $request)
+    {
+        $data = $request->validate([
+            'nama' => ['required', 'string', 'max:80'],
+            'dua_pembimbing' => ['nullable', 'boolean'],
+            'berkas_unggah_teks' => ['nullable', 'string', 'max:2000'],
+        ], [], ['nama' => 'nama jenis seminar']);
+
+        $nama = trim($data['nama']);
+        $jenis = Setting::jenisSeminar();
+        if (isset($jenis[$nama])) {
+            return back()->withErrors(['nama' => 'Jenis pendaftaran seminar "'.$nama.'" sudah ada.']);
+        }
+
+        $unggah = preg_split('/\r\n|\r|\n/', (string) ($data['berkas_unggah_teks'] ?? '')) ?: [];
+        $jenis[$nama] = [
+            'nama' => $nama,
+            'dua_pembimbing' => $request->boolean('dua_pembimbing'),
+            'berkas_unggah' => $unggah,
+            'berkas_fisik' => [],
+        ];
+        Setting::simpanJenisSeminar($jenis);
+
+        return back()->with('ok', 'Jenis pendaftaran seminar "'.$nama.'" berhasil ditambahkan.');
+    }
+
+    public function ubahJenisSeminar(Request $request)
+    {
+        $data = $request->validate([
+            'nama_lama' => ['required', 'string', 'max:80'],
+            'nama' => ['required', 'string', 'max:80'],
+            'dua_pembimbing' => ['nullable', 'boolean'],
+            'berkas_unggah_teks' => ['nullable', 'string', 'max:2000'],
+        ], [], ['nama' => 'nama jenis seminar']);
+
+        $namaLama = trim($data['nama_lama']);
+        $namaBaru = trim($data['nama']);
+        $jenis = Setting::jenisSeminar();
+
+        if (! isset($jenis[$namaLama])) {
+            return back()->withErrors(['nama' => 'Jenis seminar yang akan diubah tidak ditemukan.']);
+        }
+        if ($namaBaru !== $namaLama && isset($jenis[$namaBaru])) {
+            return back()->withErrors(['nama' => 'Jenis pendaftaran seminar "'.$namaBaru.'" sudah digunakan.']);
+        }
+
+        $unggah = preg_split('/\r\n|\r|\n/', (string) ($data['berkas_unggah_teks'] ?? '')) ?: [];
+        $hasil = [];
+        foreach ($jenis as $k => $item) {
+            if ($k === $namaLama) {
+                $hasil[$namaBaru] = [
+                    'nama' => $namaBaru,
+                    'dua_pembimbing' => $request->boolean('dua_pembimbing'),
+                    'berkas_unggah' => ! empty(array_filter(array_map('trim', $unggah))) ? $unggah : ($item['berkas_unggah'] ?? []),
+                    'berkas_fisik' => $namaBaru === $namaLama ? ($item['berkas_fisik'] ?? []) : [],
+                ];
+            } else {
+                $hasil[$k] = $item;
+            }
+        }
+        Setting::simpanJenisSeminar($hasil);
+
+        if ($namaBaru !== $namaLama) {
+            Pendaftaran::where('jenis', $namaLama)->update(['jenis' => $namaBaru]);
+        }
+
+        return back()->with('ok', 'Jenis pendaftaran seminar berhasil diperbarui.');
+    }
+
+    public function hapusJenisSeminar(Request $request)
+    {
+        $data = $request->validate(['nama' => ['required', 'string', 'max:80']]);
+        $nama = trim($data['nama']);
+        $jenis = Setting::jenisSeminar();
+
+        if (count($jenis) <= 1) {
+            return back()->withErrors(['nama' => 'Minimal harus ada 1 jenis pendaftaran seminar yang aktif.']);
+        }
+
+        unset($jenis[$nama]);
+        Setting::simpanJenisSeminar($jenis);
+
+        return back()->with('ok', 'Jenis pendaftaran seminar "'.$nama.'" berhasil dihapus.');
     }
 
     public function show(Pendaftaran $pendaftaran)
@@ -318,7 +403,7 @@ class AdminController extends Controller
             'prodis' => Prodi::orderBy('nama')->get(),
             'jenis' => $jenis,
             'periode' => $periode,
-            'jenisList' => Pendaftaran::JENIS,
+            'jenisList' => Pendaftaran::daftarJenis(),
             'periodes' => $periodes,
         ]);
     }

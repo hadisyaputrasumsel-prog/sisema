@@ -149,13 +149,14 @@
             'sort' => $sort !== '' ? $sort : null,
         ]));
         $pakaiGroupJenis = $jenis === '' && $group === 'jenis';
+        $daftarJenisSeminar = \App\Models\Pendaftaran::daftarJenis();
         $groupedList = $pakaiGroupJenis
-            ? collect(\App\Models\Pendaftaran::JENIS)
+            ? collect($daftarJenisSeminar)
                 ->mapWithKeys(fn ($j) => [$j => $list->where('jenis', $j)->values()])
                 ->filter(fn ($items) => $items->isNotEmpty())
                 ->when(
-                    $list->whereNotIn('jenis', \App\Models\Pendaftaran::JENIS)->isNotEmpty(),
-                    fn ($c) => $c->put('Lainnya', $list->whereNotIn('jenis', \App\Models\Pendaftaran::JENIS)->values())
+                    $list->whereNotIn('jenis', $daftarJenisSeminar)->isNotEmpty(),
+                    fn ($c) => $c->put('Lainnya', $list->whereNotIn('jenis', $daftarJenisSeminar)->values())
                 )
             : collect(['' => $list]);
     @endphp
@@ -163,7 +164,7 @@
         <div class="baris" style="gap:6px;flex-wrap:wrap">
             <span class="muted" style="font-size:13px;font-weight:600;margin-right:2px">Jenis:</span>
             <a href="{{ $jenisUrl('') }}" class="btn {{ $jenis === '' ? '' : 'sek' }} kecil">Semua ({{ $totalJenisAktif }})</a>
-            @foreach (\App\Models\Pendaftaran::JENIS as $j)
+            @foreach ($daftarJenisSeminar as $j)
                 @php $cntJ = $jenisCounts[$j] ?? 0; @endphp
                 @if ($cntJ > 0 || $jenis === $j)
                     <a href="{{ $jenisUrl($j) }}" class="btn {{ $jenis === $j ? '' : 'sek' }} kecil">{{ $j }} ({{ $cntJ }})</a>

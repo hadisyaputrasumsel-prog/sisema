@@ -62,18 +62,19 @@ class MahasiswaController extends Controller
 
         $berkasList = Pendaftaran::berkasUntuk($request->input('jenis'));
         $berkasUnggah = Pendaftaran::berkasUnggahUntuk($request->input('jenis'));
+        $butuhPembimbing2 = Pendaftaran::butuhDuaPembimbing($request->input('jenis'));
 
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'nim' => ['required', 'string', 'max:30'],
             'prodi_id' => ['required', 'exists:prodis,id'],
             'semester' => ['required', 'integer', 'between:1,14'],
-            'jenis' => ['required', Rule::in(Pendaftaran::JENIS)],
+            'jenis' => ['required', Rule::in(Pendaftaran::daftarJenis())],
             'no_hp' => ['required', 'string', 'max:20'],
             'dosen_pembimbing_id' => ['required', Rule::exists('dosens', 'id')->where('aktif', true)],
             'dosen_pembimbing_2_id' => [
                 'nullable',
-                'required_if:jenis,Proposal Skripsi,Skripsi',
+                ...($butuhPembimbing2 ? ['required'] : []),
                 'different:dosen_pembimbing_id',
                 Rule::exists('dosens', 'id')->where('aktif', true),
             ],
@@ -81,7 +82,7 @@ class MahasiswaController extends Controller
             'berkas' => ['nullable', 'array', 'max:'.count($berkasUnggah)],
             'berkas.*' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ], [
-            'dosen_pembimbing_2_id.required_if' => 'Dosen pembimbing 2 wajib dipilih untuk Proposal Skripsi dan Skripsi.',
+            'dosen_pembimbing_2_id.required' => 'Dosen pembimbing 2 wajib dipilih untuk '.$request->input('jenis').'.',
             'dosen_pembimbing_2_id.different' => 'Dosen pembimbing 2 tidak boleh sama dengan pembimbing 1.',
             'berkas.*.mimes' => 'Berkas harus berupa file PDF, JPG, atau PNG.',
             'berkas.*.max' => 'Ukuran setiap berkas maksimal 5 MB.',
@@ -89,7 +90,7 @@ class MahasiswaController extends Controller
             'prodi_id' => 'program studi', 'no_hp' => 'nomor HP', 'dosen_pembimbing_id' => 'dosen pembimbing 1', 'dosen_pembimbing_2_id' => 'dosen pembimbing 2', 'judul' => 'judul laporan',
         ]);
 
-        if (! in_array($data['jenis'], ['Proposal Skripsi', 'Skripsi'], true)) {
+        if (! $butuhPembimbing2) {
             $data['dosen_pembimbing_2_id'] = null;
         }
 
