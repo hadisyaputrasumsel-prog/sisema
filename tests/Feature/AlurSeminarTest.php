@@ -1291,4 +1291,45 @@ class AlurSeminarTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $mhs->id]);
         $this->assertDatabaseMissing('pendaftarans', ['id' => $p->id]);
     }
+
+    public function test_chat_antar_akun_dan_auto_baca(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $mhs = User::factory()->create(['name' => 'Rafi Chat', 'role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        // Mahasiswa membuka /chat dan melihat kontak Admin
+        $this->actingAs($mhs)->get('/chat')
+            ->assertOk()
+            ->assertSee('Ruang Chat SISEMA')
+            ->assertSee($admin->name);
+
+        // Mahasiswa mengirim pesan ke Admin
+        $this->actingAs($mhs)->postJson("/chat/{$admin->id}", [
+            'isi' => 'Permisi admin, berkas saya sudah diunggah.',
+        ])->assertOk()->assertJsonPath('pesan.isi', 'Permisi admin, berkas saya sudah diunggah.');
+
+        $pesan = \App\Models\Pesan::first();
+        $this->assertNotNull($pesan);
+        $this->assertNull($pesan->dibaca_pada);
+
+        // Admin membuka percakapan -> pesan otomatis ditandai dibaca, lalu Admin membalas
+        $this->actingAs($admin)->get("/chat?dengan={$mhs->id}")
+            ->assertOk()
+            ->assertSee('Permisi admin, berkas saya sudah diunggah.');
+
+        $this->assertNotNull($pesan->fresh()->dibaca_pada);
+
+        $this->actingAs($admin)->getJson("/chat/{$mhs->id}/pesan")
+            ->assertOk()
+            ->assertJsonCount(1, 'pesans');
+
+        $this->actingAs($admin)->post("/chat/{$mhs->id}", [
+            'isi' => 'Baik, sedang kami periksa.',
+        ])->assertRedirect(route('chat.index', ['dengan' => $mhs->id]));
+
+        $this->actingAs($mhs)->get("/chat?dengan={$admin->id}")
+            ->assertOk()
+            ->assertSee('Baik, sedang kami periksa.');
+    }
 }

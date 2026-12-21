@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\KaprodiController;
 use App\Http\Controllers\MahasiswaController;
@@ -101,6 +102,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Unduh surat pengantar bertanda tangan & cap Dekan
     Route::get('/surat-pengantar/{surat}/unduh', [SuratPengantarController::class, 'unduh'])->name('surat.unduh');
+
+    // Chat antar akun (Mahasiswa, Dosen, Kaprodi, Admin)
+    Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::get('/chat/{lawan}/pesan', [ChatController::class, 'pesan'])->name('chat.pesan');
+    Route::post('/chat/{lawan}', [ChatController::class, 'kirim'])->name('chat.kirim');
 
     // Dokumen checklist hanya bisa dicetak oleh admin
     Route::get('/cetak/checklist/{pendaftaran}', [AdminController::class, 'cetak'])->middleware('role:admin')->name('cetak.checklist');
