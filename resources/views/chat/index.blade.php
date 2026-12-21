@@ -22,11 +22,13 @@
     .chat-form input{margin:0;flex:1}
     .chat-empty{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#64748b}
     @media(max-width:768px){
-        .chat-shell{grid-template-columns:1fr;height:calc(100vh - 150px);min-height:460px;max-height:none}
+        .chat-shell{grid-template-columns:1fr;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:440px;max-height:none}
         .chat-shell.ada-room .chat-list{display:none}
         .chat-shell:not(.ada-room) .chat-room{display:none}
         .chat-back{display:inline-flex}
         .bubble{max-width:86%}
+        .chat-form{padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px));gap:6px}
+        .chat-form input{min-width:0}
     }
 </style>
 

@@ -635,7 +635,9 @@ footer.foot {
     .sidebar-nav a {
         flex: 1 1 auto;
         text-align: center;
-        padding: 8px 10px;
+        padding: 7px 10px;
+        font-size: 13px;
+        white-space: nowrap;
     }
 
     .card {
@@ -688,12 +690,16 @@ footer.foot {
 
     header.top nav {
         width: 100%;
-        justify-content: space-between;
+        justify-content: flex-start;
         gap: 8px;
+        flex-wrap: nowrap;
     }
 
     header.top nav .user-pill {
-        max-width: 55vw;
+        flex: 1;
+        min-width: 0;
+        width: auto;
+        max-width: none;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -705,9 +711,11 @@ footer.foot {
         position: fixed;
         left: 12px;
         right: 12px;
-        top: 108px;
+        top: 112px;
         width: auto;
         max-width: none;
+        max-height: calc(100dvh - 132px);
+        overflow-y: auto;
         z-index: 9999;
     }
 
@@ -726,7 +734,12 @@ footer.foot {
     }
 
     .baris form {
-        width: 100%;
+        width: auto;
+        max-width: 100%;
+    }
+
+    footer.foot {
+        padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     }
 
     .tabs a {
