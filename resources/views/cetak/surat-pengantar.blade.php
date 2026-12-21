@@ -5,6 +5,12 @@
     $tglSurat = $s->tanggal_surat ?? now();
     $fakultas = $s->prodi?->fakultas ?? config('sipsem.fakultas');
     $periodeAktif = \App\Models\Setting::periodeAktif();
+    $ttdDekanDataUri = null;
+    $ttdDekanPath = \App\Models\Setting::getValue('dekan_ttd_'.md5((string) $fakultas));
+    if ($ttdDekanPath && \Illuminate\Support\Facades\Storage::disk('local')->exists($ttdDekanPath)) {
+        $ttdDekanMime = \Illuminate\Support\Facades\Storage::disk('local')->mimeType($ttdDekanPath) ?: 'image/png';
+        $ttdDekanDataUri = 'data:'.$ttdDekanMime.';base64,'.base64_encode(\Illuminate\Support\Facades\Storage::disk('local')->get($ttdDekanPath));
+    }
 @endphp
 <style>
     .meta-surat{margin-top:16px;width:100%;border-collapse:collapse;font-size:11.5pt}
@@ -58,7 +64,12 @@
 
     <div class="ttd-dekan">
         Mengetahui<br>
-        Dekan,<br><br><br><br><br>
+        Dekan,<br>
+        @if ($ttdDekanDataUri)
+            <img src="{{ $ttdDekanDataUri }}" alt="Tanda Tangan Dekan" style="display:block;max-height:70px;max-width:190px;object-fit:contain;margin:6px 0">
+        @else
+            <br><br><br><br>
+        @endif
         <u>{{ $s->nama_dekan ?: '........................................' }}</u>
         @if ($s->nidn_dekan)
             <br>NIDN. {{ $s->nidn_dekan }}
@@ -133,7 +144,12 @@
 
     <div class="ttd-dekan">
         Mengetahui,<br>
-        <b>Dekan {{ $fakultas }}</b><br><br><br><br><br>
+        <b>Dekan {{ $fakultas }}</b><br>
+        @if ($ttdDekanDataUri)
+            <img src="{{ $ttdDekanDataUri }}" alt="Tanda Tangan Dekan" style="display:block;max-height:70px;max-width:190px;object-fit:contain;margin:6px 0">
+        @else
+            <br><br><br><br>
+        @endif
         <u><b>{{ $s->nama_dekan ?: '........................................' }}</b></u>
         @if ($s->nidn_dekan)
             <br>NIDN. {{ $s->nidn_dekan }}

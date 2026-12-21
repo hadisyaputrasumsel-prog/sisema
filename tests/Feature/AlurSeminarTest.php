@@ -1185,13 +1185,14 @@ class AlurSeminarTest extends TestCase
         $this->assertSame('menunggu', $surat->status);
         Notification::assertSentTo($admin, NotifikasiSuratPengantar::class, fn ($n) => $n->event === 'pengajuan_baru');
 
-        // 2. Admin menyimpan nomor surat & Dekan, lalu generate/cetak surat
+        // 2. Admin menyimpan nomor surat, Dekan & scan TTD Dekan, lalu generate/cetak surat
         $this->actingAs($admin)->get('/admin/surat-pengantar')->assertOk()->assertSee('Dinas Kominfo Kota Palembang');
         $this->actingAs($admin)->post("/admin/surat-pengantar/{$surat->id}/simpan-draft", [
             'nomor_surat' => '015/FIK-USS/XII/2026',
             'tanggal_surat' => '2026-12-21',
             'nama_dekan' => 'Dr. Hadi Syaputra, S.Kom., M.Kom',
             'nidn_dekan' => '7363761662130133',
+            'ttd_dekan' => UploadedFile::fake()->image('ttd-dekan.png', 200, 80),
         ])->assertRedirect();
 
         $this->actingAs($admin)->get("/admin/surat-pengantar/{$surat->id}/cetak")
@@ -1199,7 +1200,8 @@ class AlurSeminarTest extends TestCase
             ->assertSee('015/FIK-USS/XII/2026')
             ->assertSee('Permohonan Izin Penelitian')
             ->assertSee('Dekan,')
-            ->assertSee('Dr. Hadi Syaputra, S.Kom., M.Kom');
+            ->assertSee('Dr. Hadi Syaputra, S.Kom., M.Kom')
+            ->assertSee('data:image/png;base64,', false);
 
         // 3. Admin mengunggah scan surat bertanda tangan & cap Dekan, kirim ke mahasiswa
         $this->actingAs($admin)->post("/admin/surat-pengantar/{$surat->id}/kirim", [

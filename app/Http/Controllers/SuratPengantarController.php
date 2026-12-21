@@ -136,12 +136,25 @@ class SuratPengantarController extends Controller
             $jumlahQuery->where('jenis', $jenis);
         }
 
+        $prodis = Prodi::orderBy('nama')->get();
+        $fakultasTtd = $prodis->pluck('fakultas')->filter()->unique()->values()->map(function ($fak) {
+            $key = md5((string) $fak);
+            $path = Setting::getValue('dekan_ttd_'.$key);
+
+            return [
+                'nama' => $fak,
+                'key' => $key,
+                'ada' => $path && Storage::disk('local')->exists($path),
+            ];
+        });
+
         return view('admin.surat-index', [
             'list' => $q->paginate(20)->withQueryString(),
             'status' => $status,
             'prodiId' => $prodiId,
             'jenis' => $jenis,
-            'prodis' => Prodi::orderBy('nama')->get(),
+            'prodis' => $prodis,
+            'fakultasTtd' => $fakultasTtd,
             'jumlah' => $jumlahQuery->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
         ]);
     }
@@ -149,10 +162,15 @@ class SuratPengantarController extends Controller
     public function adminShow(SuratPengantar $surat)
     {
         $surat->load(['prodi', 'pemroses']);
-        $fakultasKey = md5((string) ($surat->prodi?->fakultas ?? 'umum'));
+        $fakultas = (string) ($surat->prodi?->fakultas ?? config('sipsem.fakultas'));
+        $fakultasKey = md5($fakultas);
+        $ttdPath = Setting::getValue('dekan_ttd_'.$fakultasKey);
 
         return view('admin.surat-show', [
             's' => $surat,
+            'fakultas' => $fakultas,
+            'fakultasKey' => $fakultasKey,
+            'adaTtdDekan' => $ttdPath && Storage::disk('local')->exists($ttdPath),
             'dekanDefault' => $surat->nama_dekan ?: Setting::getValue('dekan_nama_'.$fakultasKey),
             'nidnDekanDefault' => $surat->nidn_dekan ?: Setting::getValue('dekan_nidn_'.$fakultasKey),
         ]);
@@ -165,29 +183,91 @@ class SuratPengantarController extends Controller
             'tanggal_surat' => ['nullable', 'date'],
             'nama_dekan' => ['required', 'string', 'max:255'],
             'nidn_dekan' => ['nullable', 'string', 'max:30'],
-        ], [], [
+            'ttd_dekan' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+        ], [
+            'ttd_dekan.image' => 'Scan tanda tangan Dekan harus berupa gambar (PNG, JPG, atau WEBP).',
+            'ttd_dekan.max' => 'Ukuran scan tanda tangan Dekan maksimal 2 MB.',
+        ], [
             'nomor_surat' => 'nomor surat',
             'tanggal_surat' => 'tanggal surat',
             'nama_dekan' => 'nama Dekan',
             'nidn_dekan' => 'NUPTK / NIDN Dekan',
+            'ttd_dekan' => 'scan tanda tangan Dekan',
         ]);
+
+        unset($data['ttd_dekan']);
 
         $surat->update($data + [
             'status' => $surat->status === 'selesai' ? 'selesai' : 'diproses',
             'diproses_oleh' => $request->user()->id,
         ]);
 
-        $fakultasKey = md5((string) ($surat->prodi?->fakultas ?? 'umum'));
+        $fakultasKey = md5((string) ($surat->prodi?->fakultas ?? config('sipsem.fakultas')));
         Setting::setValue('dekan_nama_'.$fakultasKey, trim($data['nama_dekan']));
         Setting::setValue('dekan_nidn_'.$fakultasKey, isset($data['nidn_dekan']) ? trim($data['nidn_dekan']) : null);
 
+        if ($request->hasFile('ttd_dekan')) {
+            $old = Setting::getValue('dekan_ttd_'.$fakultasKey);
+            if ($old) {
+                Storage::disk('local')->delete($old);
+            }
+            $path = $request->file('ttd_dekan')->store('ttd-dekan', 'local');
+            Setting::setValue('dekan_ttd_'.$fakultasKey, $path);
+        }
+
         return back()->with('ok', 'Data surat & penandatangan Dekan tersimpan. Silakan klik Generate & Cetak Surat.');
+    }
+
+    public function lihatTtdDekan(string $fakultasKey)
+    {
+        $path = Setting::getValue('dekan_ttd_'.$fakultasKey);
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path);
+    }
+
+    public function simpanTtdDekan(Request $request)
+    {
+        $data = $request->validate([
+            'fakultas' => ['required', 'string', 'max:255'],
+            'ttd_dekan' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+        ], [
+            'ttd_dekan.image' => 'Scan tanda tangan Dekan harus berupa gambar (PNG, JPG, atau WEBP).',
+            'ttd_dekan.max' => 'Ukuran scan tanda tangan Dekan maksimal 2 MB.',
+        ]);
+
+        $fakultasKey = md5(trim($data['fakultas']));
+        $old = Setting::getValue('dekan_ttd_'.$fakultasKey);
+        if ($old) {
+            Storage::disk('local')->delete($old);
+        }
+
+        $path = $request->file('ttd_dekan')->store('ttd-dekan', 'local');
+        Setting::setValue('dekan_ttd_'.$fakultasKey, $path);
+
+        return back()->with('ok', 'Scan tanda tangan Dekan '.$data['fakultas'].' berhasil disimpan.');
+    }
+
+    public function hapusTtdDekan(Request $request)
+    {
+        $data = $request->validate([
+            'fakultas' => ['required', 'string', 'max:255'],
+        ]);
+
+        $fakultasKey = md5(trim($data['fakultas']));
+        $old = Setting::getValue('dekan_ttd_'.$fakultasKey);
+        if ($old) {
+            Storage::disk('local')->delete($old);
+            Setting::setValue('dekan_ttd_'.$fakultasKey, null);
+        }
+
+        return back()->with('ok', 'Scan tanda tangan Dekan dihapus.');
     }
 
     public function adminCetak(SuratPengantar $surat)
     {
         $surat->load('prodi');
-        $fakultasKey = md5((string) ($surat->prodi?->fakultas ?? 'umum'));
+        $fakultasKey = md5((string) ($surat->prodi?->fakultas ?? config('sipsem.fakultas')));
         if (! $surat->nama_dekan) {
             $surat->nama_dekan = Setting::getValue('dekan_nama_'.$fakultasKey);
             $surat->nidn_dekan = $surat->nidn_dekan ?: Setting::getValue('dekan_nidn_'.$fakultasKey);

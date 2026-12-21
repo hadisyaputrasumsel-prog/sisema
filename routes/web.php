@@ -87,6 +87,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/pengguna/{user}', [AdminController::class, 'hapusPengguna'])->name('pengguna.hapus');
         Route::delete('/dosen/{dosen}', [AdminController::class, 'hapusDosen'])->name('dosen.hapus');
         Route::get('/surat-pengantar', [SuratPengantarController::class, 'adminIndex'])->name('surat.index');
+        Route::get('/surat-pengantar/ttd-dekan/{fakultasKey}', [SuratPengantarController::class, 'lihatTtdDekan'])->name('surat.ttd.lihat');
+        Route::post('/surat-pengantar/ttd-dekan', [SuratPengantarController::class, 'simpanTtdDekan'])->name('surat.ttd.simpan');
+        Route::delete('/surat-pengantar/ttd-dekan', [SuratPengantarController::class, 'hapusTtdDekan'])->name('surat.ttd.hapus');
         Route::get('/surat-pengantar/{surat}', [SuratPengantarController::class, 'adminShow'])->name('surat.show');
         Route::get('/surat-pengantar/{surat}/cetak', [SuratPengantarController::class, 'adminCetak'])->name('surat.cetak');
         Route::post('/surat-pengantar/{surat}/simpan-draft', [SuratPengantarController::class, 'adminSimpanDraft'])->name('surat.draft');
