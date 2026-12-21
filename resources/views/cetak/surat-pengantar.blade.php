@@ -1,5 +1,5 @@
 @extends('cetak.layout')
-@section('title', (\App\Models\SuratPengantar::JENIS[$s->jenis] ?? 'Surat Pengantar').' - '.$s->nim.' - '.$s->nama)
+@section('title', (\App\Models\SuratPengantar::daftarJenis()[$s->jenis] ?? $s->jenis).' - '.$s->nim.' - '.$s->nama)
 @section('isi')
 @php
     $tglSurat = $s->tanggal_surat ?? now();
@@ -91,7 +91,7 @@
         <tr>
             <td>Perihal</td>
             <td>:</td>
-            <td colspan="2">Permohonan Kuliah Kerja Lapangan (KKL) / Magang</td>
+            <td colspan="2">{{ $s->jenis === 'Magang / KKL' ? 'Permohonan Kuliah Kerja Lapangan (KKL) / Magang' : (\App\Models\SuratPengantar::daftarJenis()[$s->jenis] ?? $s->jenis) }}</td>
         </tr>
     </table>
 
@@ -130,7 +130,11 @@
             </tbody>
         </table>
 
-        <p>Untuk mengadakan Kuliah Kerja Lapangan (KKL)/Magang pada Perusahaan/Instansi yang Bapak/Ibu pimpin.</p>
+        @if ($s->jenis === 'Magang / KKL')
+            <p>Untuk mengadakan Kuliah Kerja Lapangan (KKL)/Magang pada Perusahaan/Instansi yang Bapak/Ibu pimpin.</p>
+        @else
+            <p>Untuk melaksanakan kegiatan <b>{{ \App\Models\SuratPengantar::daftarJenis()[$s->jenis] ?? $s->jenis }}</b>@if($s->judul) dengan topik/judul <b>&ldquo;{{ $s->judul }}&rdquo;</b>@endif pada Perusahaan/Instansi yang Bapak/Ibu pimpin.</p>
+        @endif
 
         <p>
             @if ($s->tanggal_mulai)

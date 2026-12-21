@@ -6,7 +6,7 @@
 <div class="card">
     <div class="baris antara">
         <div>
-            <h1 style="margin:0">{{ \App\Models\SuratPengantar::JENIS[$s->jenis] ?? $s->jenis }}</h1>
+            <h1 style="margin:0">{{ \App\Models\SuratPengantar::daftarJenis()[$s->jenis] ?? $s->jenis }}</h1>
             <div class="muted">{{ $s->nama }} ({{ $s->nim }}) · {{ $s->prodi?->nama }} · Semester {{ $s->semester }}</div>
         </div>
         <div class="baris" style="gap:8px">
@@ -18,10 +18,10 @@
         <dt>Kepada Yth.</dt><dd>{{ $s->kepada }}</dd>
         <dt>Instansi / Perusahaan</dt><dd>{{ $s->instansi }}</dd>
         <dt>Alamat Instansi</dt><dd>{{ $s->alamat_instansi }}</dd>
-        @if ($s->jenis === 'Penelitian' && $s->judul)
-            <dt>Judul/Topik Penelitian</dt><dd>{{ $s->judul }}</dd>
+        @if ($s->judul)
+            <dt>Judul/Topik</dt><dd>{{ $s->judul }}</dd>
         @endif
-        @if ($s->jenis !== 'Penelitian' && $s->tanggal_mulai)
+        @if ($s->tanggal_mulai)
             <dt>Waktu Pelaksanaan</dt><dd>{{ $s->tanggal_mulai->translatedFormat('j F Y') }}@if($s->tanggal_selesai) s.d. {{ $s->tanggal_selesai->translatedFormat('j F Y') }}@endif</dd>
         @endif
         @if ($s->no_hp)<dt>No. HP / WA</dt><dd>{{ $s->no_hp }}</dd>@endif
@@ -35,8 +35,8 @@
             <div>
                 <label>Jenis Surat</label>
                 <select name="jenis" id="admin-jenis-surat" onchange="toggleAdminSuratFields()" required>
-                    @foreach (\App\Models\SuratPengantar::JENIS as $val => $lbl)
-                        <option value="{{ $val }}" @selected(old('jenis', $s->jenis) === $val)>{{ $lbl }}</option>
+                    @foreach (\App\Models\SuratPengantar::konfigJenis() as $val => $cfg)
+                        <option value="{{ $val }}" data-judul="{{ $cfg['pakai_judul'] ? '1' : '0' }}" data-tanggal="{{ $cfg['pakai_tanggal'] ? '1' : '0' }}" @selected(old('jenis', $s->jenis) === $val)>{{ $cfg['label'] }}</option>
                     @endforeach
                 </select>
             </div>
@@ -98,14 +98,16 @@
     </form>
     <script>
         function toggleAdminSuratFields() {
-            const jenis = document.getElementById('admin-jenis-surat')?.value;
-            const isPenelitian = jenis === 'Penelitian';
+            const sel = document.getElementById('admin-jenis-surat');
+            const opt = sel?.options[sel.selectedIndex];
+            const pakaiJudul = opt ? opt.dataset.judul === '1' : sel?.value === 'Penelitian';
+            const pakaiTanggal = opt ? opt.dataset.tanggal === '1' : sel?.value !== 'Penelitian';
             const wrapJudul = document.getElementById('admin-wrap-judul');
             const inpJudul = document.getElementById('admin-input-judul');
             const wrapTgl = document.getElementById('admin-wrap-tanggal');
-            if (wrapJudul) wrapJudul.style.display = isPenelitian ? 'block' : 'none';
-            if (inpJudul) inpJudul.required = isPenelitian;
-            if (wrapTgl) wrapTgl.style.display = isPenelitian ? 'none' : 'grid';
+            if (wrapJudul) wrapJudul.style.display = pakaiJudul ? 'block' : 'none';
+            if (inpJudul) inpJudul.required = pakaiJudul;
+            if (wrapTgl) wrapTgl.style.display = pakaiTanggal ? 'grid' : 'none';
         }
         toggleAdminSuratFields();
     </script>

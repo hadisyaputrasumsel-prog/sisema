@@ -190,4 +190,83 @@ class Setting extends Model
             // Abaikan saat database belum siap (mis. sebelum migrasi)
         }
     }
+
+    public static function jenisSuratDefault(): array
+    {
+        return [
+            'Penelitian' => [
+                'kode' => 'Penelitian',
+                'label' => 'Surat Pengantar Penelitian',
+                'pakai_judul' => true,
+                'pakai_tanggal' => false,
+            ],
+            'Magang / KKL' => [
+                'kode' => 'Magang / KKL',
+                'label' => 'Surat Pengantar Permohonan Magang / KKL',
+                'pakai_judul' => false,
+                'pakai_tanggal' => true,
+            ],
+        ];
+    }
+
+    public static function jenisSurat(): array
+    {
+        $default = static::jenisSuratDefault();
+
+        try {
+            if (! Schema::hasTable('settings')) {
+                return $default;
+            }
+            $raw = static::getValue('jenis_surat');
+            if ($raw === null) {
+                return $default;
+            }
+            $data = json_decode($raw, true);
+            if (! is_array($data) || empty($data)) {
+                return $default;
+            }
+
+            $bersih = [];
+            foreach ($data as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $kode = trim((string) ($item['kode'] ?? ''));
+                $label = trim((string) ($item['label'] ?? $kode));
+                if ($kode === '') {
+                    continue;
+                }
+                $bersih[$kode] = [
+                    'kode' => $kode,
+                    'label' => $label !== '' ? $label : $kode,
+                    'pakai_judul' => (bool) ($item['pakai_judul'] ?? false),
+                    'pakai_tanggal' => (bool) ($item['pakai_tanggal'] ?? false),
+                ];
+            }
+
+            return ! empty($bersih) ? $bersih : $default;
+        } catch (\Throwable) {
+            return $default;
+        }
+    }
+
+    public static function simpanJenisSurat(array $items): void
+    {
+        $bersih = [];
+        foreach ($items as $item) {
+            $kode = trim((string) ($item['kode'] ?? ''));
+            $label = trim((string) ($item['label'] ?? $kode));
+            if ($kode === '') {
+                continue;
+            }
+            $bersih[$kode] = [
+                'kode' => $kode,
+                'label' => $label !== '' ? $label : $kode,
+                'pakai_judul' => (bool) ($item['pakai_judul'] ?? false),
+                'pakai_tanggal' => (bool) ($item['pakai_tanggal'] ?? false),
+            ];
+        }
+
+        static::setValue('jenis_surat', json_encode(array_values($bersih), JSON_UNESCAPED_UNICODE));
+    }
 }

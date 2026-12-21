@@ -38,9 +38,10 @@ class SuratPengantarController extends Controller
     public function mahasiswaSimpan(Request $request)
     {
         $user = $request->user();
+        $konfig = SuratPengantar::konfigJenis();
         $data = $request->validate([
             'surat_id' => ['nullable', 'integer'],
-            'jenis' => ['required', Rule::in(array_keys(SuratPengantar::JENIS))],
+            'jenis' => ['required', Rule::in(array_keys($konfig))],
             'nama' => ['required', 'string', 'max:255'],
             'nim' => ['required', 'string', 'max:30'],
             'prodi_id' => $user->prodi_id ? ['nullable'] : ['required', 'exists:prodis,id'],
@@ -49,7 +50,7 @@ class SuratPengantarController extends Controller
             'kepada' => ['required', 'string', 'max:255'],
             'instansi' => ['required', 'string', 'max:255'],
             'alamat_instansi' => ['required', 'string', 'max:500'],
-            'judul' => ['nullable', 'required_if:jenis,Penelitian', 'string', 'max:500'],
+            'judul' => ['nullable', 'string', 'max:500'],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
@@ -62,8 +63,15 @@ class SuratPengantarController extends Controller
             'judul' => 'judul/topik penelitian',
         ]);
 
+        $cfgJenis = $konfig[$data['jenis']] ?? null;
         $data['judul'] = trim((string) ($data['judul'] ?? ''));
-        if ($data['jenis'] === 'Penelitian') {
+        if (($cfgJenis['pakai_judul'] ?? false) && $data['judul'] === '') {
+            return back()->withInput()->withErrors(['judul' => 'Judul/topik wajib diisi untuk jenis surat '.$data['jenis'].'.']);
+        }
+        if (! ($cfgJenis['pakai_judul'] ?? false)) {
+            $data['judul'] = '';
+        }
+        if (! ($cfgJenis['pakai_tanggal'] ?? false)) {
             $data['tanggal_mulai'] = null;
             $data['tanggal_selesai'] = null;
         }
@@ -186,8 +194,9 @@ class SuratPengantarController extends Controller
 
     public function adminUbahData(Request $request, SuratPengantar $surat)
     {
+        $konfig = SuratPengantar::konfigJenis();
         $data = $request->validate([
-            'jenis' => ['required', Rule::in(array_keys(SuratPengantar::JENIS))],
+            'jenis' => ['required', Rule::in(array_keys($konfig))],
             'nama' => ['required', 'string', 'max:255'],
             'nim' => ['required', 'string', 'max:30'],
             'prodi_id' => ['required', 'exists:prodis,id'],
@@ -196,7 +205,7 @@ class SuratPengantarController extends Controller
             'kepada' => ['required', 'string', 'max:255'],
             'instansi' => ['required', 'string', 'max:255'],
             'alamat_instansi' => ['required', 'string', 'max:500'],
-            'judul' => ['nullable', 'required_if:jenis,Penelitian', 'string', 'max:500'],
+            'judul' => ['nullable', 'string', 'max:500'],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
@@ -204,8 +213,15 @@ class SuratPengantarController extends Controller
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
         ]);
 
+        $cfgJenis = $konfig[$data['jenis']] ?? null;
         $data['judul'] = trim((string) ($data['judul'] ?? ''));
-        if ($data['jenis'] === 'Penelitian') {
+        if (($cfgJenis['pakai_judul'] ?? false) && $data['judul'] === '') {
+            return back()->withInput()->withErrors(['judul' => 'Judul/topik wajib diisi untuk jenis surat '.$data['jenis'].'.']);
+        }
+        if (! ($cfgJenis['pakai_judul'] ?? false)) {
+            $data['judul'] = '';
+        }
+        if (! ($cfgJenis['pakai_tanggal'] ?? false)) {
             $data['tanggal_mulai'] = null;
             $data['tanggal_selesai'] = null;
         }
@@ -213,6 +229,100 @@ class SuratPengantarController extends Controller
         $surat->update($data);
 
         return back()->with('ok', 'Data pengajuan mahasiswa berhasil diperbarui.');
+    }
+
+    public function adminTambahJenis(Request $request)
+    {
+        $data = $request->validate([
+            'kode' => ['required', 'string', 'max:60'],
+            'label' => ['required', 'string', 'max:150'],
+            'pakai_judul' => ['nullable', 'boolean'],
+            'pakai_tanggal' => ['nullable', 'boolean'],
+        ], [], [
+            'kode' => 'nama singkat jenis surat',
+            'label' => 'judul lengkap jenis surat',
+        ]);
+
+        $kode = trim($data['kode']);
+        $jenis = Setting::jenisSurat();
+        if (isset($jenis[$kode])) {
+            return back()->withErrors(['kode' => 'Jenis surat "'.$kode.'" sudah ada.']);
+        }
+
+        $jenis[$kode] = [
+            'kode' => $kode,
+            'label' => trim($data['label']),
+            'pakai_judul' => $request->boolean('pakai_judul'),
+            'pakai_tanggal' => $request->boolean('pakai_tanggal'),
+        ];
+        Setting::simpanJenisSurat($jenis);
+
+        return back()->with('ok', 'Jenis surat "'.$kode.'" berhasil ditambahkan.');
+    }
+
+    public function adminUbahJenis(Request $request)
+    {
+        $data = $request->validate([
+            'kode_lama' => ['required', 'string', 'max:60'],
+            'kode' => ['required', 'string', 'max:60'],
+            'label' => ['required', 'string', 'max:150'],
+            'pakai_judul' => ['nullable', 'boolean'],
+            'pakai_tanggal' => ['nullable', 'boolean'],
+        ], [], [
+            'kode' => 'nama singkat jenis surat',
+            'label' => 'judul lengkap jenis surat',
+        ]);
+
+        $kodeLama = trim($data['kode_lama']);
+        $kodeBaru = trim($data['kode']);
+        $jenis = Setting::jenisSurat();
+
+        if (! isset($jenis[$kodeLama])) {
+            return back()->withErrors(['kode' => 'Jenis surat yang akan diubah tidak ditemukan.']);
+        }
+        if ($kodeBaru !== $kodeLama && isset($jenis[$kodeBaru])) {
+            return back()->withErrors(['kode' => 'Jenis surat "'.$kodeBaru.'" sudah digunakan.']);
+        }
+
+        $hasil = [];
+        foreach ($jenis as $k => $item) {
+            if ($k === $kodeLama) {
+                $hasil[$kodeBaru] = [
+                    'kode' => $kodeBaru,
+                    'label' => trim($data['label']),
+                    'pakai_judul' => $request->boolean('pakai_judul'),
+                    'pakai_tanggal' => $request->boolean('pakai_tanggal'),
+                ];
+            } else {
+                $hasil[$k] = $item;
+            }
+        }
+        Setting::simpanJenisSurat($hasil);
+
+        if ($kodeBaru !== $kodeLama) {
+            SuratPengantar::where('jenis', $kodeLama)->update(['jenis' => $kodeBaru]);
+        }
+
+        return back()->with('ok', 'Jenis surat berhasil diperbarui.');
+    }
+
+    public function adminHapusJenis(Request $request)
+    {
+        $data = $request->validate([
+            'kode' => ['required', 'string', 'max:60'],
+        ]);
+
+        $kode = trim($data['kode']);
+        $jenis = Setting::jenisSurat();
+
+        if (count($jenis) <= 1) {
+            return back()->withErrors(['kode' => 'Minimal harus ada 1 jenis surat yang aktif.']);
+        }
+
+        unset($jenis[$kode]);
+        Setting::simpanJenisSurat($jenis);
+
+        return back()->with('ok', 'Jenis surat "'.$kode.'" berhasil dihapus.');
     }
 
     public function adminSimpanDraft(Request $request, SuratPengantar $surat)

@@ -5,7 +5,7 @@
 <div class="card">
     <div class="baris antara">
         <div>
-            <h2 style="margin:0">{{ \App\Models\SuratPengantar::JENIS[$item->jenis] ?? $item->jenis }}</h2>
+            <h2 style="margin:0">{{ \App\Models\SuratPengantar::daftarJenis()[$item->jenis] ?? $item->jenis }}</h2>
             <div class="muted">{{ $item->instansi }} · Kepada: {{ $item->kepada }}</div>
         </div>
         <div class="baris" style="gap:8px">
@@ -16,8 +16,8 @@
         </div>
     </div>
     <div style="margin-top:10px;font-size:14px">
-        @if ($item->jenis === 'Penelitian' && $item->judul)
-            <div><b>Judul/Topik Penelitian:</b> {{ $item->judul }}</div>
+        @if ($item->judul)
+            <div><b>Judul/Topik:</b> {{ $item->judul }}</div>
         @endif
         @if ($item->jenis !== 'Penelitian' && $item->tanggal_mulai)
             <div class="muted" style="margin-top:2px">Waktu: {{ $item->tanggal_mulai->translatedFormat('j M Y') }}@if($item->tanggal_selesai) – {{ $item->tanggal_selesai->translatedFormat('j M Y') }}@endif</div>
@@ -57,8 +57,8 @@
             <div>
                 <label>Jenis Surat</label>
                 <select name="jenis" id="jenis-surat-pengantar" onchange="toggleJudulSurat()" required>
-                    @foreach (\App\Models\SuratPengantar::JENIS as $val => $lbl)
-                        <option value="{{ $val }}" @selected(old('jenis', $s?->jenis) === $val)>{{ $lbl }}</option>
+                    @foreach (\App\Models\SuratPengantar::konfigJenis() as $val => $cfg)
+                        <option value="{{ $val }}" data-judul="{{ $cfg['pakai_judul'] ? '1' : '0' }}" data-tanggal="{{ $cfg['pakai_tanggal'] ? '1' : '0' }}" @selected(old('jenis', $s?->jenis) === $val)>{{ $cfg['label'] }}</option>
                     @endforeach
                 </select>
             </div>
@@ -131,14 +131,16 @@
 </div>
 <script>
     function toggleJudulSurat() {
-        const jenis = document.getElementById('jenis-surat-pengantar')?.value;
+        const sel = document.getElementById('jenis-surat-pengantar');
+        const opt = sel?.options[sel.selectedIndex];
+        const pakaiJudul = opt ? opt.dataset.judul === '1' : sel?.value === 'Penelitian';
+        const pakaiTanggal = opt ? opt.dataset.tanggal === '1' : sel?.value !== 'Penelitian';
         const wrap = document.getElementById('wrap-judul-surat');
         const inp = document.getElementById('input-judul-surat');
         const wrapTgl = document.getElementById('wrap-tanggal-surat');
-        const isPenelitian = jenis === 'Penelitian';
-        if (wrap) wrap.style.display = isPenelitian ? 'block' : 'none';
-        if (inp) inp.required = isPenelitian;
-        if (wrapTgl) wrapTgl.style.display = isPenelitian ? 'none' : 'grid';
+        if (wrap) wrap.style.display = pakaiJudul ? 'block' : 'none';
+        if (inp) inp.required = pakaiJudul;
+        if (wrapTgl) wrapTgl.style.display = pakaiTanggal ? 'grid' : 'none';
     }
     toggleJudulSurat();
 </script>

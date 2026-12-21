@@ -1662,4 +1662,56 @@ class AlurSeminarTest extends TestCase
             ->assertSee('laporan.pdf')
             ->assertSee('<audio controls', false);
     }
+
+    public function test_admin_tambah_ubah_hapus_jenis_surat(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $admin = User::where('role', 'admin')->first();
+        $mhs = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        // 1. Admin menambah jenis surat baru
+        $this->actingAs($admin)->from('/admin/surat-pengantar')->post('/admin/surat-pengantar/jenis', [
+            'kode' => 'Observasi',
+            'label' => 'Surat Pengantar Observasi Awal',
+            'pakai_judul' => '1',
+            'pakai_tanggal' => '1',
+        ])->assertRedirect('/admin/surat-pengantar')->assertSessionHas('ok');
+
+        // Mahasiswa melihat pilihan jenis surat baru dan bisa mengajukan
+        $this->actingAs($mhs)->get('/mahasiswa/surat-pengantar')
+            ->assertOk()
+            ->assertSee('Surat Pengantar Observasi Awal');
+
+        $this->actingAs($mhs)->post('/mahasiswa/surat-pengantar', [
+            'jenis' => 'Observasi',
+            'nama' => $mhs->name,
+            'nim' => '2455201055',
+            'semester' => 6,
+            'kepada' => 'Kepala Dinas',
+            'instansi' => 'Dinas Pendidikan',
+            'alamat_instansi' => 'Jl. Sudirman',
+            'judul' => 'Observasi Sistem Informasi Sekolah',
+        ])->assertRedirect('/mahasiswa/surat-pengantar')->assertSessionHas('ok');
+
+        // 2. Admin mengubah nama jenis surat -> data pengajuan ikut ter-update
+        $this->actingAs($admin)->from('/admin/surat-pengantar')->patch('/admin/surat-pengantar/jenis', [
+            'kode_lama' => 'Observasi',
+            'kode' => 'Observasi Lapangan',
+            'label' => 'Surat Pengantar Observasi Lapangan',
+            'pakai_judul' => '1',
+            'pakai_tanggal' => '0',
+        ])->assertRedirect('/admin/surat-pengantar')->assertSessionHas('ok');
+
+        $this->assertDatabaseHas('surat_pengantars', [
+            'nim' => '2455201055',
+            'jenis' => 'Observasi Lapangan',
+        ]);
+
+        // 3. Admin menghapus jenis surat
+        $this->actingAs($admin)->from('/admin/surat-pengantar')->delete('/admin/surat-pengantar/jenis', [
+            'kode' => 'Observasi Lapangan',
+        ])->assertRedirect('/admin/surat-pengantar')->assertSessionHas('ok');
+
+        $this->assertArrayNotHasKey('Observasi Lapangan', \App\Models\SuratPengantar::daftarJenis());
+    }
 }

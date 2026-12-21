@@ -12,6 +12,21 @@ class SuratPengantar extends Model
         'Magang / KKL' => 'Surat Pengantar Permohonan Magang / KKL',
     ];
 
+    public static function konfigJenis(): array
+    {
+        return Setting::jenisSurat();
+    }
+
+    public static function daftarJenis(): array
+    {
+        $hasil = [];
+        foreach (static::konfigJenis() as $kode => $cfg) {
+            $hasil[$kode] = $cfg['label'];
+        }
+
+        return $hasil;
+    }
+
     protected $fillable = [
         'user_id', 'prodi_id', 'jenis', 'periode', 'nama', 'nim', 'semester', 'no_hp',
         'kepada', 'instansi', 'alamat_instansi', 'judul', 'tanggal_mulai', 'tanggal_selesai', 'keterangan',
