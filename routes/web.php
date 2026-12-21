@@ -72,6 +72,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/pengguna', [AdminController::class, 'pengguna'])->name('pengguna');
         Route::get('/mahasiswa', [AdminController::class, 'mahasiswa'])->name('mahasiswa');
         Route::post('/mahasiswa/{user}/verifikasi-email', [AdminController::class, 'verifikasiEmailMahasiswa'])->name('mahasiswa.verifikasi');
+        Route::delete('/mahasiswa/{user}', [AdminController::class, 'hapusMahasiswa'])->name('mahasiswa.hapus');
         Route::get('/pengaturan', [AdminController::class, 'pengaturan'])->name('pengaturan');
         Route::post('/pengaturan', [AdminController::class, 'simpanPengaturan'])->name('pengaturan.simpan');
         Route::post('/pengaturan/tes-email', [AdminController::class, 'tesEmail'])->name('pengaturan.tes');

@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
@@ -330,6 +331,35 @@ class AdminController extends Controller
         }
 
         return back()->with('ok', 'Email '.$user->name.' berhasil diverifikasi.');
+    }
+
+    public function hapusMahasiswa(User $user)
+    {
+        abort_unless($user->role === 'mahasiswa', 403);
+
+        foreach ($user->pendaftarans as $p) {
+            foreach ((array) ($p->berkas ?? []) as $path) {
+                if ($path) {
+                    Storage::disk('local')->delete($path);
+                }
+            }
+            foreach ($p->daftarScanBeritaAcara() as $scan) {
+                if (! empty($scan['path'])) {
+                    Storage::disk('local')->delete($scan['path']);
+                }
+            }
+        }
+
+        foreach ($user->suratPengantars as $sp) {
+            if ($sp->file_surat) {
+                Storage::disk('local')->delete($sp->file_surat);
+            }
+        }
+
+        $nama = $user->name;
+        $user->delete();
+
+        return back()->with('ok', 'Akun mahasiswa '.$nama.' berhasil dihapus.');
     }
 
     // ---------- Pengaturan Email / SMTP ----------

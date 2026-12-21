@@ -100,6 +100,10 @@
                         @elseif ($m->suratPengantars->isNotEmpty())
                             <a class="btn sek kecil" href="{{ route('admin.surat.show', $m->suratPengantars->first()) }}">Proses surat</a>
                         @endif
+                        <form method="POST" action="{{ route('admin.mahasiswa.hapus', $m) }}" onsubmit="return confirm('Hapus akun mahasiswa {{ $m->name }} beserta seluruh data pendaftaran dan surat pengantarnya?')">
+                            @csrf @method('DELETE')
+                            <button class="merah kecil">Hapus</button>
+                        </form>
                     </div>
                 </td>
             </tr>

@@ -1272,4 +1272,23 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Budi Santoso Revisi')
             ->assertSee('Wakil Rektor I');
     }
+
+    public function test_admin_bisa_hapus_akun_mahasiswa(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+        $mhs = User::factory()->create(['name' => 'Mahasiswa Akan Dihapus', 'role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $p = $mhs->pendaftarans()->create($this->dataForm(['prodi_id' => $prodi->id]));
+
+        // Tidak bisa menghapus akun non-mahasiswa lewat endpoint ini
+        $this->actingAs($admin)->delete("/admin/mahasiswa/{$kaprodi->id}")->assertForbidden();
+
+        // Hapus akun mahasiswa -> akun & pendaftarannya ikut terhapus
+        $this->actingAs($admin)->from('/admin/mahasiswa')->delete("/admin/mahasiswa/{$mhs->id}")
+            ->assertRedirect('/admin/mahasiswa');
+
+        $this->assertDatabaseMissing('users', ['id' => $mhs->id]);
+        $this->assertDatabaseMissing('pendaftarans', ['id' => $p->id]);
+    }
 }
