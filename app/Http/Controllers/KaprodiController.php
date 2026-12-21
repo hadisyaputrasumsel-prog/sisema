@@ -18,7 +18,7 @@ class KaprodiController extends Controller
     /** Kaprodi hanya melihat prodinya sendiri; kaprodi tanpa prodi melihat semua. */
     private function query(Request $request)
     {
-        $q = Pendaftaran::with(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji', 'beritaAcaraOleh']);
+        $q = Pendaftaran::with(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji', 'beritaAcaraOleh', 'dokumenPascaSeminars']);
         if ($prodi = $request->user()->prodi_id) {
             $q->where('pendaftarans.prodi_id', $prodi);
         }

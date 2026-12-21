@@ -36,6 +36,12 @@
                 @endif
             </dd>
         @endif
+        @if ($p->status === 'terjadwal')
+            <dt>Dokumen Pasca-Seminar</dt>
+            <dd>
+                <a class="btn sek kecil" href="{{ route('pasca_seminar.index', $p) }}">Lihat Dokumen / Lembar Perbaikan ({{ $p->dokumenPascaSeminars->count() }})</a>
+            </dd>
+        @endif
     </dl>
 </div>
 

@@ -8,7 +8,7 @@ use Illuminate\Notifications\Notification;
 
 class NotifikasiPetugas extends Notification
 {
-    public function __construct(public Pendaftaran $p, public string $event) {}
+    public function __construct(public Pendaftaran $p, public string $event, public ?string $detail = null) {}
 
     public function via(object $notifiable): array
     {
@@ -39,6 +39,16 @@ class NotifikasiPetugas extends Notification
                 'judul' => 'Jadwal ujian seminar: '.$p->nama,
                 'pesan' => ($p->tanggal_ujian?->translatedFormat('j M Y') ?? '-').' · '.$p->waktuUjian().' · '.$p->ruang,
                 'url' => route('dosen.index'),
+            ],
+            'pasca_petugas' => [
+                'judul' => 'Dokumen pasca-seminar baru',
+                'pesan' => $this->detail ?? 'Ada dokumen pasca-seminar baru untuk '.$p->jenis.' Anda.',
+                'url' => route('pasca_seminar.index', $p),
+            ],
+            'pasca_mahasiswa' => [
+                'judul' => 'Kelengkapan pasca-seminar: '.$p->nama,
+                'pesan' => $this->detail ?? $p->nama.' mengunggah dokumen kelengkapan seminar.',
+                'url' => route('pasca_seminar.index', $p),
             ],
             default => [
                 'judul' => 'Pembaruan seminar: '.$p->nama,
@@ -100,6 +110,18 @@ class NotifikasiPetugas extends Notification
                 ->line('Ketua penguji: '.$p->namaKetuaPenguji())
                 ->line('Dosen penguji: '.$p->penguji?->nama)
                 ->action('Lihat jadwal', route('dosen.index')),
+
+            'pasca_petugas' => (new MailMessage)
+                ->subject('Dokumen pasca-seminar baru ('.$p->jenis.')')
+                ->greeting('Halo '.$notifiable->name.',')
+                ->line($this->detail ?? 'Ada dokumen pasca-seminar baru dari Kaprodi/Pembimbing.')
+                ->action('Buka Dokumen Pasca-Seminar', route('pasca_seminar.index', $p)),
+
+            'pasca_mahasiswa' => (new MailMessage)
+                ->subject('Kelengkapan pasca-seminar: '.$p->nama)
+                ->greeting('Halo '.$notifiable->name.',')
+                ->line($this->detail ?? $p->nama.' mengunggah dokumen kelengkapan pasca-seminar.')
+                ->action('Lihat Kelengkapan', route('pasca_seminar.index', $p)),
 
             default => (new MailMessage)
                 ->subject('Pembaruan pendaftaran seminar: '.$p->nama)

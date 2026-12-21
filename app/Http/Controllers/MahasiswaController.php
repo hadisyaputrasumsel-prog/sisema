@@ -33,7 +33,7 @@ class MahasiswaController extends Controller
         }
 
         $riwayat = $user->pendaftarans()
-            ->with(['pembimbing.prodi', 'pembimbing2.prodi', 'ketuaPenguji', 'penguji', 'prodi'])
+            ->with(['pembimbing.prodi', 'pembimbing2.prodi', 'ketuaPenguji', 'penguji', 'prodi', 'dokumenPascaSeminars'])
             ->get();
 
         $aktif = $riwayat->first(fn ($item) => $item->bisaDiubahMahasiswa());

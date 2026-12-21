@@ -1332,4 +1332,106 @@ class AlurSeminarTest extends TestCase
             ->assertOk()
             ->assertSee('Baik, sedang kami periksa.');
     }
+
+    public function test_dokumen_pasca_seminar_lembar_perbaikan_dan_kelengkapan(): void
+    {
+        Storage::fake('local');
+        Notification::fake();
+
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $dosens = Dosen::where('prodi_id', $prodi->id)->take(2)->get();
+        $pembimbing = $dosens[0];
+        $penguji = $dosens[1];
+
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+        $akunPembimbing = User::factory()->create([
+            'role' => 'dosen',
+            'prodi_id' => $prodi->id,
+            'dosen_id' => $pembimbing->id,
+            'email_verified_at' => now(),
+        ]);
+        $mhs = User::factory()->create([
+            'role' => 'mahasiswa',
+            'prodi_id' => $prodi->id,
+            'email_verified_at' => now(),
+        ]);
+        $mhsLain = User::factory()->create([
+            'role' => 'mahasiswa',
+            'prodi_id' => $prodi->id,
+            'email_verified_at' => now(),
+        ]);
+
+        $p = $mhs->pendaftarans()->create($this->dataForm([
+            'nama' => 'Budi Pasca Seminar',
+            'nim' => '2455201099',
+            'dosen_pembimbing_id' => $pembimbing->id,
+        ]) + [
+            'status' => 'terjadwal',
+            'dosen_penguji_id' => $penguji->id,
+            'tanggal_ujian' => '2026-12-22',
+            'jam_ujian' => '09:00:00',
+            'ruang' => 'RK 101',
+            'dokumen_jadwal' => 1,
+        ]);
+
+        // Mahasiswa lain tidak boleh mengakses
+        $this->actingAs($mhsLain)->get("/pasca-seminar/{$p->id}")->assertForbidden();
+
+        // Pembimbing mengunggah Lembar Perbaikan
+        $this->actingAs($akunPembimbing)->from("/pasca-seminar/{$p->id}")->post("/pasca-seminar/{$p->id}", [
+            'judul_dokumen' => 'Lembar Perbaikan',
+            'catatan' => 'Perbaiki daftar pustaka dan bab 3.',
+            'file' => UploadedFile::fake()->create('lembar-perbaikan.pdf', 120, 'application/pdf'),
+        ])->assertRedirect("/pasca-seminar/{$p->id}");
+
+        $dokPetugas = \App\Models\DokumenPascaSeminar::where('kategori', 'dari_petugas')->first();
+        $this->assertNotNull($dokPetugas);
+        $this->assertSame('pembimbing', $dokPetugas->peran_pengunggah);
+        Storage::disk('local')->assertExists($dokPetugas->path);
+        Notification::assertSentTo($mhs, NotifikasiPetugas::class);
+
+        // Kaprodi juga bisa melihat dan mengunggah dokumen
+        $this->actingAs($kaprodi)->from("/pasca-seminar/{$p->id}")->post("/pasca-seminar/{$p->id}", [
+            'judul_dokumen' => 'Lembar Pengesahan',
+            'file' => UploadedFile::fake()->create('pengesahan.pdf', 100, 'application/pdf'),
+        ])->assertRedirect("/pasca-seminar/{$p->id}");
+
+        // Mahasiswa melihat lembar perbaikan dari pembimbing/kaprodi dan mengunduhnya
+        $this->actingAs($mhs)->get("/pasca-seminar/{$p->id}")
+            ->assertOk()
+            ->assertSee('Lembar Perbaikan')
+            ->assertSee('Perbaiki daftar pustaka dan bab 3.')
+            ->assertSee('Lembar Pengesahan');
+
+        $this->actingAs($mhs)->get("/pasca-seminar/file/{$dokPetugas->id}")->assertOk();
+
+        // Mahasiswa tidak bisa menghapus dokumen milik pembimbing
+        $this->actingAs($mhs)->delete("/pasca-seminar/file/{$dokPetugas->id}")->assertForbidden();
+
+        // Mahasiswa mengunggah kelengkapan pasca-seminar
+        $this->actingAs($mhs)->from("/pasca-seminar/{$p->id}")->post("/pasca-seminar/{$p->id}", [
+            'judul_dokumen' => 'Laporan Hasil Perbaikan (Revisi Final)',
+            'catatan' => 'Sudah direvisi sesuai arahan.',
+            'file' => UploadedFile::fake()->create('revisi-final.pdf', 250, 'application/pdf'),
+        ])->assertRedirect("/pasca-seminar/{$p->id}");
+
+        $dokMhs = \App\Models\DokumenPascaSeminar::where('kategori', 'kelengkapan_mahasiswa')->first();
+        $this->assertNotNull($dokMhs);
+        $this->assertSame('mahasiswa', $dokMhs->peran_pengunggah);
+        Storage::disk('local')->assertExists($dokMhs->path);
+        Notification::assertSentTo($akunPembimbing, NotifikasiPetugas::class);
+        Notification::assertSentTo($kaprodi, NotifikasiPetugas::class);
+
+        // Pembimbing melihat kelengkapan yang diunggah mahasiswa
+        $this->actingAs($akunPembimbing)->get("/pasca-seminar/{$p->id}")
+            ->assertOk()
+            ->assertSee('Laporan Hasil Perbaikan (Revisi Final)');
+
+        // Mahasiswa bisa menghapus dokumen kelengkapannya sendiri
+        $oldMhsPath = $dokMhs->path;
+        $this->actingAs($mhs)->from("/pasca-seminar/{$p->id}")->delete("/pasca-seminar/file/{$dokMhs->id}")
+            ->assertRedirect("/pasca-seminar/{$p->id}");
+        $this->assertDatabaseMissing('dokumen_pasca_seminars', ['id' => $dokMhs->id]);
+        Storage::disk('local')->assertMissing($oldMhsPath);
+    }
 }

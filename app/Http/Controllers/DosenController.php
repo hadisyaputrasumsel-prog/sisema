@@ -19,11 +19,11 @@ class DosenController extends Controller
         $tab = $request->query('tab', 'bimbingan');
         $periode = $request->query('periode', '');
 
-        $bimbinganQuery = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'ketuaPenguji'])
+        $bimbinganQuery = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'ketuaPenguji', 'dokumenPascaSeminars'])
             ->where(fn ($q) => $q->where('dosen_pembimbing_id', $dosenId)->orWhere('dosen_pembimbing_2_id', $dosenId))
             ->latest('updated_at');
 
-        $mengujiQuery = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'ketuaPenguji'])
+        $mengujiQuery = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'ketuaPenguji', 'dokumenPascaSeminars'])
             ->where('status', 'terjadwal')
             ->whereNotNull('dokumen_jadwal')
             ->where(fn ($q) => $q->where('dosen_penguji_id', $dosenId)

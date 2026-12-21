@@ -98,6 +98,9 @@
                         @else
                             <span class="badge b-kuning">Belum diisi</span>
                         @endif
+                        <div style="margin-top:6px">
+                            <a class="btn sek kecil" href="{{ route('pasca_seminar.index', $p) }}">Dokumen / Perbaikan ({{ $p->dokumenPascaSeminars->count() }})</a>
+                        </div>
                     </td>
                 </tr>
                 @endforeach
@@ -164,6 +167,7 @@
                                 @if ($p->berita_acara_file)
                                     <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', $p) }}">Scan</a>
                                 @endif
+                                <a class="btn sek kecil" href="{{ route('pasca_seminar.index', $p) }}">Dokumen / Perbaikan ({{ $p->dokumenPascaSeminars->count() }})</a>
                             </div>
                         @else
                             <span class="muted">Menunggu ujian terjadwal</span>

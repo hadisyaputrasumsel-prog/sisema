@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\DokumenPascaSeminarController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\KaprodiController;
 use App\Http\Controllers\MahasiswaController;
@@ -114,6 +115,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/berkas/{pendaftaran}/{index}', [MahasiswaController::class, 'berkas'])->whereNumber('index')->name('berkas.lihat');
     // Scan berita acara bisa dilihat oleh pemilik, admin, kaprodi, dan dosen terkait
     Route::get('/berita-acara/{pendaftaran}/scan/{index?}', [DosenController::class, 'scanBeritaAcara'])->whereNumber('index')->name('berita_acara.scan');
+    // Dokumen pasca-seminar (lembar perbaikan dari kaprodi/pembimbing & kelengkapan mahasiswa)
+    Route::get('/pasca-seminar/{pendaftaran}', [DokumenPascaSeminarController::class, 'index'])->name('pasca_seminar.index');
+    Route::post('/pasca-seminar/{pendaftaran}', [DokumenPascaSeminarController::class, 'simpan'])->name('pasca_seminar.simpan');
+    Route::get('/pasca-seminar/file/{dokumen}', [DokumenPascaSeminarController::class, 'unduh'])->name('pasca_seminar.unduh');
+    Route::delete('/pasca-seminar/file/{dokumen}', [DokumenPascaSeminarController::class, 'hapus'])->name('pasca_seminar.hapus');
     // Unduh pedoman seminar oleh mahasiswa, kaprodi, admin, dan dosen
     Route::get('/pedoman/{pedoman}/unduh', [KaprodiController::class, 'unduhPedoman'])->name('pedoman.unduh');
 

@@ -96,6 +96,19 @@
                 @endif
             </div>
         @endif
+        @php
+            $jmlPascaPetugas = $item->dokumenPascaSeminars->where('kategori', 'dari_petugas')->count();
+            $jmlPascaMhs = $item->dokumenPascaSeminars->where('kategori', 'kelengkapan_mahasiswa')->count();
+        @endphp
+        <div class="baris antara" style="margin-top:12px;padding:10px 12px;border:1px solid var(--garis);border-radius:10px;background:#f8fafc">
+            <div>
+                <b>Dokumen Pasca-Seminar &amp; Kelengkapan</b>
+                <div class="muted" style="font-size:13px">
+                    Dari Kaprodi/Pembimbing: <b>{{ $jmlPascaPetugas }}</b> file · Kelengkapan Anda: <b>{{ $jmlPascaMhs }}</b> file
+                </div>
+            </div>
+            <a class="btn kecil" href="{{ route('pasca_seminar.index', $item) }}">Buka / Upload Kelengkapan</a>
+        </div>
     @endif
 </div>
 @endforeach

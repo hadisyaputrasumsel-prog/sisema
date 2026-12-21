@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pendaftaran extends Model
 {
@@ -131,6 +132,11 @@ class Pendaftaran extends Model
     public function beritaAcaraOleh(): BelongsTo
     {
         return $this->belongsTo(User::class, 'berita_acara_oleh');
+    }
+
+    public function dokumenPascaSeminars(): HasMany
+    {
+        return $this->hasMany(DokumenPascaSeminar::class)->latest();
     }
 
     public function statusLabel(): string

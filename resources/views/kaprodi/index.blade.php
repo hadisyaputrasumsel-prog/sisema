@@ -205,6 +205,9 @@
                             <a class="btn kecil" style="white-space:nowrap" href="{{ route('dosen.berita_acara', [$p, 'asal' => 'kaprodi']) }}">Isi Berita Acara</a>
                         </div>
                     @endif
+                    <div style="margin-top:6px">
+                        <a class="btn sek kecil" style="white-space:nowrap" href="{{ route('pasca_seminar.index', [$p, 'asal' => 'kaprodi']) }}">Dokumen / Perbaikan ({{ $p->dokumenPascaSeminars->count() }})</a>
+                    </div>
                 </td>
                 <td>
                     @if ($p->dokumen_jadwal)
