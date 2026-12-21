@@ -31,6 +31,8 @@ class KaprodiController extends Controller
         $tab = $request->query('tab', 'perlu');
         $periode = $request->query('periode', '');
         $ba = $request->query('ba', '');
+        $jenis = $request->query('jenis', '');
+        $group = $request->query('group', 'jenis');
         $sort = $request->query('sort', '');
 
         $base = $this->query($request);
@@ -48,6 +50,15 @@ class KaprodiController extends Controller
             }
         } else {
             $qList = (clone $base)->where('status', 'terverifikasi');
+        }
+
+        $jenisCounts = (clone $qList)
+            ->selectRaw('pendaftarans.jenis, count(*) as n')
+            ->groupBy('pendaftarans.jenis')
+            ->pluck('n', 'pendaftarans.jenis');
+
+        if ($jenis !== '' && in_array($jenis, Pendaftaran::JENIS, true)) {
+            $qList->where('pendaftarans.jenis', $jenis);
         }
 
         match ($sort) {
@@ -109,7 +120,10 @@ class KaprodiController extends Controller
             'tab' => $tab,
             'periode' => $periode,
             'ba' => $ba,
+            'jenis' => $jenis,
+            'group' => $group,
             'sort' => $sort,
+            'jenisCounts' => $jenisCounts,
             'periodes' => $periodes,
             'list' => $list,
             'dosens' => $dosens,

@@ -22,6 +22,8 @@
         <form method="GET" class="baris">
             <input type="hidden" name="tab" value="{{ $tab }}">
             <input type="hidden" name="ba" value="{{ $ba }}">
+            <input type="hidden" name="jenis" value="{{ $jenis }}">
+            <input type="hidden" name="group" value="{{ $group }}">
             <input type="hidden" name="sort" value="{{ $sort }}">
             <select name="periode" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua periode</option>
@@ -104,8 +106,8 @@
     </div>
     <div class="baris antara" style="margin-top:14px">
         <div class="tabs" style="margin:0">
-            <a href="{{ route('kaprodi.index', ['periode' => $periode, 'sort' => $sort]) }}" @class(['aktif' => $tab !== 'terjadwal'])>Perlu dijadwalkan ({{ $nPerlu }})</a>
-            <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'sort' => $sort]) }}" @class(['aktif' => $tab === 'terjadwal'])>Sudah terjadwal ({{ $nJadwal }})</a>
+            <a href="{{ route('kaprodi.index', array_filter(['periode' => $periode ?: null, 'jenis' => $jenis ?: null, 'group' => $group !== 'jenis' ? $group : null, 'sort' => $sort ?: null])) }}" @class(['aktif' => $tab !== 'terjadwal'])>Perlu dijadwalkan ({{ $nPerlu }})</a>
+            <a href="{{ route('kaprodi.index', array_filter(['tab' => 'terjadwal', 'periode' => $periode ?: null, 'jenis' => $jenis ?: null, 'group' => $group !== 'jenis' ? $group : null, 'sort' => $sort ?: null])) }}" @class(['aktif' => $tab === 'terjadwal'])>Sudah terjadwal ({{ $nJadwal }})</a>
         </div>
         @if ($tab !== 'terjadwal' && $nDraf > 0)
             <div class="baris">
@@ -136,24 +138,64 @@
             </form>
         </div>
     @endif
+    @php
+        $totalJenisAktif = $jenisCounts->sum();
+        $jenisUrl = fn (?string $j, ?string $g = null) => route('kaprodi.index', array_filter([
+            'tab' => $tab === 'terjadwal' ? 'terjadwal' : null,
+            'periode' => $periode !== '' ? $periode : null,
+            'ba' => ($tab === 'terjadwal' && $ba !== '') ? $ba : null,
+            'jenis' => ($j !== null && $j !== '') ? $j : null,
+            'group' => ($g ?? $group) !== 'jenis' ? ($g ?? $group) : null,
+            'sort' => $sort !== '' ? $sort : null,
+        ]));
+        $pakaiGroupJenis = $jenis === '' && $group === 'jenis';
+        $groupedList = $pakaiGroupJenis
+            ? collect(\App\Models\Pendaftaran::JENIS)
+                ->mapWithKeys(fn ($j) => [$j => $list->where('jenis', $j)->values()])
+                ->filter(fn ($items) => $items->isNotEmpty())
+                ->when(
+                    $list->whereNotIn('jenis', \App\Models\Pendaftaran::JENIS)->isNotEmpty(),
+                    fn ($c) => $c->put('Lainnya', $list->whereNotIn('jenis', \App\Models\Pendaftaran::JENIS)->values())
+                )
+            : collect(['' => $list]);
+    @endphp
+    <div class="baris antara" style="margin:12px 0;gap:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
+        <div class="baris" style="gap:6px;flex-wrap:wrap">
+            <span class="muted" style="font-size:13px;font-weight:600;margin-right:2px">Jenis:</span>
+            <a href="{{ $jenisUrl('') }}" class="btn {{ $jenis === '' ? '' : 'sek' }} kecil">Semua ({{ $totalJenisAktif }})</a>
+            @foreach (\App\Models\Pendaftaran::JENIS as $j)
+                @php $cntJ = $jenisCounts[$j] ?? 0; @endphp
+                @if ($cntJ > 0 || $jenis === $j)
+                    <a href="{{ $jenisUrl($j) }}" class="btn {{ $jenis === $j ? '' : 'sek' }} kecil">{{ $j }} ({{ $cntJ }})</a>
+                @endif
+            @endforeach
+        </div>
+        @if ($jenis === '' && $list->isNotEmpty())
+            <a href="{{ $jenisUrl('', $group === 'jenis' ? 'none' : 'jenis') }}" class="btn sek kecil">
+                {{ $group === 'jenis' ? 'Tampilan Gabungan' : 'Kelompokkan per Jenis' }}
+            </a>
+        @endif
+    </div>
     @if ($list->isEmpty())
         <p class="muted" style="margin-top:14px">Belum ada data.</p>
     @elseif ($tab === 'terjadwal')
         <div class="baris antara" style="margin:14px 0 12px">
             <div class="baris">
-                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'sort' => $sort]) }}" class="btn {{ $ba === '' ? '' : 'sek' }} kecil">Semua ({{ $nJadwal }})</a>
-                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'sudah', 'sort' => $sort]) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara ({{ $nBaSudah }})</a>
-                <a href="{{ route('kaprodi.index', ['tab' => 'terjadwal', 'periode' => $periode, 'ba' => 'belum', 'sort' => $sort]) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara ({{ $nBaBelum }})</a>
+                <a href="{{ route('kaprodi.index', array_filter(['tab' => 'terjadwal', 'periode' => $periode ?: null, 'jenis' => $jenis ?: null, 'group' => $group !== 'jenis' ? $group : null, 'sort' => $sort ?: null])) }}" class="btn {{ $ba === '' ? '' : 'sek' }} kecil">Semua ({{ $nJadwal }})</a>
+                <a href="{{ route('kaprodi.index', array_filter(['tab' => 'terjadwal', 'periode' => $periode ?: null, 'ba' => 'sudah', 'jenis' => $jenis ?: null, 'group' => $group !== 'jenis' ? $group : null, 'sort' => $sort ?: null])) }}" class="btn {{ $ba === 'sudah' ? '' : 'sek' }} kecil">Sudah Berita Acara ({{ $nBaSudah }})</a>
+                <a href="{{ route('kaprodi.index', array_filter(['tab' => 'terjadwal', 'periode' => $periode ?: null, 'ba' => 'belum', 'jenis' => $jenis ?: null, 'group' => $group !== 'jenis' ? $group : null, 'sort' => $sort ?: null])) }}" class="btn {{ $ba === 'belum' ? '' : 'sek' }} kecil">Belum Berita Acara ({{ $nBaBelum }})</a>
             </div>
         </div>
         @php
-            $sortUrl = function (string $asc, string $desc) use ($sort, $tab, $periode, $ba) {
+            $sortUrl = function (string $asc, string $desc) use ($sort, $tab, $periode, $ba, $jenis, $group) {
                 $next = $sort === $asc ? $desc : $asc;
 
                 return route('kaprodi.index', array_filter([
                     'tab' => $tab === 'terjadwal' ? 'terjadwal' : null,
                     'periode' => $periode !== '' ? $periode : null,
                     'ba' => $ba !== '' ? $ba : null,
+                    'jenis' => $jenis !== '' ? $jenis : null,
+                    'group' => $group !== 'jenis' ? $group : null,
                     'sort' => $next,
                 ]));
             };
@@ -172,7 +214,15 @@
                 <th><a href="{{ $sortUrl('ba_asc', 'ba_desc') }}" style="color:inherit;text-decoration:none">Berita Acara {{ $sortIkon('ba_asc', 'ba_desc') }}</a></th>
                 <th style="width:120px">Aksi</th>
             </tr>
-            @foreach ($list as $p)
+            @foreach ($groupedList as $jenisNama => $items)
+                @if ($pakaiGroupJenis)
+                    <tr style="background:#eef2ff">
+                        <td colspan="5" style="font-weight:700;color:#1e3a8a;padding:8px 12px">
+                            {{ $jenisNama }} <span class="badge b-biru" style="margin-left:6px">{{ $items->count() }}</span>
+                        </td>
+                    </tr>
+                @endif
+            @foreach ($items as $p)
             <tr>
                 <td>
                     <b>{{ $p->tanggal_ujian->translatedFormat('l, j M Y') }}</b>
@@ -227,17 +277,20 @@
                 @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 5])
             @endif
             @endforeach
+            @endforeach
         </table>
         </div>
     @else
         @php
-            $sortUrl = function (string $asc, string $desc) use ($sort, $tab, $periode, $ba) {
+            $sortUrl = function (string $asc, string $desc) use ($sort, $tab, $periode, $ba, $jenis, $group) {
                 $next = $sort === $asc ? $desc : $asc;
 
                 return route('kaprodi.index', array_filter([
                     'tab' => $tab === 'terjadwal' ? 'terjadwal' : null,
                     'periode' => $periode !== '' ? $periode : null,
                     'ba' => $ba !== '' ? $ba : null,
+                    'jenis' => $jenis !== '' ? $jenis : null,
+                    'group' => $group !== 'jenis' ? $group : null,
                     'sort' => $next,
                 ]));
             };
@@ -257,7 +310,15 @@
                 </th>
                 <th></th>
             </tr>
-            @foreach ($list as $p)
+            @foreach ($groupedList as $jenisNama => $items)
+                @if ($pakaiGroupJenis)
+                    <tr style="background:#eef2ff">
+                        <td colspan="6" style="font-weight:700;color:#1e3a8a;padding:8px 12px">
+                            {{ $jenisNama }} <span class="badge b-biru" style="margin-left:6px">{{ $items->count() }}</span>
+                        </td>
+                    </tr>
+                @endif
+            @foreach ($items as $p)
             <tr>
                 <td style="text-align:center">
                     @if ($p->tanggal_ujian && $p->dosen_penguji_id)
@@ -290,6 +351,7 @@
                 </td>
             </tr>
             @include('kaprodi.partials.inline-form', ['p' => $p, 'colspan' => 6])
+            @endforeach
             @endforeach
         </table>
         </div>

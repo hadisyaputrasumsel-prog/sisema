@@ -1578,4 +1578,42 @@ class AlurSeminarTest extends TestCase
             Storage::disk('local')->assertMissing($oldPath);
         }
     }
+
+    public function test_kaprodi_penjadwalan_pengelompokan_sesuai_jenis(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $dosens = Dosen::where('prodi_id', $prodi->id)->take(2)->get();
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+        $mhs1 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $mhs2 = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        $mhs1->pendaftarans()->create($this->dataForm([
+            'nama' => 'Peserta KKL',
+            'nim' => '240101',
+            'jenis' => 'KKL',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+        ]) + ['status' => 'terverifikasi']);
+
+        $mhs2->pendaftarans()->create($this->dataForm([
+            'nama' => 'Peserta Proposal',
+            'nim' => '240102',
+            'jenis' => 'Proposal Skripsi',
+            'dosen_pembimbing_id' => $dosens[0]->id,
+            'dosen_pembimbing_2_id' => $dosens[1]->id,
+        ]) + ['status' => 'terverifikasi']);
+
+        // Default tampilan dikelompokkan sesuai jenis
+        $this->actingAs($kaprodi)->get('/kaprodi')
+            ->assertOk()
+            ->assertSee('KKL (1)')
+            ->assertSee('Proposal Skripsi (1)')
+            ->assertSee('Peserta KKL')
+            ->assertSee('Peserta Proposal');
+
+        // Filter khusus jenis Proposal Skripsi
+        $this->actingAs($kaprodi)->get('/kaprodi?jenis=Proposal+Skripsi')
+            ->assertOk()
+            ->assertSee('Peserta Proposal')
+            ->assertDontSee('Peserta KKL');
+    }
 }
