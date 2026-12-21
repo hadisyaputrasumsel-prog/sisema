@@ -22,7 +22,10 @@ class SuratPengantarController extends Controller
             ->latest()
             ->get();
 
-        $edit = $riwayat->first(fn ($item) => $item->status === 'dikembalikan');
+        $editId = (int) $request->query('edit');
+        $edit = $editId
+            ? $riwayat->first(fn ($item) => $item->id === $editId && in_array($item->status, ['menunggu', 'dikembalikan'], true))
+            : $riwayat->first(fn ($item) => $item->status === 'dikembalikan');
 
         return view('mahasiswa.surat-pengantar', [
             'user' => $user,
@@ -73,7 +76,7 @@ class SuratPengantarController extends Controller
         if (! empty($data['surat_id'])) {
             $surat = SuratPengantar::where('id', $data['surat_id'])
                 ->where('user_id', $user->id)
-                ->where('status', 'dikembalikan')
+                ->whereIn('status', ['menunggu', 'dikembalikan'])
                 ->first();
         }
 
@@ -168,12 +171,44 @@ class SuratPengantarController extends Controller
 
         return view('admin.surat-show', [
             's' => $surat,
+            'prodis' => Prodi::orderBy('nama')->get(),
             'fakultas' => $fakultas,
             'fakultasKey' => $fakultasKey,
             'adaTtdDekan' => $ttdPath && Storage::disk('local')->exists($ttdPath),
             'dekanDefault' => $surat->nama_dekan ?: Setting::getValue('dekan_nama_'.$fakultasKey),
             'nidnDekanDefault' => $surat->nidn_dekan ?: Setting::getValue('dekan_nidn_'.$fakultasKey),
         ]);
+    }
+
+    public function adminUbahData(Request $request, SuratPengantar $surat)
+    {
+        $data = $request->validate([
+            'jenis' => ['required', Rule::in(array_keys(SuratPengantar::JENIS))],
+            'nama' => ['required', 'string', 'max:255'],
+            'nim' => ['required', 'string', 'max:30'],
+            'prodi_id' => ['required', 'exists:prodis,id'],
+            'semester' => ['required', 'integer', 'between:1,14'],
+            'no_hp' => ['nullable', 'string', 'max:20'],
+            'kepada' => ['required', 'string', 'max:255'],
+            'instansi' => ['required', 'string', 'max:255'],
+            'alamat_instansi' => ['required', 'string', 'max:500'],
+            'judul' => ['nullable', 'required_if:jenis,Penelitian', 'string', 'max:500'],
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'keterangan' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
+        ]);
+
+        $data['judul'] = trim((string) ($data['judul'] ?? ''));
+        if ($data['jenis'] === 'Penelitian') {
+            $data['tanggal_mulai'] = null;
+            $data['tanggal_selesai'] = null;
+        }
+
+        $surat->update($data);
+
+        return back()->with('ok', 'Data pengajuan mahasiswa berhasil diperbarui.');
     }
 
     public function adminSimpanDraft(Request $request, SuratPengantar $surat)

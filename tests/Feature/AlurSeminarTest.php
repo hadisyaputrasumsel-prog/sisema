@@ -1233,9 +1233,41 @@ class AlurSeminarTest extends TestCase
 
         $suratMagang = SuratPengantar::where('jenis', 'Magang / KKL')->first();
         $this->assertNotNull($suratMagang);
+
+        // Mahasiswa dapat mengedit pengajuan yang masih berstatus menunggu
+        $this->actingAs($mhs)->get("/mahasiswa/surat-pengantar?edit={$suratMagang->id}")
+            ->assertOk()
+            ->assertSee('Ubah Pengajuan Surat Pengantar');
+
+        $this->actingAs($mhs)->post('/mahasiswa/surat-pengantar', [
+            'surat_id' => $suratMagang->id,
+            'jenis' => 'Magang / KKL',
+            'nama' => 'Budi Santoso',
+            'nim' => '2455201099',
+            'semester' => 7,
+            'kepada' => 'Kepala Dinas Kelautan',
+            'instansi' => 'Dinas Kelautan & Perikanan Sumsel',
+            'alamat_instansi' => 'Tempat.',
+        ])->assertRedirect(route('mahasiswa.surat.index'));
+        $this->assertSame('Dinas Kelautan & Perikanan Sumsel', $suratMagang->fresh()->instansi);
+
+        // Admin juga dapat mengedit data yang diinput mahasiswa sebelum cetak
+        $this->actingAs($admin)->post("/admin/surat-pengantar/{$suratMagang->id}/ubah-data", [
+            'jenis' => 'Magang / KKL',
+            'prodi_id' => $prodi->id,
+            'nama' => 'Budi Santoso Revisi',
+            'nim' => '2455201099',
+            'semester' => 7,
+            'kepada' => 'Kepala Dinas Kelautan',
+            'instansi' => 'Dinas Kelautan & Perikanan Prov. Sumsel',
+            'alamat_instansi' => 'Tempat.',
+        ])->assertRedirect();
+        $this->assertSame('Budi Santoso Revisi', $suratMagang->fresh()->nama);
+
         $this->actingAs($admin)->get("/admin/surat-pengantar/{$suratMagang->id}/cetak")
             ->assertOk()
             ->assertSee('Permohonan Kuliah Kerja Lapangan (KKL) / Magang')
+            ->assertSee('Budi Santoso Revisi')
             ->assertSee('Wakil Rektor I');
     }
 }

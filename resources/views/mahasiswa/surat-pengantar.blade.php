@@ -8,7 +8,12 @@
             <h2 style="margin:0">{{ \App\Models\SuratPengantar::JENIS[$item->jenis] ?? $item->jenis }}</h2>
             <div class="muted">{{ $item->instansi }} · Kepada: {{ $item->kepada }}</div>
         </div>
-        <span class="badge b-{{ $item->statusWarna() }}">{{ $item->statusLabel() }}</span>
+        <div class="baris" style="gap:8px">
+            <span class="badge b-{{ $item->statusWarna() }}">{{ $item->statusLabel() }}</span>
+            @if (in_array($item->status, ['menunggu', 'dikembalikan'], true))
+                <a class="btn sek kecil" href="{{ route('mahasiswa.surat.index', ['edit' => $item->id]) }}#form-surat">Ubah</a>
+            @endif
+        </div>
     </div>
     <div style="margin-top:10px;font-size:14px">
         @if ($item->jenis === 'Penelitian' && $item->judul)
@@ -35,8 +40,13 @@
 </div>
 @endforeach
 
-<div class="card">
-    <h1 style="margin:0 0 6px">{{ $s ? 'Perbaiki Pengajuan Surat Pengantar' : 'Ajukan Surat Pengantar (Penelitian / Magang)' }}</h1>
+<div class="card" id="form-surat">
+    <div class="baris antara">
+        <h1 style="margin:0 0 6px">{{ $s ? 'Ubah Pengajuan Surat Pengantar' : 'Ajukan Surat Pengantar (Penelitian / Magang)' }}</h1>
+        @if ($s && $s->status === 'menunggu')
+            <a class="btn sek kecil" href="{{ route('mahasiswa.surat.index') }}">Batal Ubah</a>
+        @endif
+    </div>
     <p class="muted" style="margin:0 0 16px">Surat pengantar akan dicetak oleh admin, ditandatangani dan dicap oleh Dekan, lalu dikirimkan ke akun Anda.</p>
 
     <form method="POST" action="{{ route('mahasiswa.surat.simpan') }}">

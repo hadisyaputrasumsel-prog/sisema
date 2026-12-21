@@ -9,7 +9,10 @@
             <h1 style="margin:0">{{ \App\Models\SuratPengantar::JENIS[$s->jenis] ?? $s->jenis }}</h1>
             <div class="muted">{{ $s->nama }} ({{ $s->nim }}) · {{ $s->prodi?->nama }} · Semester {{ $s->semester }}</div>
         </div>
-        <span class="badge b-{{ $s->statusWarna() }}">{{ $s->statusLabel() }}</span>
+        <div class="baris" style="gap:8px">
+            <span class="badge b-{{ $s->statusWarna() }}">{{ $s->statusLabel() }}</span>
+            <button type="button" class="sek kecil" onclick="const f=document.getElementById('form-ubah-data-surat');f.style.display=f.style.display==='none'?'block':'none'">Ubah Data</button>
+        </div>
     </div>
     <dl class="data" style="margin-top:14px">
         <dt>Kepada Yth.</dt><dd>{{ $s->kepada }}</dd>
@@ -24,6 +27,88 @@
         @if ($s->no_hp)<dt>No. HP / WA</dt><dd>{{ $s->no_hp }}</dd>@endif
         @if ($s->keterangan)<dt>Keterangan</dt><dd>{{ $s->keterangan }}</dd>@endif
     </dl>
+
+    <form id="form-ubah-data-surat" method="POST" action="{{ route('admin.surat.ubah_data', $s) }}" style="display:none;margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0">
+        @csrf
+        <h3 style="margin:0 0 10px;font-size:16px">Ubah Data Pengajuan Mahasiswa</h3>
+        <div class="grid2">
+            <div>
+                <label>Jenis Surat</label>
+                <select name="jenis" id="admin-jenis-surat" onchange="toggleAdminSuratFields()" required>
+                    @foreach (\App\Models\SuratPengantar::JENIS as $val => $lbl)
+                        <option value="{{ $val }}" @selected(old('jenis', $s->jenis) === $val)>{{ $lbl }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label>Program Studi</label>
+                <select name="prodi_id" required>
+                    @foreach ($prodis as $pr)
+                        <option value="{{ $pr->id }}" @selected(old('prodi_id', $s->prodi_id) == $pr->id)>{{ $pr->nama }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label>Nama Mahasiswa</label>
+                <input name="nama" value="{{ old('nama', $s->nama) }}" required>
+            </div>
+            <div>
+                <label>NIM</label>
+                <input name="nim" value="{{ old('nim', $s->nim) }}" required>
+            </div>
+            <div>
+                <label>Semester</label>
+                <input type="number" name="semester" min="1" max="14" value="{{ old('semester', $s->semester) }}" required>
+            </div>
+            <div>
+                <label>No. HP / WhatsApp</label>
+                <input name="no_hp" value="{{ old('no_hp', $s->no_hp) }}">
+            </div>
+            <div>
+                <label>Kepada Yth.</label>
+                <input name="kepada" value="{{ old('kepada', $s->kepada) }}" required>
+            </div>
+            <div>
+                <label>Instansi / Perusahaan</label>
+                <input name="instansi" value="{{ old('instansi', $s->instansi) }}" required>
+            </div>
+        </div>
+        <label>Alamat Instansi</label>
+        <textarea name="alamat_instansi" rows="2" required>{{ old('alamat_instansi', $s->alamat_instansi) }}</textarea>
+        <div id="admin-wrap-judul">
+            <label>Judul Penelitian</label>
+            <textarea id="admin-input-judul" name="judul" rows="2">{{ old('judul', $s->judul) }}</textarea>
+        </div>
+        <div id="admin-wrap-tanggal" class="grid2">
+            <div>
+                <label>Tanggal Mulai (opsional)</label>
+                <input type="date" name="tanggal_mulai" value="{{ old('tanggal_mulai', $s->tanggal_mulai?->format('Y-m-d')) }}">
+            </div>
+            <div>
+                <label>Tanggal Selesai (opsional)</label>
+                <input type="date" name="tanggal_selesai" value="{{ old('tanggal_selesai', $s->tanggal_selesai?->format('Y-m-d')) }}">
+            </div>
+        </div>
+        <label>Keterangan Tambahan (opsional)</label>
+        <textarea name="keterangan" rows="2">{{ old('keterangan', $s->keterangan) }}</textarea>
+        <div class="baris" style="margin-top:10px">
+            <button class="kecil">Simpan Perubahan Data</button>
+            <button type="button" class="sek kecil" onclick="document.getElementById('form-ubah-data-surat').style.display='none'">Batal</button>
+        </div>
+    </form>
+    <script>
+        function toggleAdminSuratFields() {
+            const jenis = document.getElementById('admin-jenis-surat')?.value;
+            const isPenelitian = jenis === 'Penelitian';
+            const wrapJudul = document.getElementById('admin-wrap-judul');
+            const inpJudul = document.getElementById('admin-input-judul');
+            const wrapTgl = document.getElementById('admin-wrap-tanggal');
+            if (wrapJudul) wrapJudul.style.display = isPenelitian ? 'block' : 'none';
+            if (inpJudul) inpJudul.required = isPenelitian;
+            if (wrapTgl) wrapTgl.style.display = isPenelitian ? 'none' : 'grid';
+        }
+        toggleAdminSuratFields();
+    </script>
 </div>
 
 <div class="card">

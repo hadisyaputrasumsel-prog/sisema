@@ -93,6 +93,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/surat-pengantar/{surat}', [SuratPengantarController::class, 'adminShow'])->name('surat.show');
         Route::get('/surat-pengantar/{surat}/cetak', [SuratPengantarController::class, 'adminCetak'])->name('surat.cetak');
         Route::post('/surat-pengantar/{surat}/simpan-draft', [SuratPengantarController::class, 'adminSimpanDraft'])->name('surat.draft');
+        Route::post('/surat-pengantar/{surat}/ubah-data', [SuratPengantarController::class, 'adminUbahData'])->name('surat.ubah_data');
         Route::post('/surat-pengantar/{surat}/kirim', [SuratPengantarController::class, 'adminKirim'])->name('surat.kirim');
         Route::post('/surat-pengantar/{surat}/kembalikan', [SuratPengantarController::class, 'adminKembalikan'])->name('surat.kembalikan');
     });
