@@ -6,8 +6,10 @@ use App\Models\Dosen;
 use App\Models\Pedoman;
 use App\Models\Pendaftaran;
 use App\Models\Prodi;
+use App\Models\SuratPengantar;
 use App\Models\User;
 use App\Notifications\NotifikasiPetugas;
+use App\Notifications\NotifikasiSuratPengantar;
 use App\Notifications\StatusPendaftaran;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -1150,5 +1152,70 @@ class AlurSeminarTest extends TestCase
             ->assertDontSee('Input Berita Acara');
 
         $this->actingAs($akunPenguji)->get("/dosen/berita-acara/{$p->id}")->assertForbidden();
+    }
+
+    public function test_alur_surat_pengantar_penelitian_dan_magang(): void
+    {
+        Storage::fake('local');
+
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $admin = User::where('role', 'admin')->first();
+        $mhs = User::factory()->create(['name' => 'Budi Santoso', 'nim' => '2455201099', 'role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+        $mhsLain = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        // 1. Mahasiswa mengajukan surat pengantar penelitian -> notif ke admin
+        $this->actingAs($mhs)->get('/mahasiswa/surat-pengantar')->assertOk()->assertSee('Ajukan Surat Pengantar');
+
+        $this->actingAs($mhs)->post('/mahasiswa/surat-pengantar', [
+            'jenis' => 'Penelitian',
+            'nama' => 'Budi Santoso',
+            'nim' => '2455201099',
+            'semester' => 7,
+            'no_hp' => '081234567890',
+            'kepada' => 'Kepala Dinas Kominfo Palembang',
+            'instansi' => 'Dinas Kominfo Kota Palembang',
+            'alamat_instansi' => 'Jl. Merdeka No. 1 Palembang',
+            'judul' => 'Analisis Keamanan Jaringan',
+            'tanggal_mulai' => '2026-12-22',
+            'tanggal_selesai' => '2027-01-22',
+        ])->assertRedirect(route('mahasiswa.surat.index'));
+
+        $surat = SuratPengantar::first();
+        $this->assertNotNull($surat);
+        $this->assertSame('menunggu', $surat->status);
+        Notification::assertSentTo($admin, NotifikasiSuratPengantar::class, fn ($n) => $n->event === 'pengajuan_baru');
+
+        // 2. Admin menyimpan nomor surat & Dekan, lalu generate/cetak surat
+        $this->actingAs($admin)->get('/admin/surat-pengantar')->assertOk()->assertSee('Dinas Kominfo Kota Palembang');
+        $this->actingAs($admin)->post("/admin/surat-pengantar/{$surat->id}/simpan-draft", [
+            'nomor_surat' => '015/FIK-USS/XII/2026',
+            'tanggal_surat' => '2026-12-21',
+            'nama_dekan' => 'Dr. Hadi Syaputra, S.Kom., M.Kom',
+            'nidn_dekan' => '7363761662130133',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->get("/admin/surat-pengantar/{$surat->id}/cetak")
+            ->assertOk()
+            ->assertSee('015/FIK-USS/XII/2026')
+            ->assertSee('Permohonan Izin Penelitian')
+            ->assertSee('Dekan Fakultas Ilmu Komputer')
+            ->assertSee('Dr. Hadi Syaputra, S.Kom., M.Kom');
+
+        // 3. Admin mengunggah scan surat bertanda tangan & cap Dekan, kirim ke mahasiswa
+        $this->actingAs($admin)->post("/admin/surat-pengantar/{$surat->id}/kirim", [
+            'file_surat' => UploadedFile::fake()->create('surat-ttd-dekan.pdf', 250, 'application/pdf'),
+        ])->assertRedirect(route('admin.surat.index', ['status' => 'selesai']));
+
+        $surat = $surat->fresh();
+        $this->assertSame('selesai', $surat->status);
+        Storage::disk('local')->assertExists($surat->file_surat);
+        Notification::assertSentTo($mhs, NotifikasiSuratPengantar::class, fn ($n) => $n->event === 'selesai');
+
+        // 4. Mahasiswa pemilik dapat melihat & mengunduh surat, mahasiswa lain ditolak (403)
+        $this->actingAs($mhs)->get('/mahasiswa/surat-pengantar')
+            ->assertOk()
+            ->assertSee('Unduh Surat Resmi');
+        $this->actingAs($mhs)->get("/surat-pengantar/{$surat->id}/unduh")->assertOk();
+        $this->actingAs($mhsLain)->get("/surat-pengantar/{$surat->id}/unduh")->assertForbidden();
     }
 }

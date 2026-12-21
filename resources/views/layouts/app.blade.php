@@ -18,7 +18,7 @@
                 <img src="{{ asset('img/logo.png') }}" alt="Logo {{ config('sipsem.universitas') }}" class="brand-logo">
             @endif
             <span>{{ config('app.name') }}
-                <small>Sistem Seminar Mahasiswa (KKL / Magang / Proposal Skripsi / Skripsi) · {{ auth()->user()?->prodi?->fakultas ?? config('sipsem.universitas') }}</small>
+                <small>Sistem Seminar &amp; Persuratan Mahasiswa · {{ auth()->user()?->prodi?->fakultas ?? config('sipsem.universitas') }}</small>
             </span>
         </a>
         @auth
@@ -88,6 +88,7 @@
                 <div class="sidebar-title">Menu Admin</div>
                 <nav class="sidebar-nav">
                     <a href="{{ route('admin.index') }}" @class(['aktif' => request()->routeIs('admin.index', 'admin.show')])>Verifikasi Berkas</a>
+                    <a href="{{ route('admin.surat.index') }}" @class(['aktif' => request()->routeIs('admin.surat.*')])>Surat Pengantar</a>
                     <a href="{{ route('admin.mahasiswa') }}" @class(['aktif' => request()->routeIs('admin.mahasiswa')])>Daftar Mahasiswa</a>
                     <a href="{{ route('admin.informasi') }}" @class(['aktif' => request()->routeIs('admin.informasi')])>Tanggal Penting</a>
                     <a href="{{ route('admin.ruangan') }}" @class(['aktif' => request()->routeIs('admin.ruangan')])>Daftar Ruangan</a>
@@ -119,6 +120,7 @@
                 <div class="sidebar-title">Menu Mahasiswa</div>
                 <nav class="sidebar-nav">
                     <a href="{{ route('mahasiswa.index') }}" @class(['aktif' => request()->routeIs('mahasiswa.index')])>Pendaftaran Seminar</a>
+                    <a href="{{ route('mahasiswa.surat.index') }}" @class(['aktif' => request()->routeIs('mahasiswa.surat.*')])>Surat Pengantar</a>
                     @if (auth()->user()->pendaftarans()->where('status', 'terjadwal')->whereNotNull('dokumen_jadwal')->exists())
                         <a href="{{ route('mahasiswa.cetak.jadwal') }}" target="_blank">Cetak Jadwal</a>
                     @endif

@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\KaprodiController;
 use App\Http\Controllers\MahasiswaController;
+use App\Http\Controllers\SuratPengantarController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check()
@@ -52,6 +53,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [MahasiswaController::class, 'index'])->name('index');
         Route::post('/pendaftaran', [MahasiswaController::class, 'simpan'])->name('simpan');
         Route::get('/cetak-jadwal', [MahasiswaController::class, 'cetakJadwal'])->name('cetak.jadwal');
+        Route::get('/surat-pengantar', [SuratPengantarController::class, 'mahasiswaIndex'])->name('surat.index');
+        Route::post('/surat-pengantar', [SuratPengantarController::class, 'mahasiswaSimpan'])->name('surat.simpan');
     });
 
     Route::middleware('role:dosen,kaprodi')->prefix('dosen')->name('dosen.')->group(function () {
@@ -83,7 +86,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/pengguna/{user}', [AdminController::class, 'ubahPengguna'])->name('pengguna.ubah');
         Route::delete('/pengguna/{user}', [AdminController::class, 'hapusPengguna'])->name('pengguna.hapus');
         Route::delete('/dosen/{dosen}', [AdminController::class, 'hapusDosen'])->name('dosen.hapus');
+        Route::get('/surat-pengantar', [SuratPengantarController::class, 'adminIndex'])->name('surat.index');
+        Route::get('/surat-pengantar/{surat}', [SuratPengantarController::class, 'adminShow'])->name('surat.show');
+        Route::get('/surat-pengantar/{surat}/cetak', [SuratPengantarController::class, 'adminCetak'])->name('surat.cetak');
+        Route::post('/surat-pengantar/{surat}/simpan-draft', [SuratPengantarController::class, 'adminSimpanDraft'])->name('surat.draft');
+        Route::post('/surat-pengantar/{surat}/kirim', [SuratPengantarController::class, 'adminKirim'])->name('surat.kirim');
+        Route::post('/surat-pengantar/{surat}/kembalikan', [SuratPengantarController::class, 'adminKembalikan'])->name('surat.kembalikan');
     });
+
+    // Unduh surat pengantar bertanda tangan & cap Dekan
+    Route::get('/surat-pengantar/{surat}/unduh', [SuratPengantarController::class, 'unduh'])->name('surat.unduh');
 
     // Dokumen checklist hanya bisa dicetak oleh admin
     Route::get('/cetak/checklist/{pendaftaran}', [AdminController::class, 'cetak'])->middleware('role:admin')->name('cetak.checklist');

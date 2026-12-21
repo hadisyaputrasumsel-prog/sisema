@@ -1,0 +1,263 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Prodi;
+use App\Models\Setting;
+use App\Models\SuratPengantar;
+use App\Models\User;
+use App\Notifications\NotifikasiSuratPengantar;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class SuratPengantarController extends Controller
+{
+    public function mahasiswaIndex(Request $request)
+    {
+        $user = $request->user()->load('prodi');
+        $riwayat = SuratPengantar::with('prodi')
+            ->where('user_id', $user->id)
+            ->latest()
+            ->get();
+
+        $edit = $riwayat->first(fn ($item) => $item->status === 'dikembalikan');
+
+        return view('mahasiswa.surat-pengantar', [
+            'user' => $user,
+            'riwayat' => $riwayat,
+            's' => $edit,
+            'prodis' => Prodi::orderBy('nama')->get(),
+        ]);
+    }
+
+    public function mahasiswaSimpan(Request $request)
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'surat_id' => ['nullable', 'integer'],
+            'jenis' => ['required', Rule::in(array_keys(SuratPengantar::JENIS))],
+            'nama' => ['required', 'string', 'max:255'],
+            'nim' => ['required', 'string', 'max:30'],
+            'prodi_id' => $user->prodi_id ? ['nullable'] : ['required', 'exists:prodis,id'],
+            'semester' => ['required', 'integer', 'between:1,14'],
+            'no_hp' => ['nullable', 'string', 'max:20'],
+            'kepada' => ['required', 'string', 'max:255'],
+            'instansi' => ['required', 'string', 'max:255'],
+            'alamat_instansi' => ['required', 'string', 'max:500'],
+            'judul' => ['required', 'string', 'max:500'],
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'keterangan' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
+        ], [
+            'kepada' => 'tujuan / kepada Yth.',
+            'instansi' => 'nama instansi / perusahaan',
+            'alamat_instansi' => 'alamat instansi',
+            'judul' => 'judul penelitian / topik magang',
+        ]);
+
+        if ($user->prodi_id) {
+            $data['prodi_id'] = $user->prodi_id;
+        }
+
+        $surat = null;
+        if (! empty($data['surat_id'])) {
+            $surat = SuratPengantar::where('id', $data['surat_id'])
+                ->where('user_id', $user->id)
+                ->where('status', 'dikembalikan')
+                ->first();
+        }
+
+        unset($data['surat_id']);
+
+        if ($surat) {
+            $surat->update($data + ['status' => 'menunggu', 'catatan_admin' => null]);
+            $pesan = 'Perbaikan pengajuan surat pengantar berhasil dikirim ke admin.';
+        } else {
+            $surat = SuratPengantar::create($data + ['user_id' => $user->id, 'status' => 'menunggu']);
+            $pesan = 'Pengajuan surat pengantar berhasil dikirim. Admin akan memproses surat untuk ditandatangani Dekan.';
+        }
+
+        try {
+            $admins = User::where('role', 'admin')->get();
+            Notification::send($admins, new NotifikasiSuratPengantar($surat->fresh(['prodi']), 'pengajuan_baru'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return redirect()->route('mahasiswa.surat.index')->with('ok', $pesan);
+    }
+
+    public function unduh(Request $request, SuratPengantar $surat)
+    {
+        $user = $request->user();
+        abort_unless($user->isRole('admin') || $surat->user_id === $user->id, 403);
+        abort_unless($surat->file_surat && Storage::disk('local')->exists($surat->file_surat), 404, 'File surat pengantar belum tersedia.');
+
+        return Storage::disk('local')->download($surat->file_surat, $surat->nama_file_surat ?: 'surat-pengantar.pdf');
+    }
+
+    public function adminIndex(Request $request)
+    {
+        $status = $request->query('status', 'menunggu');
+        $prodiId = $request->query('prodi_id', '');
+        $jenis = $request->query('jenis', '');
+
+        $q = SuratPengantar::with(['prodi', 'pemroses'])->latest('updated_at');
+        if ($status !== 'semua') {
+            $q->where('status', $status);
+        }
+        if ($prodiId !== '') {
+            $q->where('prodi_id', $prodiId);
+        }
+        if ($jenis !== '') {
+            $q->where('jenis', $jenis);
+        }
+        if ($cari = $request->query('cari')) {
+            $q->where(fn ($w) => $w->where('nama', 'like', "%$cari%")
+                ->orWhere('nim', 'like', "%$cari%")
+                ->orWhere('instansi', 'like', "%$cari%"));
+        }
+
+        $jumlahQuery = SuratPengantar::query();
+        if ($prodiId !== '') {
+            $jumlahQuery->where('prodi_id', $prodiId);
+        }
+        if ($jenis !== '') {
+            $jumlahQuery->where('jenis', $jenis);
+        }
+
+        return view('admin.surat-index', [
+            'list' => $q->paginate(20)->withQueryString(),
+            'status' => $status,
+            'prodiId' => $prodiId,
+            'jenis' => $jenis,
+            'prodis' => Prodi::orderBy('nama')->get(),
+            'jumlah' => $jumlahQuery->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
+        ]);
+    }
+
+    public function adminShow(SuratPengantar $surat)
+    {
+        $surat->load(['prodi', 'pemroses']);
+        $fakultasKey = md5((string) ($surat->prodi?->fakultas ?? 'umum'));
+
+        return view('admin.surat-show', [
+            's' => $surat,
+            'dekanDefault' => $surat->nama_dekan ?: Setting::getValue('dekan_nama_'.$fakultasKey),
+            'nidnDekanDefault' => $surat->nidn_dekan ?: Setting::getValue('dekan_nidn_'.$fakultasKey),
+        ]);
+    }
+
+    public function adminSimpanDraft(Request $request, SuratPengantar $surat)
+    {
+        $data = $request->validate([
+            'nomor_surat' => ['nullable', 'string', 'max:100'],
+            'tanggal_surat' => ['nullable', 'date'],
+            'nama_dekan' => ['required', 'string', 'max:255'],
+            'nidn_dekan' => ['nullable', 'string', 'max:30'],
+        ], [], [
+            'nomor_surat' => 'nomor surat',
+            'tanggal_surat' => 'tanggal surat',
+            'nama_dekan' => 'nama Dekan',
+            'nidn_dekan' => 'NUPTK / NIDN Dekan',
+        ]);
+
+        $surat->update($data + [
+            'status' => $surat->status === 'selesai' ? 'selesai' : 'diproses',
+            'diproses_oleh' => $request->user()->id,
+        ]);
+
+        $fakultasKey = md5((string) ($surat->prodi?->fakultas ?? 'umum'));
+        Setting::setValue('dekan_nama_'.$fakultasKey, trim($data['nama_dekan']));
+        Setting::setValue('dekan_nidn_'.$fakultasKey, isset($data['nidn_dekan']) ? trim($data['nidn_dekan']) : null);
+
+        return back()->with('ok', 'Data surat & penandatangan Dekan tersimpan. Silakan klik Generate & Cetak Surat.');
+    }
+
+    public function adminCetak(SuratPengantar $surat)
+    {
+        $surat->load('prodi');
+        $fakultasKey = md5((string) ($surat->prodi?->fakultas ?? 'umum'));
+        if (! $surat->nama_dekan) {
+            $surat->nama_dekan = Setting::getValue('dekan_nama_'.$fakultasKey);
+            $surat->nidn_dekan = $surat->nidn_dekan ?: Setting::getValue('dekan_nidn_'.$fakultasKey);
+        }
+
+        return view('cetak.surat-pengantar', [
+            's' => $surat,
+            'p' => $surat,
+        ]);
+    }
+
+    public function adminKirim(Request $request, SuratPengantar $surat)
+    {
+        $data = $request->validate([
+            'nomor_surat' => ['nullable', 'string', 'max:100'],
+            'tanggal_surat' => ['nullable', 'date'],
+            'nama_dekan' => ['nullable', 'string', 'max:255'],
+            'nidn_dekan' => ['nullable', 'string', 'max:30'],
+            'file_surat' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+        ], [
+            'file_surat.required' => 'Unggah file scan surat yang sudah ditandatangani & dicap Dekan.',
+            'file_surat.mimes' => 'File scan surat harus berupa PDF, JPG, atau PNG.',
+            'file_surat.max' => 'Ukuran file surat maksimal 10 MB.',
+        ]);
+
+        if ($surat->file_surat) {
+            Storage::disk('local')->delete($surat->file_surat);
+        }
+
+        $uploaded = $request->file('file_surat');
+        $path = $uploaded->store('surat-pengantar/'.$surat->id, 'local');
+
+        $surat->update([
+            'nomor_surat' => $data['nomor_surat'] ?? $surat->nomor_surat,
+            'tanggal_surat' => $data['tanggal_surat'] ?? $surat->tanggal_surat ?? now()->toDateString(),
+            'nama_dekan' => $data['nama_dekan'] ?? $surat->nama_dekan,
+            'nidn_dekan' => $data['nidn_dekan'] ?? $surat->nidn_dekan,
+            'file_surat' => $path,
+            'nama_file_surat' => $uploaded->getClientOriginalName(),
+            'status' => 'selesai',
+            'catatan_admin' => null,
+            'diproses_oleh' => $request->user()->id,
+            'selesai_pada' => now(),
+        ]);
+
+        try {
+            $surat->user->notify(new NotifikasiSuratPengantar($surat->fresh(['prodi']), 'selesai'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return redirect()->route('admin.surat.index', ['status' => 'selesai'])
+            ->with('ok', 'Surat pengantar '.$surat->nama.' berhasil diunggah dan dikirim ke akun mahasiswa.');
+    }
+
+    public function adminKembalikan(Request $request, SuratPengantar $surat)
+    {
+        $data = $request->validate([
+            'catatan_admin' => ['required', 'string', 'max:1000'],
+        ], [
+            'catatan_admin.required' => 'Tuliskan alasan/catatan pengembalian untuk mahasiswa.',
+        ]);
+
+        $surat->update([
+            'status' => 'dikembalikan',
+            'catatan_admin' => $data['catatan_admin'],
+            'diproses_oleh' => $request->user()->id,
+        ]);
+
+        try {
+            $surat->user->notify(new NotifikasiSuratPengantar($surat->fresh(['prodi']), 'dikembalikan'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return redirect()->route('admin.surat.index')
+            ->with('ok', 'Pengajuan surat '.$surat->nama.' dikembalikan ke mahasiswa.');
+    }
+}
