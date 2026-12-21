@@ -108,7 +108,7 @@
             @elseif (auth()->user()->isRole('admin'))
                 <div class="sidebar-title">Menu Admin</div>
                 <nav class="sidebar-nav">
-                    <a href="{{ route('admin.index') }}" @class(['aktif' => request()->routeIs('admin.index', 'admin.show')])>Verifikasi Berkas</a>
+                    <a href="{{ route('admin.index') }}" @class(['aktif' => request()->routeIs('admin.index', 'admin.show')])>Verifikasi Berkas Seminar</a>
                     <a href="{{ route('admin.surat.index') }}" @class(['aktif' => request()->routeIs('admin.surat.*')])>Surat Pengantar</a>
                     <a href="{{ route('admin.informasi') }}" @class(['aktif' => request()->routeIs('admin.informasi')])>Tanggal Penting</a>
                     <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
