@@ -43,6 +43,8 @@ Route::middleware('auth')->group(function () {
 
         return back();
     })->name('notifikasi.baca_semua');
+    Route::get('/akun/password', [AuthController::class, 'showPassword'])->name('akun.password');
+    Route::post('/akun/password', [AuthController::class, 'updatePassword'])->name('akun.password.simpan');
 });
 
 Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {

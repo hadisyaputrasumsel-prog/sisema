@@ -1510,4 +1510,41 @@ class AlurSeminarTest extends TestCase
 
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('passwordbaru123', $mhs->fresh()->password));
     }
+
+    public function test_dosen_dan_kaprodi_ubah_password(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $dosen = User::factory()->create([
+            'role' => 'dosen',
+            'prodi_id' => $prodi->id,
+            'password' => 'dosenlama123',
+            'email_verified_at' => now(),
+        ]);
+        $kaprodi = User::factory()->create([
+            'role' => 'kaprodi',
+            'prodi_id' => $prodi->id,
+            'password' => 'kaprodilama123',
+            'email_verified_at' => now(),
+        ]);
+
+        // Sidebar dosen & kaprodi menampilkan menu Ubah Password
+        $this->actingAs($dosen)->get('/dosen')->assertOk()->assertSee('/akun/password');
+        $this->actingAs($kaprodi)->get('/kaprodi')->assertOk()->assertSee('/akun/password');
+
+        // Dosen berhasil ubah password
+        $this->actingAs($dosen)->from('/akun/password')->post('/akun/password', [
+            'current_password' => 'dosenlama123',
+            'password' => 'dosenbaru123',
+            'password_confirmation' => 'dosenbaru123',
+        ])->assertRedirect('/akun/password')->assertSessionHas('ok');
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('dosenbaru123', $dosen->fresh()->password));
+
+        // Kaprodi berhasil ubah password
+        $this->actingAs($kaprodi)->from('/akun/password')->post('/akun/password', [
+            'current_password' => 'kaprodilama123',
+            'password' => 'kaprodibaru123',
+            'password_confirmation' => 'kaprodibaru123',
+        ])->assertRedirect('/akun/password')->assertSessionHas('ok');
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('kaprodibaru123', $kaprodi->fresh()->password));
+    }
 }

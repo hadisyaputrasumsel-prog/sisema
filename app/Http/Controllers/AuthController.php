@@ -133,4 +133,30 @@ class AuthController extends Controller
             ? redirect()->route('login')->with('ok', 'Kata sandi berhasil diubah. Silakan masuk.')
             : back()->withErrors(['email' => 'Link atur ulang tidak valid atau sudah kedaluwarsa.']);
     }
+
+    public function showPassword(Request $request)
+    {
+        return view('auth.ubah-password', ['user' => $request->user()]);
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+        ], [
+            'current_password' => 'kata sandi saat ini',
+            'password' => 'kata sandi baru',
+        ]);
+
+        $user->update(['password' => $data['password']]);
+
+        return back()->with('ok', 'Kata sandi akun berhasil diperbarui.');
+    }
 }
