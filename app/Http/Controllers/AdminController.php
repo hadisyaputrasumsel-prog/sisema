@@ -272,7 +272,7 @@ class AdminController extends Controller
         $prodiId = $request->query('prodi_id', '');
         $role = $request->query('role', '');
 
-        $q = User::whereIn('role', ['admin', 'kaprodi', 'dosen'])
+        $q = User::whereIn('role', ['superadmin', 'admin', 'kaprodi', 'dosen'])
             ->with(['prodi', 'dosen.prodi'])
             ->when($prodiId !== '', fn ($w) => $w->where('prodi_id', $prodiId))
             ->when($role !== '', fn ($w) => $w->where('role', $role))
@@ -306,7 +306,7 @@ class AdminController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
-            'role' => ['required', Rule::in(['admin', 'kaprodi', 'dosen'])],
+            'role' => ['required', Rule::in(['superadmin', 'admin', 'kaprodi', 'dosen'])],
             'prodi_id' => ['nullable', 'required_if:role,kaprodi', 'exists:prodis,id'],
             'dosen_id' => ['nullable', 'required_if:role,dosen', 'exists:dosens,id'],
             'nidn' => ['nullable', 'string', 'max:20'],

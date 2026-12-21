@@ -155,7 +155,7 @@ class MahasiswaController extends Controller
             $pendaftaran->ketua_penguji_id,
         ]), true);
 
-        abort_unless($user->isRole('admin', 'kaprodi') || $pendaftaran->user_id === $user->id || $isDosenTerkait, 403);
+        abort_unless($user->isRole('admin', 'superadmin', 'kaprodi') || $pendaftaran->user_id === $user->id || $isDosenTerkait, 403);
         abort_unless(array_key_exists($index, Pendaftaran::berkasUnggahUntuk($pendaftaran->jenis)), 404, 'Berkas tidak ditemukan.');
 
         $path = $pendaftaran->berkas[$index] ?? null;

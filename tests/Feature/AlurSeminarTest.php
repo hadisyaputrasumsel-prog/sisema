@@ -218,18 +218,18 @@ class AlurSeminarTest extends TestCase
     public function test_admin_bisa_lihat_daftar_mahasiswa_dan_verifikasi_email(): void
     {
         $mhs = User::create(['name' => 'Rizky', 'email' => 'rizky@x.com', 'password' => 'rahasia123', 'nim' => '24552010088', 'role' => 'mahasiswa']);
-        $admin = User::where('role', 'admin')->first();
+        $superadmin = User::where('role', 'superadmin')->first();
 
-        $this->actingAs($admin)->get('/admin/mahasiswa')->assertOk()->assertSee('Rizky')->assertSee('Belum verifikasi');
+        $this->actingAs($superadmin)->get('/admin/mahasiswa')->assertOk()->assertSee('Rizky')->assertSee('Belum verifikasi');
         $this->post("/admin/mahasiswa/{$mhs->id}/verifikasi-email")->assertRedirect();
         $this->assertTrue($mhs->fresh()->hasVerifiedEmail());
     }
 
     public function test_admin_bisa_atur_pengaturan_email(): void
     {
-        $admin = User::where('role', 'admin')->first();
+        $superadmin = User::where('role', 'superadmin')->first();
 
-        $this->actingAs($admin)->get('/admin/pengaturan')->assertOk()->assertSee('Pengaturan Email');
+        $this->actingAs($superadmin)->get('/admin/pengaturan')->assertOk()->assertSee('Pengaturan Email');
         $this->post('/admin/pengaturan', [
             'mail_mailer' => 'smtp',
             'mail_host' => 'smtp.gmail.com',
@@ -321,10 +321,10 @@ class AlurSeminarTest extends TestCase
 
     public function test_admin_buat_akun_dosen_dan_akses_dashboard_pembimbing(): void
     {
-        $admin = User::where('role', 'admin')->first();
+        $superadmin = User::where('role', 'superadmin')->first();
         $dosen = Dosen::first();
 
-        $this->actingAs($admin)->post('/admin/pengguna', [
+        $this->actingAs($superadmin)->post('/admin/pengguna', [
             'name' => $dosen->nama,
             'email' => 'dosen@uss.ac.id',
             'role' => 'dosen',
@@ -532,34 +532,34 @@ class AlurSeminarTest extends TestCase
 
     public function test_admin_pengguna_menampilkan_daftar_seluruh_dosen_dan_filter_prodi(): void
     {
-        $admin = User::where('role', 'admin')->first();
+        $superadmin = User::where('role', 'superadmin')->first();
         $ilkom = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
         $manajemen = Prodi::where('nama', 'Manajemen (S1)')->first();
 
         $dosenIlkom = Dosen::where('prodi_id', $ilkom->id)->first();
         $dosenManajemen = Dosen::where('prodi_id', $manajemen->id)->first();
 
-        $this->actingAs($admin)->get('/admin/pengguna')
+        $this->actingAs($superadmin)->get('/admin/pengguna')
             ->assertOk()
             ->assertSee('Daftar Seluruh Dosen')
             ->assertSee($dosenIlkom->nama)
             ->assertSee($dosenManajemen->nama);
 
-        $this->actingAs($admin)->get('/admin/pengguna?prodi_id=' . $ilkom->id)
+        $this->actingAs($superadmin)->get('/admin/pengguna?prodi_id=' . $ilkom->id)
             ->assertOk()
             ->assertSee('<b>' . e($dosenIlkom->nama) . '</b>', false)
             ->assertDontSee('<b>' . e($dosenManajemen->nama) . '</b>', false);
 
         // Hapus dosen yang belum dipakai di pendaftaran -> berhasil
         $dosenBaru = Dosen::create(['nama' => 'Dosen Sementara', 'nidn' => '999999', 'prodi_id' => $ilkom->id]);
-        $this->actingAs($admin)->from('/admin/pengguna')->delete("/admin/dosen/{$dosenBaru->id}")
+        $this->actingAs($superadmin)->from('/admin/pengguna')->delete("/admin/dosen/{$dosenBaru->id}")
             ->assertRedirect('/admin/pengguna');
         $this->assertDatabaseMissing('dosens', ['id' => $dosenBaru->id]);
 
         // Dosen yang masih dipakai di pendaftaran tidak bisa dihapus
         $mhs = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $ilkom->id, 'email_verified_at' => now()]);
         $mhs->pendaftarans()->create($this->dataForm(['prodi_id' => $ilkom->id, 'dosen_pembimbing_id' => $dosenIlkom->id]));
-        $this->actingAs($admin)->from('/admin/pengguna')->delete("/admin/dosen/{$dosenIlkom->id}")
+        $this->actingAs($superadmin)->from('/admin/pengguna')->delete("/admin/dosen/{$dosenIlkom->id}")
             ->assertSessionHasErrors('dosen');
         $this->assertDatabaseHas('dosens', ['id' => $dosenIlkom->id]);
     }
@@ -787,15 +787,15 @@ class AlurSeminarTest extends TestCase
 
     public function test_admin_kelola_daftar_ruangan(): void
     {
-        $admin = User::where('role', 'admin')->first();
+        $superadmin = User::where('role', 'superadmin')->first();
 
-        $this->actingAs($admin)->get('/admin/ruangan')
+        $this->actingAs($superadmin)->get('/admin/ruangan')
             ->assertOk()
             ->assertSee('Daftar Ruangan')
             ->assertSee('Kampus A - RK 101');
 
         // Tambah ruangan baru
-        $this->actingAs($admin)->from('/admin/ruangan')->post('/admin/ruangan', [
+        $this->actingAs($superadmin)->from('/admin/ruangan')->post('/admin/ruangan', [
             'kampus' => 'Kampus A',
             'nama' => 'Kampus A - RK 999',
         ])->assertRedirect('/admin/ruangan');
@@ -803,7 +803,7 @@ class AlurSeminarTest extends TestCase
         $this->assertContains('Kampus A - RK 999', \App\Models\Setting::ruangan()['Kampus A'] ?? []);
 
         // Ubah ruangan
-        $this->actingAs($admin)->from('/admin/ruangan')->patch('/admin/ruangan', [
+        $this->actingAs($superadmin)->from('/admin/ruangan')->patch('/admin/ruangan', [
             'kampus_lama' => 'Kampus A',
             'nama_lama' => 'Kampus A - RK 999',
             'kampus' => 'Kampus B',
@@ -814,7 +814,7 @@ class AlurSeminarTest extends TestCase
         $this->assertContains('Kampus B - RK 888', \App\Models\Setting::ruangan()['Kampus B'] ?? []);
 
         // Hapus ruangan
-        $this->actingAs($admin)->from('/admin/ruangan')->delete('/admin/ruangan', [
+        $this->actingAs($superadmin)->from('/admin/ruangan')->delete('/admin/ruangan', [
             'kampus' => 'Kampus B',
             'nama' => 'Kampus B - RK 888',
         ])->assertRedirect('/admin/ruangan');
@@ -1100,6 +1100,7 @@ class AlurSeminarTest extends TestCase
 
     public function test_admin_daftar_mahasiswa_filter_jenis_dan_periode(): void
     {
+        $superadmin = User::where('role', 'superadmin')->first();
         $admin = User::where('role', 'admin')->first();
         $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
 
@@ -1109,12 +1110,12 @@ class AlurSeminarTest extends TestCase
         $mhsKkl->pendaftarans()->create($this->dataForm(['nama' => 'Mahasiswa KKL Filter', 'nim' => '29001', 'jenis' => 'KKL', 'periode' => '2026/2027 Ganjil']));
         $mhsSkripsi->pendaftarans()->create($this->dataForm(['nama' => 'Mahasiswa Skripsi Filter', 'nim' => '29002', 'jenis' => 'Skripsi', 'periode' => '2026/2027 Genap']));
 
-        $this->actingAs($admin)->get('/admin/mahasiswa?jenis=Skripsi')
+        $this->actingAs($superadmin)->get('/admin/mahasiswa?jenis=Skripsi')
             ->assertOk()
             ->assertSee('Mahasiswa Skripsi Filter')
             ->assertDontSee('Mahasiswa KKL Filter');
 
-        $this->actingAs($admin)->get('/admin/mahasiswa?periode=' . urlencode('2026/2027 Ganjil'))
+        $this->actingAs($superadmin)->get('/admin/mahasiswa?periode=' . urlencode('2026/2027 Ganjil'))
             ->assertOk()
             ->assertSee('Mahasiswa KKL Filter')
             ->assertDontSee('Mahasiswa Skripsi Filter');
@@ -1275,17 +1276,17 @@ class AlurSeminarTest extends TestCase
 
     public function test_admin_bisa_hapus_akun_mahasiswa(): void
     {
-        $admin = User::where('role', 'admin')->first();
+        $superadmin = User::where('role', 'superadmin')->first();
         $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
         $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
         $mhs = User::factory()->create(['name' => 'Mahasiswa Akan Dihapus', 'role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
         $p = $mhs->pendaftarans()->create($this->dataForm(['prodi_id' => $prodi->id]));
 
         // Tidak bisa menghapus akun non-mahasiswa lewat endpoint ini
-        $this->actingAs($admin)->delete("/admin/mahasiswa/{$kaprodi->id}")->assertForbidden();
+        $this->actingAs($superadmin)->delete("/admin/mahasiswa/{$kaprodi->id}")->assertForbidden();
 
         // Hapus akun mahasiswa -> akun & pendaftarannya ikut terhapus
-        $this->actingAs($admin)->from('/admin/mahasiswa')->delete("/admin/mahasiswa/{$mhs->id}")
+        $this->actingAs($superadmin)->from('/admin/mahasiswa')->delete("/admin/mahasiswa/{$mhs->id}")
             ->assertRedirect('/admin/mahasiswa');
 
         $this->assertDatabaseMissing('users', ['id' => $mhs->id]);
@@ -1761,5 +1762,31 @@ class AlurSeminarTest extends TestCase
         ])->assertRedirect('/admin')->assertSessionHas('ok');
 
         $this->assertNotContains('Kolokium', \App\Models\Pendaftaran::daftarJenis());
+    }
+
+    public function test_superadmin_dan_pemisahan_hak_akses_admin(): void
+    {
+        $superadmin = User::where('role', 'superadmin')->first();
+        $admin = User::where('role', 'admin')->first();
+
+        $this->assertNotNull($superadmin);
+        $this->assertSame('admin.mahasiswa', $superadmin->homeRoute());
+
+        // Superadmin dapat mengakses Daftar Mahasiswa, Daftar Ruangan, Akun Petugas & Dosen, dan Pengaturan Email
+        $this->actingAs($superadmin)->get('/admin/mahasiswa')->assertOk();
+        $this->actingAs($superadmin)->get('/admin/ruangan')->assertOk();
+        $this->actingAs($superadmin)->get('/admin/pengguna')->assertOk();
+        $this->actingAs($superadmin)->get('/admin/pengaturan')->assertOk();
+
+        // Admin biasa tidak dapat mengakses 4 menu khusus Superadmin
+        $this->actingAs($admin)->get('/admin/mahasiswa')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/ruangan')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/pengguna')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/pengaturan')->assertForbidden();
+
+        // Admin tetap dapat mengakses Verifikasi Berkas, Surat Pengantar, dan Tanggal Penting
+        $this->actingAs($admin)->get('/admin')->assertOk();
+        $this->actingAs($admin)->get('/admin/surat-pengantar')->assertOk();
+        $this->actingAs($admin)->get('/admin/informasi')->assertOk();
     }
 }

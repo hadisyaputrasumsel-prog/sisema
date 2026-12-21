@@ -18,6 +18,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'mahasiswa' => 'Mahasiswa',
         'dosen' => 'Dosen (Pembimbing / Penguji)',
         'admin' => 'Admin (Verifikator)',
+        'superadmin' => 'Superadmin',
         'kaprodi' => 'Ketua Program Studi',
     ];
 
@@ -82,6 +83,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function homeRoute(): string
     {
         return match ($this->role) {
+            'superadmin' => 'admin.mahasiswa',
             'admin' => 'admin.index',
             'kaprodi' => 'kaprodi.index',
             'dosen' => 'dosen.index',

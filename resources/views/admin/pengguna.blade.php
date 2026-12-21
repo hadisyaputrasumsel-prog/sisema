@@ -10,6 +10,7 @@
         <form method="GET" class="baris">
             <select name="role" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua peran</option>
+                <option value="superadmin" @selected($role === 'superadmin')>Superadmin</option>
                 <option value="admin" @selected($role === 'admin')>Admin</option>
                 <option value="kaprodi" @selected($role === 'kaprodi')>Kaprodi</option>
                 <option value="dosen" @selected($role === 'dosen')>Dosen</option>
@@ -36,7 +37,7 @@
                 @if ($u->nidn)<br><span class="muted">NUPTK. {{ $u->nidn }}</span>@endif
             </td>
             <td>{{ $u->email }}</td>
-            <td><span class="badge {{ $u->role === 'admin' ? 'b-biru' : ($u->role === 'kaprodi' ? 'b-hijau' : 'b-kuning') }}">{{ \App\Models\User::ROLES[$u->role] }}</span></td>
+            <td><span class="badge {{ in_array($u->role, ['admin', 'superadmin']) ? 'b-biru' : ($u->role === 'kaprodi' ? 'b-hijau' : 'b-kuning') }}">{{ \App\Models\User::ROLES[$u->role] }}</span></td>
             <td>{{ $u->prodi?->nama ?? 'Semua' }}@if($u->role === 'dosen' && $u->dosen)<br><span class="muted">Data dosen: {{ $u->dosen->nama }}</span>@endif</td>
             <td style="white-space:nowrap">
                 <div class="baris" style="gap:6px">

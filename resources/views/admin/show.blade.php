@@ -5,7 +5,7 @@
     $bisa = in_array($p->status, ['menunggu', 'dikembalikan']);
     $asal = request('asal', 'index');
 @endphp
-<p><a href="{{ $asal === 'mahasiswa' ? route('admin.mahasiswa') : route('admin.index') }}">&larr; Kembali ke daftar</a></p>
+<p><a href="{{ ($asal === 'mahasiswa' || auth()->user()->isRole('superadmin')) ? route('admin.mahasiswa') : route('admin.index') }}">&larr; Kembali ke daftar</a></p>
 <div class="card">
     <div class="baris antara"><h1 style="margin:0">{{ $p->nama }}</h1>@include('partials.status')</div>
     <dl class="data" style="margin-top:14px">

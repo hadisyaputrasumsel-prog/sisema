@@ -80,7 +80,12 @@ class DatabaseSeeder extends Seeder
         }
 
         $adminPass = env('SIPSEM_ADMIN_PASSWORD') ?: Str::random(16);
+        $superadminPass = env('SIPSEM_SUPERADMIN_PASSWORD') ?: $adminPass;
         $kaprodiPass = env('SIPSEM_KAPRODI_PASSWORD') ?: Str::random(16);
+
+        User::firstOrCreate(['email' => 'superadmin@uss.ac.id'], [
+            'name' => 'Superadmin', 'role' => 'superadmin', 'password' => $superadminPass,
+        ])->forceFill(['email_verified_at' => now()])->save();
 
         User::firstOrCreate(['email' => 'admin@uss.ac.id'], [
             'name' => 'Heru', 'role' => 'admin', 'password' => $adminPass,

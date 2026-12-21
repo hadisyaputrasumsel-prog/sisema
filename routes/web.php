@@ -72,33 +72,39 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/berita-acara/{pendaftaran}', [DosenController::class, 'simpanBeritaAcara'])->name('berita_acara.simpan');
     });
 
+    Route::middleware('role:admin,superadmin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/pendaftaran/{pendaftaran}', [AdminController::class, 'show'])->name('show');
+    });
+
+    Route::middleware('role:superadmin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/pengguna', [AdminController::class, 'pengguna'])->name('pengguna');
+        Route::post('/pengguna', [AdminController::class, 'tambahPengguna'])->name('pengguna.tambah');
+        Route::patch('/pengguna/{user}', [AdminController::class, 'ubahPengguna'])->name('pengguna.ubah');
+        Route::delete('/pengguna/{user}', [AdminController::class, 'hapusPengguna'])->name('pengguna.hapus');
+        Route::delete('/dosen/{dosen}', [AdminController::class, 'hapusDosen'])->name('dosen.hapus');
+        Route::get('/mahasiswa', [AdminController::class, 'mahasiswa'])->name('mahasiswa');
+        Route::post('/mahasiswa/{user}/verifikasi-email', [AdminController::class, 'verifikasiEmailMahasiswa'])->name('mahasiswa.verifikasi');
+        Route::delete('/mahasiswa/{user}', [AdminController::class, 'hapusMahasiswa'])->name('mahasiswa.hapus');
+        Route::get('/ruangan', [AdminController::class, 'ruangan'])->name('ruangan');
+        Route::post('/ruangan', [AdminController::class, 'tambahRuangan'])->name('ruangan.tambah');
+        Route::patch('/ruangan', [AdminController::class, 'ubahRuangan'])->name('ruangan.ubah');
+        Route::delete('/ruangan', [AdminController::class, 'hapusRuangan'])->name('ruangan.hapus');
+        Route::get('/pengaturan', [AdminController::class, 'pengaturan'])->name('pengaturan');
+        Route::post('/pengaturan', [AdminController::class, 'simpanPengaturan'])->name('pengaturan.simpan');
+        Route::post('/pengaturan/tes-email', [AdminController::class, 'tesEmail'])->name('pengaturan.tes');
+    });
+
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
         Route::post('/periode', [AdminController::class, 'simpanPeriode'])->name('periode.simpan');
         Route::post('/jenis-seminar', [AdminController::class, 'tambahJenisSeminar'])->name('jenis_seminar.tambah');
         Route::patch('/jenis-seminar', [AdminController::class, 'ubahJenisSeminar'])->name('jenis_seminar.ubah');
         Route::delete('/jenis-seminar', [AdminController::class, 'hapusJenisSeminar'])->name('jenis_seminar.hapus');
-        Route::get('/pendaftaran/{pendaftaran}', [AdminController::class, 'show'])->name('show');
         Route::post('/pendaftaran/{pendaftaran}/verifikasi', [AdminController::class, 'verifikasi'])->name('verifikasi');
         Route::post('/pendaftaran/{pendaftaran}/kembalikan', [AdminController::class, 'kembalikan'])->name('kembalikan');
-        Route::get('/pengguna', [AdminController::class, 'pengguna'])->name('pengguna');
-        Route::get('/mahasiswa', [AdminController::class, 'mahasiswa'])->name('mahasiswa');
-        Route::post('/mahasiswa/{user}/verifikasi-email', [AdminController::class, 'verifikasiEmailMahasiswa'])->name('mahasiswa.verifikasi');
-        Route::delete('/mahasiswa/{user}', [AdminController::class, 'hapusMahasiswa'])->name('mahasiswa.hapus');
-        Route::get('/pengaturan', [AdminController::class, 'pengaturan'])->name('pengaturan');
-        Route::post('/pengaturan', [AdminController::class, 'simpanPengaturan'])->name('pengaturan.simpan');
-        Route::post('/pengaturan/tes-email', [AdminController::class, 'tesEmail'])->name('pengaturan.tes');
         Route::get('/informasi', [AdminController::class, 'informasi'])->name('informasi');
         Route::post('/informasi', [AdminController::class, 'tambahInformasi'])->name('informasi.tambah');
         Route::delete('/informasi/{index}', [AdminController::class, 'hapusInformasi'])->whereNumber('index')->name('informasi.hapus');
-        Route::get('/ruangan', [AdminController::class, 'ruangan'])->name('ruangan');
-        Route::post('/ruangan', [AdminController::class, 'tambahRuangan'])->name('ruangan.tambah');
-        Route::patch('/ruangan', [AdminController::class, 'ubahRuangan'])->name('ruangan.ubah');
-        Route::delete('/ruangan', [AdminController::class, 'hapusRuangan'])->name('ruangan.hapus');
-        Route::post('/pengguna', [AdminController::class, 'tambahPengguna'])->name('pengguna.tambah');
-        Route::patch('/pengguna/{user}', [AdminController::class, 'ubahPengguna'])->name('pengguna.ubah');
-        Route::delete('/pengguna/{user}', [AdminController::class, 'hapusPengguna'])->name('pengguna.hapus');
-        Route::delete('/dosen/{dosen}', [AdminController::class, 'hapusDosen'])->name('dosen.hapus');
         Route::get('/surat-pengantar', [SuratPengantarController::class, 'adminIndex'])->name('surat.index');
         Route::post('/surat-pengantar/jenis', [SuratPengantarController::class, 'adminTambahJenis'])->name('surat.jenis.tambah');
         Route::patch('/surat-pengantar/jenis', [SuratPengantarController::class, 'adminUbahJenis'])->name('surat.jenis.ubah');
