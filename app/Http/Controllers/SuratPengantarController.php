@@ -59,7 +59,7 @@ class SuratPengantarController extends Controller
             'kepada' => 'tujuan / kepada Yth.',
             'instansi' => 'nama instansi / perusahaan',
             'alamat_instansi' => 'alamat instansi',
-            'judul' => 'judul penelitian',
+            'judul' => 'judul/topik penelitian',
         ]);
 
         $data['judul'] = trim((string) ($data['judul'] ?? ''));

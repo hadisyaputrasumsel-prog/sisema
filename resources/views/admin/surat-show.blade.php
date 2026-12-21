@@ -19,7 +19,7 @@
         <dt>Instansi / Perusahaan</dt><dd>{{ $s->instansi }}</dd>
         <dt>Alamat Instansi</dt><dd>{{ $s->alamat_instansi }}</dd>
         @if ($s->jenis === 'Penelitian' && $s->judul)
-            <dt>Judul Penelitian</dt><dd>{{ $s->judul }}</dd>
+            <dt>Judul/Topik Penelitian</dt><dd>{{ $s->judul }}</dd>
         @endif
         @if ($s->jenis !== 'Penelitian' && $s->tanggal_mulai)
             <dt>Waktu Pelaksanaan</dt><dd>{{ $s->tanggal_mulai->translatedFormat('j F Y') }}@if($s->tanggal_selesai) s.d. {{ $s->tanggal_selesai->translatedFormat('j F Y') }}@endif</dd>
@@ -76,7 +76,7 @@
         <label>Alamat Instansi</label>
         <textarea name="alamat_instansi" rows="2" required>{{ old('alamat_instansi', $s->alamat_instansi) }}</textarea>
         <div id="admin-wrap-judul">
-            <label>Judul Penelitian</label>
+            <label>Judul/Topik Penelitian</label>
             <textarea id="admin-input-judul" name="judul" rows="2">{{ old('judul', $s->judul) }}</textarea>
         </div>
         <div id="admin-wrap-tanggal" class="grid2">

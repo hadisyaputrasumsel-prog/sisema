@@ -17,7 +17,7 @@
     </div>
     <div style="margin-top:10px;font-size:14px">
         @if ($item->jenis === 'Penelitian' && $item->judul)
-            <div><b>Judul Penelitian:</b> {{ $item->judul }}</div>
+            <div><b>Judul/Topik Penelitian:</b> {{ $item->judul }}</div>
         @endif
         @if ($item->jenis !== 'Penelitian' && $item->tanggal_mulai)
             <div class="muted" style="margin-top:2px">Waktu: {{ $item->tanggal_mulai->translatedFormat('j M Y') }}@if($item->tanggal_selesai) – {{ $item->tanggal_selesai->translatedFormat('j M Y') }}@endif</div>
@@ -106,8 +106,8 @@
         <textarea name="alamat_instansi" rows="2" placeholder="Alamat lengkap instansi tujuan" required>{{ old('alamat_instansi', $s?->alamat_instansi) }}</textarea>
 
         <div id="wrap-judul-surat">
-            <label>Judul Penelitian</label>
-            <textarea id="input-judul-surat" name="judul" rows="2" placeholder="Tuliskan judul penelitian skripsi">{{ old('judul', $s?->judul) }}</textarea>
+            <label>Judul/Topik Penelitian</label>
+            <textarea id="input-judul-surat" name="judul" rows="2" placeholder="Tuliskan judul atau topik penelitian">{{ old('judul', $s?->judul) }}</textarea>
         </div>
 
         <div id="wrap-tanggal-surat" class="grid2">
