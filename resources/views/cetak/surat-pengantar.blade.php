@@ -32,7 +32,7 @@
 
     <table class="meta-surat" style="margin-top:8px">
         <tr><td style="width:85px">Nomor</td><td style="width:12px">:</td><td>{{ $s->nomor_surat ?: '..... / ..... / ..... / '.date('Y') }}</td></tr>
-        <tr><td>Lampiran</td><td>:</td><td>-</td></tr>
+        <tr><td>Lampiran</td><td>:</td><td>{{ $s->lampiran ?: '-' }}</td></tr>
         <tr><td>Perihal</td><td>:</td><td>Permohonan Izin Penelitian</td></tr>
     </table>
 
@@ -86,7 +86,7 @@
         <tr>
             <td>Lampiran</td>
             <td>:</td>
-            <td colspan="2">-</td>
+            <td colspan="2">{{ $s->lampiran ?: '-' }}</td>
         </tr>
         <tr>
             <td>Perihal</td>

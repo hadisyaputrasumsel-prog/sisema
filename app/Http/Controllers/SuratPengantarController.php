@@ -219,6 +219,7 @@ class SuratPengantarController extends Controller
     {
         $data = $request->validate([
             'nomor_surat' => ['nullable', 'string', 'max:100'],
+            'lampiran' => ['nullable', 'string', 'max:150'],
             'tanggal_surat' => ['nullable', 'date'],
             'nama_dekan' => ['required', 'string', 'max:255'],
             'nidn_dekan' => ['nullable', 'string', 'max:30'],
@@ -228,6 +229,7 @@ class SuratPengantarController extends Controller
             'ttd_dekan.max' => 'Ukuran scan tanda tangan Dekan maksimal 2 MB.',
         ], [
             'nomor_surat' => 'nomor surat',
+            'lampiran' => 'lampiran',
             'tanggal_surat' => 'tanggal surat',
             'nama_dekan' => 'nama Dekan',
             'nidn_dekan' => 'NUPTK / NIDN Dekan',
@@ -322,6 +324,7 @@ class SuratPengantarController extends Controller
     {
         $data = $request->validate([
             'nomor_surat' => ['nullable', 'string', 'max:100'],
+            'lampiran' => ['nullable', 'string', 'max:150'],
             'tanggal_surat' => ['nullable', 'date'],
             'nama_dekan' => ['nullable', 'string', 'max:255'],
             'nidn_dekan' => ['nullable', 'string', 'max:30'],
@@ -341,6 +344,7 @@ class SuratPengantarController extends Controller
 
         $surat->update([
             'nomor_surat' => $data['nomor_surat'] ?? $surat->nomor_surat,
+            'lampiran' => $data['lampiran'] ?? $surat->lampiran,
             'tanggal_surat' => $data['tanggal_surat'] ?? $surat->tanggal_surat ?? now()->toDateString(),
             'nama_dekan' => $data['nama_dekan'] ?? $surat->nama_dekan,
             'nidn_dekan' => $data['nidn_dekan'] ?? $surat->nidn_dekan,

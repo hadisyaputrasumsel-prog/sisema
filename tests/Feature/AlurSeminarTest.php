@@ -1189,6 +1189,7 @@ class AlurSeminarTest extends TestCase
         $this->actingAs($admin)->get('/admin/surat-pengantar')->assertOk()->assertSee('Dinas Kominfo Kota Palembang');
         $this->actingAs($admin)->post("/admin/surat-pengantar/{$surat->id}/simpan-draft", [
             'nomor_surat' => '015/FIK-USS/XII/2026',
+            'lampiran' => '1 (satu) berkas',
             'tanggal_surat' => '2026-12-21',
             'nama_dekan' => 'Dr. Hadi Syaputra, S.Kom., M.Kom',
             'nidn_dekan' => '7363761662130133',
@@ -1198,6 +1199,7 @@ class AlurSeminarTest extends TestCase
         $this->actingAs($admin)->get("/admin/surat-pengantar/{$surat->id}/cetak")
             ->assertOk()
             ->assertSee('015/FIK-USS/XII/2026')
+            ->assertSee('1 (satu) berkas')
             ->assertSee('Permohonan Izin Penelitian')
             ->assertSee('Dekan,')
             ->assertSee('Dr. Hadi Syaputra, S.Kom., M.Kom')

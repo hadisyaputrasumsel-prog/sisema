@@ -15,7 +15,7 @@ class SuratPengantar extends Model
     protected $fillable = [
         'user_id', 'prodi_id', 'jenis', 'periode', 'nama', 'nim', 'semester', 'no_hp',
         'kepada', 'instansi', 'alamat_instansi', 'judul', 'tanggal_mulai', 'tanggal_selesai', 'keterangan',
-        'status', 'catatan_admin', 'nomor_surat', 'tanggal_surat', 'nama_dekan', 'nidn_dekan',
+        'status', 'catatan_admin', 'nomor_surat', 'lampiran', 'tanggal_surat', 'nama_dekan', 'nidn_dekan',
         'file_surat', 'nama_file_surat', 'diproses_oleh', 'selesai_pada',
     ];
 

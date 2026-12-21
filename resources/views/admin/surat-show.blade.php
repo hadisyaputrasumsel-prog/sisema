@@ -125,6 +125,10 @@
                 <input name="nomor_surat" value="{{ old('nomor_surat', $s->nomor_surat) }}" placeholder="Mis. 012/FIK-USS/XII/2026">
             </div>
             <div>
+                <label>Lampiran</label>
+                <input name="lampiran" value="{{ old('lampiran', $s->lampiran ?: '-') }}" placeholder="Mis. - atau 1 (satu) berkas">
+            </div>
+            <div>
                 <label>Tanggal Surat</label>
                 <input type="date" name="tanggal_surat" value="{{ old('tanggal_surat', ($s->tanggal_surat ?? now())->format('Y-m-d')) }}">
             </div>
@@ -171,6 +175,7 @@
     <form method="POST" action="{{ route('admin.surat.kirim', $s) }}" enctype="multipart/form-data">
         @csrf
         <input type="hidden" name="nomor_surat" value="{{ $s->nomor_surat }}">
+        <input type="hidden" name="lampiran" value="{{ $s->lampiran }}">
         <input type="hidden" name="tanggal_surat" value="{{ ($s->tanggal_surat ?? now())->format('Y-m-d') }}">
         <input type="hidden" name="nama_dekan" value="{{ $dekanDefault }}">
         <input type="hidden" name="nidn_dekan" value="{{ $nidnDekanDefault }}">
