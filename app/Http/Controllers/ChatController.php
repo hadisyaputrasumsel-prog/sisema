@@ -144,18 +144,42 @@ class ChatController extends Controller
 
         if ($user->isRole('mahasiswa')) {
             $ids = $ids->merge(User::where('role', 'admin')->pluck('id'));
-            $ids = $ids->merge(
-                User::where('role', 'kaprodi')
-                    ->when($user->prodi_id, fn ($q) => $q->where(fn ($w) => $w->where('prodi_id', $user->prodi_id)->orWhereNull('prodi_id')))
-                    ->pluck('id')
-            );
+
+            $prodiIds = collect([$user->prodi_id])
+                ->merge($user->pendaftarans()->pluck('prodi_id'))
+                ->filter()
+                ->unique();
+
+            $kaprodiQuery = User::where('role', 'kaprodi');
+            if ($prodiIds->isNotEmpty()) {
+                $kaprodiQuery->where(fn ($w) => $w->whereIn('prodi_id', $prodiIds)->orWhereNull('prodi_id'));
+            }
+            $kaprodiIds = $kaprodiQuery->pluck('id');
+            if ($kaprodiIds->isEmpty()) {
+                $kaprodiIds = User::where('role', 'kaprodi')->pluck('id');
+            }
+            $ids = $ids->merge($kaprodiIds);
+
             $dosenIds = $user->pendaftarans()
                 ->get(['dosen_pembimbing_id', 'dosen_pembimbing_2_id'])
                 ->flatMap(fn ($p) => [$p->dosen_pembimbing_id, $p->dosen_pembimbing_2_id])
                 ->filter()
                 ->unique();
             if ($dosenIds->isNotEmpty()) {
-                $ids = $ids->merge(User::whereIn('dosen_id', $dosenIds)->pluck('id'));
+                $dosens = \App\Models\Dosen::whereIn('id', $dosenIds)->get();
+                $nidns = $dosens->pluck('nidn')->filter()->values();
+                $namas = $dosens->pluck('nama')->filter()->values();
+                $ids = $ids->merge(
+                    User::where(function ($q) use ($dosenIds, $nidns, $namas) {
+                        $q->whereIn('dosen_id', $dosenIds);
+                        if ($nidns->isNotEmpty()) {
+                            $q->orWhereIn('nidn', $nidns);
+                        }
+                        if ($namas->isNotEmpty()) {
+                            $q->orWhereIn('name', $namas);
+                        }
+                    })->pluck('id')
+                );
             }
         } elseif ($user->isRole('dosen')) {
             $dosenId = $user->effectiveDosenId();

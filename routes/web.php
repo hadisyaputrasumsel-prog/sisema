@@ -48,6 +48,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
     Route::get('/email', [MahasiswaController::class, 'email'])->name('email');
     Route::post('/email', [MahasiswaController::class, 'simpanEmail'])->name('email.simpan');
+    Route::get('/password', [MahasiswaController::class, 'password'])->name('password');
+    Route::post('/password', [MahasiswaController::class, 'simpanPassword'])->name('password.simpan');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

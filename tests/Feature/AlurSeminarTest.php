@@ -1434,4 +1434,80 @@ class AlurSeminarTest extends TestCase
         $this->assertDatabaseMissing('dokumen_pasca_seminars', ['id' => $dokMhs->id]);
         Storage::disk('local')->assertMissing($oldMhsPath);
     }
+
+    public function test_mahasiswa_chat_admin_kaprodi_pembimbing_dan_balas_kaprodi(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $pembimbing = Dosen::where('prodi_id', $prodi->id)->first();
+        $admin = User::where('role', 'admin')->first();
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+        $akunPembimbing = User::factory()->create([
+            'role' => 'dosen',
+            'prodi_id' => $prodi->id,
+            'dosen_id' => $pembimbing->id,
+            'email_verified_at' => now(),
+        ]);
+        $mhs = User::factory()->create([
+            'role' => 'mahasiswa',
+            'prodi_id' => $prodi->id,
+            'email_verified_at' => now(),
+        ]);
+
+        $mhs->pendaftarans()->create($this->dataForm([
+            'nama' => 'Mahasiswa Chat',
+            'nim' => '2455201088',
+            'dosen_pembimbing_id' => $pembimbing->id,
+        ]));
+
+        // Mahasiswa melihat Admin, Kaprodi, dan Pembimbing di daftar kontak
+        $this->actingAs($mhs)->get('/chat')
+            ->assertOk()
+            ->assertSee($admin->name)
+            ->assertSee($kaprodi->name)
+            ->assertSee($akunPembimbing->name);
+
+        // Kaprodi mengirim pesan ke Mahasiswa, lalu Mahasiswa membalas
+        $this->actingAs($kaprodi)->postJson("/chat/{$mhs->id}", [
+            'isi' => 'Halo, silakan cek jadwal seminar Anda.',
+        ])->assertOk();
+
+        $this->actingAs($mhs)->get("/chat?dengan={$kaprodi->id}")
+            ->assertOk()
+            ->assertSee('Halo, silakan cek jadwal seminar Anda.');
+
+        $this->actingAs($mhs)->postJson("/chat/{$kaprodi->id}", [
+            'isi' => 'Baik Pak/Bu Kaprodi, terima kasih.',
+        ])->assertOk()->assertJsonPath('pesan.isi', 'Baik Pak/Bu Kaprodi, terima kasih.');
+    }
+
+    public function test_mahasiswa_ubah_password(): void
+    {
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $mhs = User::factory()->create([
+            'role' => 'mahasiswa',
+            'prodi_id' => $prodi->id,
+            'password' => 'passwordlama123',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($mhs)->get('/mahasiswa/password')
+            ->assertOk()
+            ->assertSee('Ubah Password Akun');
+
+        // Gagal jika password lama salah
+        $this->actingAs($mhs)->from('/mahasiswa/password')->post('/mahasiswa/password', [
+            'current_password' => 'salah123',
+            'password' => 'passwordbaru123',
+            'password_confirmation' => 'passwordbaru123',
+        ])->assertSessionHasErrors('current_password');
+
+        // Berhasil jika password lama benar
+        $this->actingAs($mhs)->from('/mahasiswa/password')->post('/mahasiswa/password', [
+            'current_password' => 'passwordlama123',
+            'password' => 'passwordbaru123',
+            'password_confirmation' => 'passwordbaru123',
+        ])->assertRedirect('/mahasiswa/password')->assertSessionHas('ok');
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('passwordbaru123', $mhs->fresh()->password));
+    }
 }

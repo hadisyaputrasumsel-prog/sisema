@@ -202,6 +202,32 @@ class MahasiswaController extends Controller
         return redirect()->route('verification.notice')->with('ok', 'Email berhasil diubah. Silakan cek kotak masuk email baru Anda untuk verifikasi.');
     }
 
+    public function password(Request $request)
+    {
+        return view('mahasiswa.password', ['user' => $request->user()]);
+    }
+
+    public function simpanPassword(Request $request)
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+        ], [
+            'current_password' => 'kata sandi saat ini',
+            'password' => 'kata sandi baru',
+        ]);
+
+        $user->update(['password' => $data['password']]);
+
+        return back()->with('ok', 'Kata sandi akun berhasil diperbarui.');
+    }
+
     public function cetakJadwal(Request $request)
     {
         $user = $request->user()->load('prodi');

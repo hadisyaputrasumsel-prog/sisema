@@ -135,7 +135,7 @@
 
     async function muatPesan() {
         try {
-            const res = await fetch('{{ route('chat.pesan', $lawan) }}', { headers: { 'Accept': 'application/json' } });
+            const res = await fetch('{{ route('chat.pesan', $lawan, false) }}', { headers: { 'Accept': 'application/json' } });
             if (!res.ok) return;
             const data = await res.json();
             if (Array.isArray(data.pesans)) renderPesans(data.pesans);
@@ -144,13 +144,14 @@
 
     async function kirimChat(e) {
         e.preventDefault();
+        const form = e.target;
         const inp = document.getElementById('input-pesan-chat');
         const btn = document.getElementById('btn-kirim-chat');
         const isi = (inp?.value || '').trim();
         if (!isi) return;
         if (btn) btn.disabled = true;
         try {
-            const res = await fetch('{{ route('chat.kirim', $lawan) }}', {
+            const res = await fetch('{{ route('chat.kirim', $lawan, false) }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -163,7 +164,11 @@
                 inp.value = '';
                 await muatPesan();
                 if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+            } else {
+                form.submit();
             }
+        } catch (err) {
+            form.submit();
         } finally {
             if (btn) btn.disabled = false;
             inp?.focus();
