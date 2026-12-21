@@ -1217,5 +1217,23 @@ class AlurSeminarTest extends TestCase
             ->assertSee('Unduh Surat Resmi');
         $this->actingAs($mhs)->get("/surat-pengantar/{$surat->id}/unduh")->assertOk();
         $this->actingAs($mhsLain)->get("/surat-pengantar/{$surat->id}/unduh")->assertForbidden();
+
+        // 5. Pengajuan Magang / KKL tidak membutuhkan judul
+        $this->actingAs($mhs)->post('/mahasiswa/surat-pengantar', [
+            'jenis' => 'Magang / KKL',
+            'nama' => 'Budi Santoso',
+            'nim' => '2455201099',
+            'semester' => 7,
+            'kepada' => 'Kepala Dinas Kelautan',
+            'instansi' => 'Dinas Kelautan & Perikanan',
+            'alamat_instansi' => 'Tempat.',
+        ])->assertRedirect(route('mahasiswa.surat.index'));
+
+        $suratMagang = SuratPengantar::where('jenis', 'Magang / KKL')->first();
+        $this->assertNotNull($suratMagang);
+        $this->actingAs($admin)->get("/admin/surat-pengantar/{$suratMagang->id}/cetak")
+            ->assertOk()
+            ->assertSee('Permohonan Kuliah Kerja Lapangan (KKL) / Magang')
+            ->assertSee('Wakil Rektor I');
     }
 }

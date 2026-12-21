@@ -15,7 +15,9 @@
         <dt>Kepada Yth.</dt><dd>{{ $s->kepada }}</dd>
         <dt>Instansi / Perusahaan</dt><dd>{{ $s->instansi }}</dd>
         <dt>Alamat Instansi</dt><dd>{{ $s->alamat_instansi }}</dd>
-        <dt>Judul / Topik</dt><dd>{{ $s->judul }}</dd>
+        @if ($s->jenis === 'Penelitian' && $s->judul)
+            <dt>Judul Penelitian</dt><dd>{{ $s->judul }}</dd>
+        @endif
         @if ($s->tanggal_mulai)
             <dt>Waktu Pelaksanaan</dt><dd>{{ $s->tanggal_mulai->translatedFormat('j F Y') }}@if($s->tanggal_selesai) s.d. {{ $s->tanggal_selesai->translatedFormat('j F Y') }}@endif</dd>
         @endif

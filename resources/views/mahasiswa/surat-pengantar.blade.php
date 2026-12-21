@@ -11,7 +11,9 @@
         <span class="badge b-{{ $item->statusWarna() }}">{{ $item->statusLabel() }}</span>
     </div>
     <div style="margin-top:10px;font-size:14px">
-        <div><b>Topik / Judul:</b> {{ $item->judul }}</div>
+        @if ($item->jenis === 'Penelitian' && $item->judul)
+            <div><b>Judul Penelitian:</b> {{ $item->judul }}</div>
+        @endif
         @if ($item->tanggal_mulai)
             <div class="muted" style="margin-top:2px">Waktu: {{ $item->tanggal_mulai->translatedFormat('j M Y') }}@if($item->tanggal_selesai) – {{ $item->tanggal_selesai->translatedFormat('j M Y') }}@endif</div>
         @endif
@@ -44,7 +46,7 @@
         <div class="grid2">
             <div>
                 <label>Jenis Surat</label>
-                <select name="jenis" required>
+                <select name="jenis" id="jenis-surat-pengantar" onchange="toggleJudulSurat()" required>
                     @foreach (\App\Models\SuratPengantar::JENIS as $val => $lbl)
                         <option value="{{ $val }}" @selected(old('jenis', $s?->jenis) === $val)>{{ $lbl }}</option>
                     @endforeach
@@ -93,8 +95,10 @@
         <label>Alamat Instansi / Perusahaan</label>
         <textarea name="alamat_instansi" rows="2" placeholder="Alamat lengkap instansi tujuan" required>{{ old('alamat_instansi', $s?->alamat_instansi) }}</textarea>
 
-        <label>Judul Penelitian / Topik Kegiatan Magang</label>
-        <textarea name="judul" rows="2" placeholder="Tuliskan judul penelitian atau rencana topik magang/KKL" required>{{ old('judul', $s?->judul) }}</textarea>
+        <div id="wrap-judul-surat">
+            <label>Judul Penelitian</label>
+            <textarea id="input-judul-surat" name="judul" rows="2" placeholder="Tuliskan judul penelitian skripsi">{{ old('judul', $s?->judul) }}</textarea>
+        </div>
 
         <div class="grid2">
             <div>
@@ -115,4 +119,15 @@
         </div>
     </form>
 </div>
+<script>
+    function toggleJudulSurat() {
+        const jenis = document.getElementById('jenis-surat-pengantar')?.value;
+        const wrap = document.getElementById('wrap-judul-surat');
+        const inp = document.getElementById('input-judul-surat');
+        const isPenelitian = jenis === 'Penelitian';
+        if (wrap) wrap.style.display = isPenelitian ? 'block' : 'none';
+        if (inp) inp.required = isPenelitian;
+    }
+    toggleJudulSurat();
+</script>
 @endsection

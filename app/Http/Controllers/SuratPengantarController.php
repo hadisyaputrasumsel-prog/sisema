@@ -46,7 +46,7 @@ class SuratPengantarController extends Controller
             'kepada' => ['required', 'string', 'max:255'],
             'instansi' => ['required', 'string', 'max:255'],
             'alamat_instansi' => ['required', 'string', 'max:500'],
-            'judul' => ['required', 'string', 'max:500'],
+            'judul' => ['nullable', 'required_if:jenis,Penelitian', 'string', 'max:500'],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
@@ -56,8 +56,10 @@ class SuratPengantarController extends Controller
             'kepada' => 'tujuan / kepada Yth.',
             'instansi' => 'nama instansi / perusahaan',
             'alamat_instansi' => 'alamat instansi',
-            'judul' => 'judul penelitian / topik magang',
+            'judul' => 'judul penelitian',
         ]);
+
+        $data['judul'] = trim((string) ($data['judul'] ?? ''));
 
         if ($user->prodi_id) {
             $data['prodi_id'] = $user->prodi_id;
