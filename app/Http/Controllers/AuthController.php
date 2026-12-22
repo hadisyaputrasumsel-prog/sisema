@@ -219,4 +219,18 @@ class AuthController extends Controller
 
         return response()->json(['ok' => true]);
     }
+
+    public function kembaliSuperadmin(Request $request)
+    {
+        $impersonatorId = $request->session()->pull('impersonator_id');
+        $back = $request->session()->pull('impersonator_back', route('admin.mahasiswa'));
+
+        abort_unless($impersonatorId, 403, 'Sesi Superadmin asal tidak ditemukan.');
+
+        $superadmin = User::where('role', 'superadmin')->findOrFail($impersonatorId);
+        Auth::login($superadmin);
+        $request->session()->regenerate();
+
+        return redirect($back)->with('ok', 'Kembali ke akun Superadmin.');
+    }
 }

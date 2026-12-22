@@ -43,6 +43,7 @@
                 <div class="baris" style="gap:6px">
                     <button type="button" class="sek kecil" onclick="toggleEdit({{ $u->id }})">Ubah</button>
                     @if ($u->id !== auth()->id())
+                        <form method="POST" action="{{ route('admin.akses_akun', $u) }}">@csrf<button class="kecil">Masuk</button></form>
                         <form method="POST" action="{{ route('admin.pengguna.hapus', $u) }}" onsubmit="return confirm('Hapus akun {{ $u->name }}?')">@csrf @method('DELETE')<button class="merah kecil">Hapus</button></form>
                     @endif
                 </div>

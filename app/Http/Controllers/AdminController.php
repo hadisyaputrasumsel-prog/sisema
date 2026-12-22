@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\NotifikasiPetugas;
 use App\Notifications\StatusPendaftaran;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -738,5 +739,23 @@ class AdminController extends Controller
         }
 
         return back()->withErrors(['ip' => 'Gagal mengambil informasi lokasi untuk IP '.$ip.'.']);
+    }
+
+    public function aksesAkun(Request $request, User $user)
+    {
+        $superadmin = $request->user();
+        abort_if($user->id === $superadmin->id, 422, 'Anda sudah masuk menggunakan akun ini.');
+
+        $request->session()->put('impersonator_id', $superadmin->id);
+        $request->session()->put(
+            'impersonator_back',
+            $user->role === 'mahasiswa' ? route('admin.mahasiswa') : route('admin.pengguna')
+        );
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route($user->homeRoute())
+            ->with('ok', 'Berhasil masuk sebagai '.$user->name.' ('.(User::ROLES[$user->role] ?? $user->role).').');
     }
 }

@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/akun/foto', [AuthController::class, 'simpanFoto'])->name('akun.foto.simpan');
     Route::delete('/akun/foto', [AuthController::class, 'hapusFoto'])->name('akun.foto.hapus');
     Route::post('/akun/lokasi', [AuthController::class, 'simpanLokasi'])->name('akun.lokasi.simpan');
+    Route::post('/akun/kembali-superadmin', [AuthController::class, 'kembaliSuperadmin'])->name('akun.kembali_superadmin');
 });
 
 Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
@@ -95,9 +96,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/pengaturan/tes-email', [AdminController::class, 'tesEmail'])->name('pengaturan.tes');
         Route::get('/lokasi-pengguna', [AdminController::class, 'lokasiPengguna'])->name('lokasi');
         Route::post('/lokasi-pengguna/{user}/cek-ip', [AdminController::class, 'cekLokasiIp'])->name('lokasi.cek_ip');
+        Route::post('/akses-akun/{user}', [AdminController::class, 'aksesAkun'])->name('akses_akun');
     });
 
-    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware('role:admin,superadmin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
         Route::post('/periode', [AdminController::class, 'simpanPeriode'])->name('periode.simpan');
         Route::post('/jenis-seminar', [AdminController::class, 'tambahJenisSeminar'])->name('jenis_seminar.tambah');
@@ -132,8 +134,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/chat/{lawan}/pesan', [ChatController::class, 'pesan'])->name('chat.pesan');
     Route::post('/chat/{lawan}', [ChatController::class, 'kirim'])->name('chat.kirim');
 
-    // Dokumen checklist hanya bisa dicetak oleh admin
-    Route::get('/cetak/checklist/{pendaftaran}', [AdminController::class, 'cetak'])->middleware('role:admin')->name('cetak.checklist');
+    // Dokumen checklist hanya bisa dicetak oleh admin / superadmin
+    Route::get('/cetak/checklist/{pendaftaran}', [AdminController::class, 'cetak'])->middleware('role:admin,superadmin')->name('cetak.checklist');
     // Berkas unggahan mahasiswa bisa dilihat oleh pemilik, admin, dan kaprodi
     Route::get('/berkas/{pendaftaran}/{index}', [MahasiswaController::class, 'berkas'])->whereNumber('index')->name('berkas.lihat');
     // Scan berita acara bisa dilihat oleh pemilik, admin, kaprodi, dan dosen terkait

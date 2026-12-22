@@ -115,7 +115,7 @@ class SuratPengantarController extends Controller
     public function unduh(Request $request, SuratPengantar $surat)
     {
         $user = $request->user();
-        abort_unless($user->isRole('admin') || $surat->user_id === $user->id, 403);
+        abort_unless($user->isRole('admin', 'superadmin') || $surat->user_id === $user->id, 403);
         abort_unless($surat->file_surat && Storage::disk('local')->exists($surat->file_surat), 404, 'File surat pengantar belum tersedia.');
 
         return Storage::disk('local')->download($surat->file_surat, $surat->nama_file_surat ?: 'surat-pengantar.pdf');

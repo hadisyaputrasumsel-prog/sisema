@@ -1848,4 +1848,35 @@ class AlurSeminarTest extends TestCase
 
         $this->assertStringContainsString('Palembang', (string) $mhs->fresh()->last_location_label);
     }
+
+    public function test_superadmin_bisa_akses_semua_akun_dan_kembali(): void
+    {
+        $superadmin = User::where('role', 'superadmin')->first();
+        $admin = User::where('role', 'admin')->first();
+        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
+        $kaprodi = User::where('role', 'kaprodi')->where('prodi_id', $prodi->id)->first();
+        $mhs = User::factory()->create(['role' => 'mahasiswa', 'prodi_id' => $prodi->id, 'email_verified_at' => now()]);
+
+        // Admin biasa tidak boleh mengakses endpoint impersonasi
+        $this->actingAs($admin)->post("/admin/akses-akun/{$kaprodi->id}")->assertForbidden();
+
+        // Superadmin masuk ke akun Kaprodi -> otomatis login sebagai Kaprodi
+        $this->actingAs($superadmin)->post("/admin/akses-akun/{$kaprodi->id}")
+            ->assertRedirect(route('kaprodi.index'));
+        $this->assertAuthenticatedAs($kaprodi);
+        $this->get('/kaprodi')->assertOk()->assertSee('Kembali ke Superadmin');
+
+        // Kembali ke akun Superadmin
+        $this->post('/akun/kembali-superadmin')
+            ->assertRedirect('/admin/pengguna');
+        $this->assertAuthenticatedAs($superadmin);
+
+        // Superadmin masuk ke akun Mahasiswa -> lalu kembali ke Daftar Mahasiswa
+        $this->post("/admin/akses-akun/{$mhs->id}")
+            ->assertRedirect(route('mahasiswa.index'));
+        $this->assertAuthenticatedAs($mhs);
+        $this->post('/akun/kembali-superadmin')
+            ->assertRedirect('/admin/mahasiswa');
+        $this->assertAuthenticatedAs($superadmin);
+    }
 }

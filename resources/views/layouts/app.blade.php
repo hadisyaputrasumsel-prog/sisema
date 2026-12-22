@@ -155,6 +155,18 @@
         </aside>
     @endif
     <main>
+        @if (session('impersonator_id') && auth()->check())
+            <div class="alert info baris antara" style="border-left:4px solid var(--biru);margin-bottom:14px">
+                <div>
+                    Sedang mengakses akun <b>{{ auth()->user()->name }}</b>
+                    <span class="muted">({{ \App\Models\User::ROLES[auth()->user()->role] ?? auth()->user()->role }})</span>
+                </div>
+                <form method="POST" action="{{ route('akun.kembali_superadmin') }}" style="margin:0">
+                    @csrf
+                    <button class="kecil">Kembali ke Superadmin</button>
+                </form>
+            </div>
+        @endif
         @if (session('ok'))<div class="alert ok">{{ session('ok') }}</div>@endif
         @if ($errors->any())
             <div class="alert err">Periksa kembali isian berikut:<ul>@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
