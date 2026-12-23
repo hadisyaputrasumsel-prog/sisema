@@ -12,7 +12,6 @@ use App\Notifications\StatusPendaftaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -682,69 +681,6 @@ class AdminController extends Controller
         $dosen->delete();
 
         return back()->with('ok', 'Data dosen '.$dosen->nama.' berhasil dihapus.');
-    }
-
-    public function lokasiPengguna(Request $request)
-    {
-        $role = (string) ($request->query('role') ?? '');
-        $cari = trim((string) ($request->query('cari') ?? ''));
-
-        $q = User::with('prodi')
-            ->when($role !== '', fn ($w) => $w->where('role', $role))
-            ->when($cari !== '', fn ($w) => $w->where(fn ($x) => $x
-                ->where('name', 'like', "%{$cari}%")
-                ->orWhere('email', 'like', "%{$cari}%")
-                ->orWhere('nim', 'like', "%{$cari}%")
-                ->orWhere('last_ip', 'like', "%{$cari}%")))
-            ->orderByRaw('last_seen_at IS NULL')
-            ->orderByDesc('last_seen_at')
-            ->orderBy('name');
-
-        return view('admin.lokasi', [
-            'users' => $q->paginate(25)->withQueryString(),
-            'role' => $role,
-            'cari' => $cari,
-        ]);
-    }
-
-    public function cekLokasiIp(User $user)
-    {
-        $ip = $user->last_ip;
-        if (! $ip) {
-            return back()->withErrors(['ip' => 'Pengguna ini belum memiliki catatan alamat IP.']);
-        }
-
-        $isPrivate = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
-        if ($isPrivate) {
-            $user->update(['last_location_label' => 'IP: Jaringan Lokal / Kampus ('.$ip.')']);
-
-            return back()->with('ok', 'IP '.$ip.' merupakan alamat jaringan lokal/internal.');
-        }
-
-        try {
-            $res = Http::timeout(4)->get("http://ip-api.com/json/{$ip}?fields=status,country,regionName,city,lat,lon,isp");
-            if ($res->ok() && $res->json('status') === 'success') {
-                $bagian = array_filter([
-                    $res->json('city'),
-                    $res->json('regionName'),
-                    $res->json('country'),
-                ]);
-                $isp = $res->json('isp');
-                $label = 'IP: '.implode(', ', $bagian).($isp ? ' ('.$isp.')' : '');
-
-                $user->update([
-                    'last_location_label' => mb_substr($label, 0, 150),
-                    'last_lat' => $user->last_lat ?? $res->json('lat'),
-                    'last_lng' => $user->last_lng ?? $res->json('lon'),
-                ]);
-
-                return back()->with('ok', 'Lokasi IP '.$user->name.' berhasil diperbarui: '.$label);
-            }
-        } catch (\Throwable $e) {
-            report($e);
-        }
-
-        return back()->withErrors(['ip' => 'Gagal mengambil informasi lokasi untuk IP '.$ip.'.']);
     }
 
     public function aksesAkun(Request $request, User $user)

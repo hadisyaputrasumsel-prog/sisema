@@ -1790,65 +1790,6 @@ class AlurSeminarTest extends TestCase
         $this->actingAs($admin)->get('/admin/pengguna')->assertOk();
     }
 
-    public function test_superadmin_lihat_lokasi_pengguna_terakhir(): void
-    {
-        $superadmin = User::where('role', 'superadmin')->first();
-        $admin = User::where('role', 'admin')->first();
-        $prodi = Prodi::where('nama', 'Ilmu Komputer (S1)')->first();
-        $mhs = User::factory()->create([
-            'name' => 'Mahasiswa Terlacak',
-            'role' => 'mahasiswa',
-            'prodi_id' => $prodi->id,
-            'email_verified_at' => now(),
-        ]);
-
-        // Mahasiswa mengakses aplikasi -> aktivitas & IP otomatis tercatat
-        $this->actingAs($mhs)
-            ->withServerVariables(['REMOTE_ADDR' => '103.10.10.5', 'HTTP_USER_AGENT' => 'Mozilla/5.0 Android'])
-            ->get('/mahasiswa')
-            ->assertOk();
-
-        $mhs->refresh();
-        $this->assertNotNull($mhs->last_seen_at);
-        $this->assertSame('103.10.10.5', $mhs->last_ip);
-        $this->assertStringContainsString('Android', (string) $mhs->last_user_agent);
-
-        // Simpan koordinat GPS perangkat
-        $this->actingAs($mhs)->postJson('/akun/lokasi', [
-            'lat' => -2.9760735,
-            'lng' => 104.7754307,
-        ])->assertOk();
-
-        // Admin biasa tidak boleh mengakses /admin/lokasi-pengguna
-        $this->actingAs($admin)->get('/admin/lokasi-pengguna')->assertForbidden();
-
-        // Superadmin dapat melihat halaman lokasi pengguna & link Maps
-        $this->actingAs($superadmin)->get('/admin/lokasi-pengguna')
-            ->assertOk()
-            ->assertSee('Mahasiswa Terlacak')
-            ->assertSee('103.10.10.5')
-            ->assertSee('Buka Maps');
-
-        // Superadmin cek lokasi IP
-        \Illuminate\Support\Facades\Http::fake([
-            'ip-api.com/*' => \Illuminate\Support\Facades\Http::response([
-                'status' => 'success',
-                'city' => 'Palembang',
-                'regionName' => 'South Sumatra',
-                'country' => 'Indonesia',
-                'lat' => -2.99,
-                'lon' => 104.75,
-                'isp' => 'Telkom Indonesia',
-            ]),
-        ]);
-
-        $this->actingAs($superadmin)->from('/admin/lokasi-pengguna')->post("/admin/lokasi-pengguna/{$mhs->id}/cek-ip")
-            ->assertRedirect('/admin/lokasi-pengguna')
-            ->assertSessionHas('ok');
-
-        $this->assertStringContainsString('Palembang', (string) $mhs->fresh()->last_location_label);
-    }
-
     public function test_superadmin_bisa_akses_semua_akun_dan_kembali(): void
     {
         $superadmin = User::where('role', 'superadmin')->first();
