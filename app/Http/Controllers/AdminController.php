@@ -274,7 +274,10 @@ class AdminController extends Controller
         $prodiId = $request->query('prodi_id', '');
         $role = $request->query('role', '');
 
-        $q = User::whereIn('role', ['superadmin', 'admin', 'kaprodi', 'dosen'])
+        $roles = $request->user()->isRole('superadmin')
+            ? ['superadmin', 'admin', 'kaprodi', 'dosen']
+            : ['admin', 'kaprodi', 'dosen'];
+        $q = User::whereIn('role', $roles)
             ->with(['prodi', 'dosen.prodi'])
             ->when($prodiId !== '', fn ($w) => $w->where('prodi_id', $prodiId))
             ->when($role !== '', fn ($w) => $w->where('role', $role))
@@ -305,10 +308,13 @@ class AdminController extends Controller
 
     public function tambahPengguna(Request $request)
     {
+        $allowedRoles = $request->user()->isRole('superadmin')
+            ? ['superadmin', 'admin', 'kaprodi', 'dosen']
+            : ['admin', 'kaprodi', 'dosen'];
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
-            'role' => ['required', Rule::in(['superadmin', 'admin', 'kaprodi', 'dosen'])],
+            'role' => ['required', Rule::in($allowedRoles)],
             'prodi_id' => ['nullable', 'required_if:role,kaprodi', 'exists:prodis,id'],
             'dosen_id' => ['nullable', 'required_if:role,dosen', 'exists:dosens,id'],
             'nidn' => ['nullable', 'string', 'max:20'],
@@ -332,7 +338,7 @@ class AdminController extends Controller
 
     public function ubahPengguna(Request $request, User $user)
     {
-        abort_if($user->role === 'mahasiswa', 403);
+        abort_if($user->role === 'mahasiswa' || ($user->role === 'superadmin' && ! $request->user()->isRole('superadmin')), 403);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -359,7 +365,7 @@ class AdminController extends Controller
 
     public function hapusPengguna(Request $request, User $user)
     {
-        abort_if($user->id === $request->user()->id || $user->role === 'mahasiswa', 403);
+        abort_if($user->id === $request->user()->id || $user->role === 'mahasiswa' || ($user->role === 'superadmin' && ! $request->user()->isRole('superadmin')), 403);
         $user->delete();
 
         return back()->with('ok', 'Akun dihapus.');

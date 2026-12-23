@@ -110,7 +110,9 @@
                 <nav class="sidebar-nav">
                     <a href="{{ route('admin.index') }}" @class(['aktif' => request()->routeIs('admin.index', 'admin.show')])>Verifikasi Berkas Seminar</a>
                     <a href="{{ route('admin.surat.index') }}" @class(['aktif' => request()->routeIs('admin.surat.*')])>Surat Pengantar</a>
+                    <a href="{{ route('admin.mahasiswa') }}" @class(['aktif' => request()->routeIs('admin.mahasiswa')])>Daftar Mahasiswa</a>
                     <a href="{{ route('admin.informasi') }}" @class(['aktif' => request()->routeIs('admin.informasi')])>Tanggal Penting</a>
+                    <a href="{{ route('admin.pengguna') }}" @class(['aktif' => request()->routeIs('admin.pengguna')])>Akun Petugas &amp; Dosen</a>
                     <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
                     <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
                 </nav>

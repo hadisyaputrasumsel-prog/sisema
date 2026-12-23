@@ -76,9 +76,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:admin,superadmin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/pendaftaran/{pendaftaran}', [AdminController::class, 'show'])->name('show');
-    });
-
-    Route::middleware('role:superadmin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/pengguna', [AdminController::class, 'pengguna'])->name('pengguna');
         Route::post('/pengguna', [AdminController::class, 'tambahPengguna'])->name('pengguna.tambah');
         Route::patch('/pengguna/{user}', [AdminController::class, 'ubahPengguna'])->name('pengguna.ubah');
@@ -87,6 +84,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/mahasiswa', [AdminController::class, 'mahasiswa'])->name('mahasiswa');
         Route::post('/mahasiswa/{user}/verifikasi-email', [AdminController::class, 'verifikasiEmailMahasiswa'])->name('mahasiswa.verifikasi');
         Route::delete('/mahasiswa/{user}', [AdminController::class, 'hapusMahasiswa'])->name('mahasiswa.hapus');
+    });
+
+    Route::middleware('role:superadmin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/ruangan', [AdminController::class, 'ruangan'])->name('ruangan');
         Route::post('/ruangan', [AdminController::class, 'tambahRuangan'])->name('ruangan.tambah');
         Route::patch('/ruangan', [AdminController::class, 'ubahRuangan'])->name('ruangan.ubah');

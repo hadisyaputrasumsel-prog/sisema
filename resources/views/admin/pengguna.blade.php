@@ -10,7 +10,9 @@
         <form method="GET" class="baris">
             <select name="role" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua peran</option>
-                <option value="superadmin" @selected($role === 'superadmin')>Superadmin</option>
+                @if (auth()->user()->isRole('superadmin'))
+                    <option value="superadmin" @selected($role === 'superadmin')>Superadmin</option>
+                @endif
                 <option value="admin" @selected($role === 'admin')>Admin</option>
                 <option value="kaprodi" @selected($role === 'kaprodi')>Kaprodi</option>
                 <option value="dosen" @selected($role === 'dosen')>Dosen</option>
@@ -43,7 +45,9 @@
                 <div class="baris" style="gap:6px">
                     <button type="button" class="sek kecil" onclick="toggleEdit({{ $u->id }})">Ubah</button>
                     @if ($u->id !== auth()->id())
-                        <form method="POST" action="{{ route('admin.akses_akun', $u) }}">@csrf<button class="kecil">Masuk</button></form>
+                        @if (auth()->user()->isRole('superadmin'))
+                            <form method="POST" action="{{ route('admin.akses_akun', $u) }}">@csrf<button class="kecil">Masuk</button></form>
+                        @endif
                         <form method="POST" action="{{ route('admin.pengguna.hapus', $u) }}" onsubmit="return confirm('Hapus akun {{ $u->name }}?')">@csrf @method('DELETE')<button class="merah kecil">Hapus</button></form>
                     @endif
                 </div>

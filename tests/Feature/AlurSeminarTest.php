@@ -1778,16 +1778,16 @@ class AlurSeminarTest extends TestCase
         $this->actingAs($superadmin)->get('/admin/pengguna')->assertOk();
         $this->actingAs($superadmin)->get('/admin/pengaturan')->assertOk();
 
-        // Admin biasa tidak dapat mengakses 4 menu khusus Superadmin
-        $this->actingAs($admin)->get('/admin/mahasiswa')->assertForbidden();
+        // Admin biasa tidak dapat mengakses menu khusus Superadmin (Ruangan & Pengaturan Email)
         $this->actingAs($admin)->get('/admin/ruangan')->assertForbidden();
-        $this->actingAs($admin)->get('/admin/pengguna')->assertForbidden();
         $this->actingAs($admin)->get('/admin/pengaturan')->assertForbidden();
 
-        // Admin tetap dapat mengakses Verifikasi Berkas, Surat Pengantar, dan Tanggal Penting
+        // Admin tetap dapat mengakses Verifikasi Berkas, Surat Pengantar, Tanggal Penting, Daftar Mahasiswa & Akun Petugas/Dosen
         $this->actingAs($admin)->get('/admin')->assertOk();
         $this->actingAs($admin)->get('/admin/surat-pengantar')->assertOk();
         $this->actingAs($admin)->get('/admin/informasi')->assertOk();
+        $this->actingAs($admin)->get('/admin/mahasiswa')->assertOk();
+        $this->actingAs($admin)->get('/admin/pengguna')->assertOk();
     }
 
     public function test_superadmin_lihat_lokasi_pengguna_terakhir(): void

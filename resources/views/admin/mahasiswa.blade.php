@@ -92,7 +92,9 @@
                 </td>
                 <td style="white-space:nowrap">
                     <div class="baris" style="gap:6px">
-                        <form method="POST" action="{{ route('admin.akses_akun', $m) }}">@csrf<button class="kecil">Masuk</button></form>
+                        @if (auth()->user()->isRole('superadmin'))
+                            <form method="POST" action="{{ route('admin.akses_akun', $m) }}">@csrf<button class="kecil">Masuk</button></form>
+                        @endif
                         @if (! $m->hasVerifiedEmail())
                             <form method="POST" action="{{ route('admin.mahasiswa.verifikasi', $m) }}">@csrf<button class="kecil">Verifikasi email</button></form>
                         @endif
