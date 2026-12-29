@@ -35,30 +35,28 @@
 </div>
 <div class="card">
     <div class="baris antara">
-        <div class="baris" style="gap:10px">
-            <h1 style="margin:0">Verifikasi berkas pendaftaran Seminar @if(!empty($prodiAdmin))<span class="muted">· {{ $prodiAdmin->nama }}</span>@endif</h1>
-            <button type="button" class="sek kecil" onclick="document.getElementById('modal-jenis-seminar').style.display='flex'">Kelola Jenis Seminar</button>
-        </div>
-        <form method="GET" class="baris">
-            <input type="hidden" name="status" value="{{ $status }}">
-            @if (empty($terkunciProdi))
-            <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
-                <option value="">Semua prodi</option>
-                @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected((string) $prodiId === (string) $pr->id)>{{ $pr->nama }}</option>@endforeach
-            </select>
-            @endif
-            <select name="jenis" onchange="this.form.submit()" style="width:auto">
-                <option value="">Semua jenis</option>
-                @foreach ($jenisList as $jn)<option value="{{ $jn }}" @selected($jenis === $jn)>{{ $jn }}</option>@endforeach
-            </select>
-            <select name="periode" onchange="this.form.submit()" style="width:auto">
-                <option value="">Semua periode</option>
-                @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
-            </select>
-            <input name="cari" value="{{ request('cari') }}" placeholder="Cari nama / NIM" style="width:200px">
-            <button class="sek kecil">Cari</button>
-        </form>
+        <h1 style="margin:0">Verifikasi berkas pendaftaran Seminar @if(!empty($prodiAdminLabel))<span class="muted">· {{ $prodiAdminLabel }}</span>@endif</h1>
+        <button type="button" class="sek kecil" onclick="document.getElementById('modal-jenis-seminar').style.display='flex'">Kelola Jenis Seminar</button>
     </div>
+    <form method="GET" class="baris" style="margin-top:12px;padding:10px 12px;background:#f8fafc;border:1px solid var(--garis);border-radius:10px;gap:8px">
+        <input type="hidden" name="status" value="{{ $status }}">
+        @if (empty($terkunciProdi))
+        <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
+            <option value="">Semua prodi</option>
+            @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected((string) $prodiId === (string) $pr->id)>{{ $pr->nama }}</option>@endforeach
+        </select>
+        @endif
+        <select name="jenis" onchange="this.form.submit()" style="width:auto">
+            <option value="">Semua jenis</option>
+            @foreach ($jenisList as $jn)<option value="{{ $jn }}" @selected($jenis === $jn)>{{ $jn }}</option>@endforeach
+        </select>
+        <select name="periode" onchange="this.form.submit()" style="width:auto">
+            <option value="">Semua periode</option>
+            @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
+        </select>
+        <input name="cari" value="{{ request('cari') }}" placeholder="Cari nama / NIM" style="flex:1;min-width:180px">
+        <button class="sek kecil">Cari</button>
+    </form>
     <div class="tabs" style="margin-top:14px">
         @foreach (['menunggu' => 'Menunggu', 'dikembalikan' => 'Dikembalikan', 'terverifikasi' => 'Terverifikasi', 'terjadwal' => 'Terjadwal', 'semua' => 'Semua'] as $k => $t)
             <a href="{{ route('admin.index', ['status' => $k, 'periode' => $periode, 'prodi_id' => $prodiId, 'jenis' => $jenis]) }}" @class(['aktif' => $status === $k])>{{ $t }} ({{ $k === 'semua' ? $jumlah->sum() : ($jumlah[$k] ?? 0) }})</a>

@@ -1,5 +1,5 @@
 @php $fotoUrl = $user->fotoUrl(); @endphp
-<div class="card" style="max-width:560px">
+<div class="card" style="margin-bottom:0">
     <h2 style="margin:0 0 6px">Foto Profil</h2>
     <p class="muted" style="margin:0 0 14px">Format JPG, PNG, atau WEBP (maks. 2 MB). Pilih foto untuk mengatur zoom (+ / -) dan posisi crop sebelum disimpan.</p>
 

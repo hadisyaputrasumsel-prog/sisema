@@ -3,29 +3,29 @@
 @section('content')
 <div class="card">
     <div class="baris antara">
-        <h1 style="margin:0">Pengajuan Surat Pengantar @if(!empty($prodiAdmin))<span class="muted">· {{ $prodiAdmin->nama }}</span>@endif</h1>
-        <div class="baris">
+        <h1 style="margin:0">Pengajuan Surat Pengantar @if(!empty($prodiAdminLabel))<span class="muted">· {{ $prodiAdminLabel }}</span>@endif</h1>
+        <div class="baris" style="gap:8px">
             <button type="button" class="sek kecil" onclick="document.getElementById('modal-jenis-surat').style.display='flex'">Kelola Jenis Surat</button>
             <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-dekan').style.display='flex'">Scan TTD Dekan</button>
-            <form method="GET" class="baris">
-                <input type="hidden" name="status" value="{{ $status }}">
-                @if (empty($terkunciProdi))
-                <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
-                    <option value="">Semua prodi</option>
-                    @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected((string) $prodiId === (string) $pr->id)>{{ $pr->nama }}</option>@endforeach
-                </select>
-                @endif
-                <select name="jenis" onchange="this.form.submit()" style="width:auto">
-                    <option value="">Semua jenis</option>
-                    @foreach (array_keys(\App\Models\SuratPengantar::daftarJenis()) as $jn)
-                        <option value="{{ $jn }}" @selected($jenis === $jn)>{{ $jn }}</option>
-                    @endforeach
-                </select>
-                <input name="cari" value="{{ request('cari') }}" placeholder="Cari nama / NIM / instansi" style="width:200px">
-                <button class="sek kecil">Cari</button>
-            </form>
         </div>
     </div>
+    <form method="GET" class="baris" style="margin-top:12px;padding:10px 12px;background:#f8fafc;border:1px solid var(--garis);border-radius:10px;gap:8px">
+        <input type="hidden" name="status" value="{{ $status }}">
+        @if (empty($terkunciProdi))
+        <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
+            <option value="">Semua prodi</option>
+            @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected((string) $prodiId === (string) $pr->id)>{{ $pr->nama }}</option>@endforeach
+        </select>
+        @endif
+        <select name="jenis" onchange="this.form.submit()" style="width:auto">
+            <option value="">Semua jenis</option>
+            @foreach (array_keys(\App\Models\SuratPengantar::daftarJenis()) as $jn)
+                <option value="{{ $jn }}" @selected($jenis === $jn)>{{ $jn }}</option>
+            @endforeach
+        </select>
+        <input name="cari" value="{{ request('cari') }}" placeholder="Cari nama / NIM / instansi" style="flex:1;min-width:180px">
+        <button class="sek kecil">Cari</button>
+    </form>
 
     @php $daftarJenisSurat = \App\Models\SuratPengantar::konfigJenis(); @endphp
     <div id="modal-jenis-surat" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">

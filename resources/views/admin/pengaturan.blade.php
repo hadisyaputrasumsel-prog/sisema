@@ -65,8 +65,16 @@
 </div>
 
 <div class="card">
-    <h2>Panduan Pengisian SMTP</h2>
-    <table>
+    <details>
+        <summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div>
+                <h2 style="margin:0">Panduan Pengisian SMTP</h2>
+                <div class="muted" style="font-size:13px;margin-top:2px">Klik untuk melihat host, port, dan langkah membuat App Password Gmail / Google Workspace.</div>
+            </div>
+            <span class="btn sek kecil">Lihat Panduan</span>
+        </summary>
+        <div style="margin-top:14px">
+        <table>
         <tr>
             <th>Layanan Email</th>
             <th>SMTP Host</th>
@@ -105,5 +113,7 @@
     <div class="alert info" style="margin-top:14px;margin-bottom:0">
         <b>Catatan setelah deploy:</b> pastikan <code>APP_URL</code> di file <code>.env</code> server diisi sesuai domain asli aplikasi (mis. <code>https://seminar.uss.ac.id</code>) agar link verifikasi di dalam email mengarah ke alamat yang benar.
     </div>
+        </div>
+    </details>
 </div>
 @endsection

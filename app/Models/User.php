@@ -23,7 +23,7 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     protected $fillable = [
-        'name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'dosen_id', 'nidn', 'ttd_path', 'foto_path',
+        'name', 'email', 'password', 'role', 'nim', 'no_hp', 'prodi_id', 'prodi_ids', 'dosen_id', 'nidn', 'ttd_path', 'foto_path',
         'last_seen_at', 'last_ip', 'last_user_agent', 'last_lat', 'last_lng', 'last_location_label',
     ];
 
@@ -34,6 +34,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'prodi_ids' => 'array',
             'last_seen_at' => 'datetime',
         ];
     }
@@ -82,6 +83,49 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    /** Daftar ID prodi yang dikelola admin verifikator; array kosong berarti akses semua prodi. */
+    public function adminProdiIds(): array
+    {
+        if (! $this->isRole('admin')) {
+            return [];
+        }
+
+        $ids = collect($this->prodi_ids ?? [])
+            ->when(empty($this->prodi_ids) && $this->prodi_id, fn ($c) => $c->push($this->prodi_id))
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        return $ids;
+    }
+
+    public function bisaAksesProdi(?int $prodiId): bool
+    {
+        if ($this->isRole('superadmin')) {
+            return true;
+        }
+
+        if ($this->isRole('admin')) {
+            $ids = $this->adminProdiIds();
+
+            return empty($ids) || ($prodiId !== null && in_array((int) $prodiId, $ids, true));
+        }
+
+        return ! $this->prodi_id || (int) $this->prodi_id === (int) $prodiId;
+    }
+
+    public function labelProdiAdmin(): string
+    {
+        $ids = $this->adminProdiIds();
+        if (empty($ids)) {
+            return 'Semua';
+        }
+
+        return Prodi::whereIn('id', $ids)->orderBy('nama')->pluck('nama')->implode(', ');
     }
 
     public function homeRoute(): string

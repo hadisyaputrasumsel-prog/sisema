@@ -3,26 +3,29 @@
 @section('content')
 <div class="card">
     <div class="baris antara">
-        <h1 style="margin:0">Daftar mahasiswa @if(!empty($prodiAdmin))<span class="muted">· {{ $prodiAdmin->nama }}</span>@endif</h1>
-        <form method="GET" class="baris">
-            @if (empty($terkunciProdi))
-            <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
-                <option value="">Semua prodi</option>
-                @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected(request('prodi_id') == $pr->id)>{{ $pr->nama }}</option>@endforeach
-            </select>
-            @endif
-            <select name="jenis" onchange="this.form.submit()" style="width:auto">
-                <option value="">Semua jenis</option>
-                @foreach ($jenisList as $jn)<option value="{{ $jn }}" @selected($jenis === $jn)>{{ $jn }}</option>@endforeach
-            </select>
-            <select name="periode" onchange="this.form.submit()" style="width:auto">
-                <option value="">Semua periode</option>
-                @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
-            </select>
-            <input name="cari" value="{{ request('cari') }}" placeholder="Cari nama / NIM / email" style="width:200px">
-            <button class="sek kecil">Cari</button>
-        </form>
+        <div>
+            <h1 style="margin:0">Daftar mahasiswa @if(!empty($prodiAdminLabel))<span class="muted">· {{ $prodiAdminLabel }}</span>@endif</h1>
+            <p class="muted" style="margin:4px 0 0;font-size:13px">Total {{ $list->total() }} akun mahasiswa terdaftar.</p>
+        </div>
     </div>
+    <form method="GET" class="baris" style="margin-top:12px;padding:10px 12px;background:#f8fafc;border:1px solid var(--garis);border-radius:10px;gap:8px">
+        @if (empty($terkunciProdi))
+        <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
+            <option value="">Semua prodi</option>
+            @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected(request('prodi_id') == $pr->id)>{{ $pr->nama }}</option>@endforeach
+        </select>
+        @endif
+        <select name="jenis" onchange="this.form.submit()" style="width:auto">
+            <option value="">Semua jenis</option>
+            @foreach ($jenisList as $jn)<option value="{{ $jn }}" @selected($jenis === $jn)>{{ $jn }}</option>@endforeach
+        </select>
+        <select name="periode" onchange="this.form.submit()" style="width:auto">
+            <option value="">Semua periode</option>
+            @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
+        </select>
+        <input name="cari" value="{{ request('cari') }}" placeholder="Cari nama / NIM / email" style="flex:1;min-width:180px">
+        <button class="sek kecil">Cari</button>
+    </form>
 
     @if ($list->isEmpty())
         <p class="muted" style="margin-top:14px">Belum ada akun mahasiswa.</p>
@@ -78,9 +81,12 @@
                                 </div>
                             @endforeach
                             @foreach ($m->pendaftarans as $pd)
-                                @php $statusAdmin = ($pd->status === 'terjadwal' && ! $pd->dokumen_jadwal) ? 'terverifikasi' : $pd->status; @endphp
+                                @php
+                                    $statusAdmin = ($pd->status === 'terjadwal' && ! $pd->dokumen_jadwal) ? 'terverifikasi' : $pd->status;
+                                    $labelJenis = str_starts_with(mb_strtolower($pd->jenis), 'seminar') ? $pd->jenis : 'Seminar '.$pd->jenis;
+                                @endphp
                                 <div>
-                                    <b>Seminar {{ $pd->jenis }}</b> <span class="muted">· {{ $pd->periode }}</span>
+                                    <b>{{ $labelJenis }}</b> <span class="muted">· {{ $pd->periode }}</span>
                                     <div style="margin-top:2px">
                                         @include('partials.status', ['p' => $pd, 'statusOverride' => $statusAdmin])
                                         @if ($pd->hasil_status)
@@ -93,21 +99,21 @@
                     @endif
                 </td>
                 <td style="white-space:nowrap">
-                    <div class="baris" style="gap:6px">
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(76px,1fr));gap:6px">
                         @if (auth()->user()->isRole('superadmin'))
-                            <form method="POST" action="{{ route('admin.akses_akun', $m) }}">@csrf<button class="kecil">Masuk</button></form>
+                            <form method="POST" action="{{ route('admin.akses_akun', $m) }}">@csrf<button class="kecil" style="width:100%">Masuk</button></form>
                         @endif
                         @if (! $m->hasVerifiedEmail())
-                            <form method="POST" action="{{ route('admin.mahasiswa.verifikasi', $m) }}">@csrf<button class="kecil">Verifikasi email</button></form>
+                            <form method="POST" action="{{ route('admin.mahasiswa.verifikasi', $m) }}">@csrf<button class="kecil" style="width:100%">Verifikasi</button></form>
                         @endif
                         @if ($m->pendaftaran)
-                            <a class="btn sek kecil" href="{{ route('admin.show', [$m->pendaftaran, 'asal' => 'mahasiswa']) }}">Lihat berkas</a>
+                            <a class="btn sek kecil" style="width:100%;text-align:center" href="{{ route('admin.show', [$m->pendaftaran, 'asal' => 'mahasiswa']) }}">Berkas</a>
                         @elseif ($m->suratPengantars->isNotEmpty())
-                            <a class="btn sek kecil" href="{{ route('admin.surat.show', $m->suratPengantars->first()) }}">Proses surat</a>
+                            <a class="btn sek kecil" style="width:100%;text-align:center" href="{{ route('admin.surat.show', $m->suratPengantars->first()) }}">Surat</a>
                         @endif
                         <form method="POST" action="{{ route('admin.mahasiswa.hapus', $m) }}" onsubmit="return confirm('Hapus akun mahasiswa {{ $m->name }} beserta seluruh data pendaftaran dan surat pengantarnya?')">
                             @csrf @method('DELETE')
-                            <button class="merah kecil">Hapus</button>
+                            <button class="merah kecil" style="width:100%">Hapus</button>
                         </form>
                     </div>
                 </td>

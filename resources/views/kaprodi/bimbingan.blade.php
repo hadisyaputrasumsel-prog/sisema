@@ -19,7 +19,7 @@
         </form>
     </div>
 
-    <div class="baris" style="margin-top:14px;gap:8px">
+    <div style="margin-top:14px;padding:10px 12px;background:#f8fafc;border:1px solid var(--garis);border-radius:10px;display:flex;flex-wrap:wrap;gap:6px">
         <a href="{{ route('kaprodi.bimbingan', ['periode' => $periode]) }}" class="btn {{ $dosenId === '' ? '' : 'sek' }} kecil">
             Semua ({{ $rekap->sum('jumlah') }})
         </a>
@@ -66,7 +66,7 @@
                 <td>
                     @include('partials.status')
                     @if ($p->status === 'terjadwal')
-                        <div class="muted" style="margin-top:4px">{{ $p->tanggal_ujian->translatedFormat('j M Y') }} · {{ $p->waktuUjian() }}<br>{{ $p->ruang }} · Penguji: {{ $p->penguji?->nama }}</div>
+                        <div class="muted" style="margin-top:4px">{{ $p->tanggal_ujian->translatedFormat('j M Y') }} · {{ $p->waktuUjian() }}<br>{{ $p->ruang }} · @if($p->penguji2)Penguji 1: {{ $p->penguji?->nama }} · Penguji 2: {{ $p->penguji2->nama }}@else Penguji: {{ $p->penguji?->nama }}@endif</div>
                     @endif
                 </td>
                 <td>

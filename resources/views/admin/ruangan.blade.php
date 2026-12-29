@@ -1,6 +1,45 @@
 @extends('layouts.app')
 @section('title', 'Daftar Ruangan')
 @section('content')
+@php
+    $grupRows = collect($rows)->map(fn ($r, $i) => $r + ['idx' => $i])->groupBy('kampus');
+@endphp
+<style>
+    .ruang-grup {
+        border: 1px solid var(--garis);
+        border-radius: 12px;
+        margin-top: 12px;
+        overflow: hidden;
+        background: #fff;
+    }
+    .ruang-grup summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 12px 16px;
+        background: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 700;
+        color: var(--teks);
+    }
+    .ruang-grup summary::-webkit-details-marker {
+        display: none;
+    }
+    .ruang-grup[open] summary {
+        border-bottom: 1px solid var(--garis);
+    }
+    .ruang-grup-toggle::after {
+        content: "Buka ▼";
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--biru);
+    }
+    .ruang-grup[open] .ruang-grup-toggle::after {
+        content: "Tutup ▲";
+    }
+</style>
+
 <div class="card">
     <div class="baris antara">
         <div>
@@ -19,6 +58,12 @@
             <button type="button" class="kecil" onclick="document.getElementById('modal-tambah-ruangan').style.display='flex'">+ Tambah Ruangan</button>
         </div>
     </div>
+
+    <datalist id="daftar-kampus">
+        @foreach ($kampusList as $k)
+            <option value="{{ $k }}">
+        @endforeach
+    </datalist>
 
     <div id="modal-tambah-ruangan" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
         <form method="POST" action="{{ route('admin.ruangan.tambah') }}" style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
@@ -39,86 +84,63 @@
         </form>
     </div>
 
-    <div class="table-wrap" style="margin-top:14px">
-        <table>
-            <tr>
-                <th style="width:170px">Kampus</th>
-                <th>Nama Ruangan</th>
-                <th style="width:170px">Aksi</th>
-            </tr>
-            @forelse ($rows as $i => $row)
-                <tr>
-                    <td><b>{{ $row['kampus'] }}</b></td>
-                    <td>{{ $row['nama'] }}</td>
-                    <td style="white-space:nowrap">
-                        <div class="baris" style="gap:6px">
-                            <button type="button" class="sek kecil" onclick="toggleEditRuang({{ $i }})">Ubah</button>
-                            <form method="POST" action="{{ route('admin.ruangan.hapus') }}" onsubmit="return confirm('Hapus ruangan {{ $row['nama'] }}?')">
-                                @csrf @method('DELETE')
-                                <input type="hidden" name="kampus" value="{{ $row['kampus'] }}">
-                                <input type="hidden" name="nama" value="{{ $row['nama'] }}">
-                                <button class="merah kecil">Hapus</button>
-                            </form>
+    @forelse ($grupRows as $kampusNama => $items)
+        <details class="ruang-grup" @if($kampusFilter !== '' || $grupRows->count() === 1) open @endif>
+            <summary>
+                <div class="baris" style="gap:8px">
+                    <span>{{ $kampusNama }}</span>
+                    <span class="badge b-biru">{{ $items->count() }} ruangan</span>
+                </div>
+                <span class="ruang-grup-toggle"></span>
+            </summary>
+            <div style="padding:12px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px">
+                @foreach ($items as $row)
+                    @php $i = $row['idx']; @endphp
+                    <div style="border:1px solid var(--garis);border-radius:10px;padding:10px 12px;background:#fff">
+                        <div class="baris antara" style="gap:8px">
+                            <span style="font-weight:600;font-size:14px">{{ $row['nama'] }}</span>
+                            <div class="baris" style="gap:6px;flex-shrink:0">
+                                <button type="button" class="sek kecil" onclick="toggleEditRuang({{ $i }})">Ubah</button>
+                                <form method="POST" action="{{ route('admin.ruangan.hapus') }}" onsubmit="return confirm('Hapus ruangan {{ $row['nama'] }}?')">
+                                    @csrf @method('DELETE')
+                                    <input type="hidden" name="kampus" value="{{ $row['kampus'] }}">
+                                    <input type="hidden" name="nama" value="{{ $row['nama'] }}">
+                                    <button class="merah kecil">Hapus</button>
+                                </form>
+                            </div>
                         </div>
-                    </td>
-                </tr>
-                <tr id="edit-ruang-{{ $i }}" style="display:none;background:#f8fafc">
-                    <td colspan="3">
-                        <form method="POST" action="{{ route('admin.ruangan.ubah') }}">
-                            @csrf @method('PATCH')
-                            <input type="hidden" name="kampus_lama" value="{{ $row['kampus'] }}">
-                            <input type="hidden" name="nama_lama" value="{{ $row['nama'] }}">
-                            <div class="grid2">
-                                <div>
-                                    <label>Kampus</label>
+                        <div id="edit-ruang-{{ $i }}" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--garis)">
+                            <form method="POST" action="{{ route('admin.ruangan.ubah') }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="kampus_lama" value="{{ $row['kampus'] }}">
+                                <input type="hidden" name="nama_lama" value="{{ $row['nama'] }}">
+                                <div style="margin-bottom:8px">
+                                    <label style="margin-top:0">Kampus</label>
                                     <input name="kampus" value="{{ $row['kampus'] }}" list="daftar-kampus" required>
                                 </div>
-                                <div>
-                                    <label>Nama ruangan</label>
+                                <div style="margin-bottom:8px">
+                                    <label style="margin-top:0">Nama ruangan</label>
                                     <input name="nama" value="{{ $row['nama'] }}" required>
                                 </div>
-                            </div>
-                            <div class="baris" style="margin-top:10px">
-                                <button class="kecil">Simpan perubahan</button>
-                                <button type="button" class="sek kecil" onclick="toggleEditRuang({{ $i }})">Batal</button>
-                            </div>
-                        </form>
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="3" class="muted">Belum ada data ruangan.</td></tr>
-            @endforelse
-        </table>
-    </div>
-</div>
-
-<div class="card">
-    <h2>Tambah Ruangan</h2>
-    <form method="POST" action="{{ route('admin.ruangan.tambah') }}">
-        @csrf
-        <div class="grid2">
-            <div>
-                <label>Kampus</label>
-                <input name="kampus" value="{{ old('kampus', $kampusFilter ?: 'Kampus A') }}" list="daftar-kampus" placeholder="Mis. Kampus A" required>
-                <datalist id="daftar-kampus">
-                    @foreach ($kampusList as $k)
-                        <option value="{{ $k }}">
-                    @endforeach
-                </datalist>
+                                <div class="baris" style="gap:6px">
+                                    <button class="kecil">Simpan</button>
+                                    <button type="button" class="sek kecil" onclick="toggleEditRuang({{ $i }})">Batal</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                @endforeach
             </div>
-            <div>
-                <label>Nama ruangan</label>
-                <input name="nama" value="{{ old('nama') }}" placeholder="Mis. Kampus A - RK 304" required>
-            </div>
-        </div>
-        <div style="margin-top:14px"><button>Tambah Ruangan</button></div>
-    </form>
+        </details>
+    @empty
+        <p class="muted" style="margin-top:14px">Belum ada data ruangan.</p>
+    @endforelse
 </div>
 
 <script>
     function toggleEditRuang(idx) {
-        const row = document.getElementById('edit-ruang-' + idx);
-        if (row) row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+        const el = document.getElementById('edit-ruang-' + idx);
+        if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
     }
 </script>
 @endsection

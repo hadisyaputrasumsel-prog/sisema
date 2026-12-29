@@ -20,24 +20,26 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class AdminController extends Controller
 {
-    /** Prodi milik admin verifikator jika dibatasi 1 prodi; null berarti akses semua prodi. */
-    private function adminProdiId(Request $request): ?int
+    /** Daftar ID prodi milik admin verifikator; array kosong berarti akses semua prodi. */
+    private function adminProdiIds(Request $request): array
     {
-        return $request->user()->isRole('admin') ? $request->user()->prodi_id : null;
+        return $request->user()->adminProdiIds();
     }
 
     private function cekAksesProdi(Request $request, ?int $targetProdiId): void
     {
-        $prodi = $this->adminProdiId($request);
-        abort_if($prodi && (int) $targetProdiId !== (int) $prodi, 403, 'Anda hanya memiliki akses untuk program studi Anda.');
+        abort_unless($request->user()->bisaAksesProdi($targetProdiId), 403, 'Anda hanya memiliki akses untuk program studi yang ditetapkan.');
     }
 
     public function index(Request $request)
     {
-        $adminProdiId = $this->adminProdiId($request);
+        $adminProdiIds = $this->adminProdiIds($request);
         $status = $request->query('status', 'menunggu');
         $periode = $request->query('periode', '');
-        $prodiId = $adminProdiId ? (string) $adminProdiId : $request->query('prodi_id', '');
+        $prodiId = count($adminProdiIds) === 1 ? (string) $adminProdiIds[0] : (string) $request->query('prodi_id', '');
+        if ($prodiId !== '' && ! empty($adminProdiIds) && ! in_array((int) $prodiId, $adminProdiIds, true)) {
+            $prodiId = '';
+        }
         $jenis = (string) ($request->query('jenis') ?? '');
         $ba = $request->query('ba', '');
         $q = Pendaftaran::with(['prodi', 'pembimbing', 'beritaAcaraOleh'])->latest('updated_at');
@@ -54,6 +56,8 @@ class AdminController extends Controller
         }
         if ($prodiId !== '') {
             $q->where('prodi_id', $prodiId);
+        } elseif (! empty($adminProdiIds)) {
+            $q->whereIn('prodi_id', $adminProdiIds);
         }
         if ($jenis !== '') {
             $q->where('jenis', $jenis);
@@ -73,6 +77,8 @@ class AdminController extends Controller
         }
         if ($prodiId !== '') {
             $jumlahQuery->where('prodi_id', $prodiId);
+        } elseif (! empty($adminProdiIds)) {
+            $jumlahQuery->whereIn('prodi_id', $adminProdiIds);
         }
         if ($jenis !== '') {
             $jumlahQuery->where('jenis', $jenis);
@@ -88,16 +94,21 @@ class AdminController extends Controller
             ->groupBy('st')
             ->pluck('n', 'st');
 
+        $prodisQuery = Prodi::orderBy('nama');
+        if (! empty($adminProdiIds)) {
+            $prodisQuery->whereIn('id', $adminProdiIds);
+        }
+
         return view('admin.index', [
-            'list' => $q->paginate(20)->withQueryString(),
+            'list' => $q->paginate(10)->withQueryString(),
             'status' => $status,
             'periode' => $periode,
             'prodiId' => $prodiId,
-            'terkunciProdi' => (bool) $adminProdiId,
-            'prodiAdmin' => $adminProdiId ? $request->user()->prodi : null,
+            'terkunciProdi' => count($adminProdiIds) === 1,
+            'prodiAdminLabel' => ! empty($adminProdiIds) ? $request->user()->labelProdiAdmin() : null,
             'jenis' => $jenis,
             'jenisList' => Pendaftaran::daftarJenis(),
-            'prodis' => Prodi::orderBy('nama')->get(),
+            'prodis' => $prodisQuery->get(),
             'ba' => $ba,
             'periodeAktif' => $periodeAktif,
             'periodes' => $periodes,
@@ -291,8 +302,11 @@ class AdminController extends Controller
     // ---------- Kelola akun admin, kaprodi & dosen ----------
     public function pengguna(Request $request)
     {
-        $adminProdiId = $this->adminProdiId($request);
-        $prodiId = $adminProdiId ? (string) $adminProdiId : $request->query('prodi_id', '');
+        $adminProdiIds = $this->adminProdiIds($request);
+        $prodiId = count($adminProdiIds) === 1 ? (string) $adminProdiIds[0] : (string) $request->query('prodi_id', '');
+        if ($prodiId !== '' && ! empty($adminProdiIds) && ! in_array((int) $prodiId, $adminProdiIds, true)) {
+            $prodiId = '';
+        }
         $role = $request->query('role', '');
 
         $roles = $request->user()->isRole('superadmin')
@@ -300,7 +314,20 @@ class AdminController extends Controller
             : ['admin', 'kaprodi', 'dosen'];
         $q = User::whereIn('role', $roles)
             ->with(['prodi', 'dosen.prodi'])
-            ->when($prodiId !== '', fn ($w) => $w->where('prodi_id', $prodiId))
+            ->when($prodiId !== '', function ($w) use ($prodiId) {
+                $w->where(function ($sub) use ($prodiId) {
+                    $sub->where('prodi_id', $prodiId)
+                        ->orWhereJsonContains('prodi_ids', (int) $prodiId);
+                });
+            })
+            ->when($prodiId === '' && ! empty($adminProdiIds), function ($w) use ($adminProdiIds) {
+                $w->where(function ($sub) use ($adminProdiIds) {
+                    $sub->whereIn('prodi_id', $adminProdiIds);
+                    foreach ($adminProdiIds as $pid) {
+                        $sub->orWhereJsonContains('prodi_ids', (int) $pid);
+                    }
+                });
+            })
             ->when($role !== '', fn ($w) => $w->where('role', $role))
             ->orderBy('role')
             ->orderBy('name');
@@ -309,20 +336,26 @@ class AdminController extends Controller
             ->leftJoin('prodis', 'prodis.id', '=', 'dosens.prodi_id')
             ->select('dosens.*')
             ->when($prodiId !== '', fn ($w) => $w->where('dosens.prodi_id', $prodiId))
+            ->when($prodiId === '' && ! empty($adminProdiIds), fn ($w) => $w->whereIn('dosens.prodi_id', $adminProdiIds))
             ->orderByDesc('dosens.aktif')
             ->orderBy('prodis.nama')
             ->orderBy('dosens.nama')
             ->get();
 
         $kaprodiUsers = User::where('role', 'kaprodi')->get();
+        $prodisQuery = Prodi::orderBy('nama');
+        if (! empty($adminProdiIds)) {
+            $prodisQuery->whereIn('id', $adminProdiIds);
+        }
 
         return view('admin.pengguna', [
             'users' => $q->get(),
             'prodiId' => $prodiId,
-            'terkunciProdi' => (bool) $adminProdiId,
+            'terkunciProdi' => count($adminProdiIds) === 1,
             'role' => $role,
-            'prodis' => Prodi::orderBy('nama')->get(),
-            'dosens' => Dosen::with('prodi')->aktif()->when($adminProdiId, fn ($w) => $w->where('dosens.prodi_id', $adminProdiId))->get(),
+            'prodis' => $prodisQuery->get(),
+            'semuaProdis' => Prodi::orderBy('nama')->get(),
+            'dosens' => Dosen::with('prodi')->aktif()->when(! empty($adminProdiIds), fn ($w) => $w->whereIn('dosens.prodi_id', $adminProdiIds))->get(),
             'semuaDosen' => $semuaDosen,
             'kaprodiUsers' => $kaprodiUsers,
         ]);
@@ -338,6 +371,8 @@ class AdminController extends Controller
             'email' => ['required', 'email', 'unique:users,email'],
             'role' => ['required', Rule::in($allowedRoles)],
             'prodi_id' => ['nullable', 'required_if:role,kaprodi', 'exists:prodis,id'],
+            'prodi_ids' => ['nullable', 'array'],
+            'prodi_ids.*' => ['integer', 'exists:prodis,id'],
             'dosen_id' => ['nullable', 'required_if:role,dosen', 'exists:dosens,id'],
             'nidn' => ['nullable', 'string', 'max:20'],
             'password' => ['required', PasswordRule::min(8)],
@@ -345,6 +380,14 @@ class AdminController extends Controller
             'prodi_id.required_if' => 'Kaprodi harus memiliki program studi.',
             'dosen_id.required_if' => 'Akun dosen harus dihubungkan ke data dosen.',
         ]);
+
+        if ($data['role'] === 'admin') {
+            $ids = array_values(array_unique(array_map('intval', $data['prodi_ids'] ?? [])));
+            $data['prodi_ids'] = $ids ?: null;
+            $data['prodi_id'] = count($ids) === 1 ? $ids[0] : null;
+        } else {
+            $data['prodi_ids'] = null;
+        }
 
         if ($data['role'] === 'dosen' && ! empty($data['dosen_id'])) {
             $dosen = Dosen::find($data['dosen_id']);
@@ -367,9 +410,19 @@ class AdminController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'nidn' => ['nullable', 'string', 'max:20'],
             'prodi_id' => ['nullable', 'exists:prodis,id'],
+            'prodi_ids' => ['nullable', 'array'],
+            'prodi_ids.*' => ['integer', 'exists:prodis,id'],
             'dosen_id' => ['nullable', 'exists:dosens,id'],
             'password' => ['nullable', PasswordRule::min(8)],
         ]);
+
+        if ($user->role === 'admin') {
+            $ids = array_values(array_unique(array_map('intval', $data['prodi_ids'] ?? [])));
+            $data['prodi_ids'] = $ids ?: null;
+            $data['prodi_id'] = count($ids) === 1 ? $ids[0] : null;
+        } else {
+            $data['prodi_ids'] = null;
+        }
 
         if ($user->role === 'dosen' && ! empty($data['dosen_id'])) {
             $dosen = Dosen::find($data['dosen_id']);
@@ -396,17 +449,22 @@ class AdminController extends Controller
     // ---------- Daftar mahasiswa ----------
     public function mahasiswa(Request $request)
     {
-        $adminProdiId = $this->adminProdiId($request);
+        $adminProdiIds = $this->adminProdiIds($request);
         $jenis = (string) ($request->query('jenis') ?? '');
         $periode = (string) ($request->query('periode') ?? '');
-        $prodi = $adminProdiId ? (string) $adminProdiId : $request->query('prodi_id');
+        $prodi = count($adminProdiIds) === 1 ? (string) $adminProdiIds[0] : (string) $request->query('prodi_id', '');
+        if ($prodi !== '' && ! empty($adminProdiIds) && ! in_array((int) $prodi, $adminProdiIds, true)) {
+            $prodi = '';
+        }
 
         $q = User::where('role', 'mahasiswa')
             ->with(['prodi', 'pendaftaran', 'pendaftarans', 'suratPengantars'])
             ->latest();
 
-        if ($prodi) {
+        if ($prodi !== '') {
             $q->where('prodi_id', $prodi);
+        } elseif (! empty($adminProdiIds)) {
+            $q->whereIn('prodi_id', $adminProdiIds);
         }
         if ($jenis !== '' || $periode !== '') {
             $q->whereHas('pendaftarans', function ($p) use ($jenis, $periode) {
@@ -430,11 +488,16 @@ class AdminController extends Controller
             $periodes = $periodes->prepend($periodeAktif);
         }
 
+        $prodisQuery = Prodi::orderBy('nama');
+        if (! empty($adminProdiIds)) {
+            $prodisQuery->whereIn('id', $adminProdiIds);
+        }
+
         return view('admin.mahasiswa', [
-            'list' => $q->paginate(20)->withQueryString(),
-            'prodis' => Prodi::orderBy('nama')->get(),
-            'terkunciProdi' => (bool) $adminProdiId,
-            'prodiAdmin' => $adminProdiId ? $request->user()->prodi : null,
+            'list' => $q->paginate(10)->withQueryString(),
+            'prodis' => $prodisQuery->get(),
+            'terkunciProdi' => count($adminProdiIds) === 1,
+            'prodiAdminLabel' => ! empty($adminProdiIds) ? $request->user()->labelProdiAdmin() : null,
             'jenis' => $jenis,
             'periode' => $periode,
             'jenisList' => Pendaftaran::daftarJenis(),

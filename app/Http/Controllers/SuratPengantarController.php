@@ -104,8 +104,8 @@ class SuratPengantarController extends Controller
 
         try {
             $admins = User::where('role', 'admin')
-                ->where(fn ($q) => $q->where('prodi_id', $surat->prodi_id)->orWhereNull('prodi_id'))
-                ->get();
+                ->get()
+                ->filter(fn (User $admin) => $admin->bisaAksesProdi($surat->prodi_id));
             Notification::send($admins, new NotifikasiSuratPengantar($surat->fresh(['prodi']), 'pengajuan_baru'));
         } catch (\Throwable $e) {
             report($e);
@@ -114,22 +114,16 @@ class SuratPengantarController extends Controller
         return redirect()->route('mahasiswa.surat.index')->with('ok', $pesan);
     }
 
-    private function adminProdiId(Request $request): ?int
-    {
-        return $request->user()->isRole('admin') ? $request->user()->prodi_id : null;
-    }
-
     private function cekAksesProdiAdmin(Request $request, ?int $targetProdiId): void
     {
-        $prodi = $this->adminProdiId($request);
-        abort_if($prodi && (int) $targetProdiId !== (int) $prodi, 403, 'Anda hanya memiliki akses untuk program studi Anda.');
+        abort_unless($request->user()->bisaAksesProdi($targetProdiId), 403, 'Anda hanya memiliki akses untuk program studi yang ditetapkan.');
     }
 
     public function unduh(Request $request, SuratPengantar $surat)
     {
         $user = $request->user();
         $isAdminAkses = $user->isRole('superadmin')
-            || ($user->isRole('admin') && (! $user->prodi_id || (int) $user->prodi_id === (int) $surat->prodi_id));
+            || ($user->isRole('admin') && $user->bisaAksesProdi($surat->prodi_id));
         abort_unless($isAdminAkses || $surat->user_id === $user->id, 403);
         abort_unless($surat->file_surat && Storage::disk('local')->exists($surat->file_surat), 404, 'File surat pengantar belum tersedia.');
 
@@ -138,9 +132,12 @@ class SuratPengantarController extends Controller
 
     public function adminIndex(Request $request)
     {
-        $adminProdiId = $this->adminProdiId($request);
+        $adminProdiIds = $request->user()->adminProdiIds();
         $status = $request->query('status', 'menunggu');
-        $prodiId = $adminProdiId ? (string) $adminProdiId : $request->query('prodi_id', '');
+        $prodiId = count($adminProdiIds) === 1 ? (string) $adminProdiIds[0] : (string) $request->query('prodi_id', '');
+        if ($prodiId !== '' && ! empty($adminProdiIds) && ! in_array((int) $prodiId, $adminProdiIds, true)) {
+            $prodiId = '';
+        }
         $jenis = $request->query('jenis', '');
 
         $q = SuratPengantar::with(['prodi', 'pemroses'])->latest('updated_at');
@@ -149,6 +146,8 @@ class SuratPengantarController extends Controller
         }
         if ($prodiId !== '') {
             $q->where('prodi_id', $prodiId);
+        } elseif (! empty($adminProdiIds)) {
+            $q->whereIn('prodi_id', $adminProdiIds);
         }
         if ($jenis !== '') {
             $q->where('jenis', $jenis);
@@ -162,12 +161,18 @@ class SuratPengantarController extends Controller
         $jumlahQuery = SuratPengantar::query();
         if ($prodiId !== '') {
             $jumlahQuery->where('prodi_id', $prodiId);
+        } elseif (! empty($adminProdiIds)) {
+            $jumlahQuery->whereIn('prodi_id', $adminProdiIds);
         }
         if ($jenis !== '') {
             $jumlahQuery->where('jenis', $jenis);
         }
 
-        $prodis = Prodi::orderBy('nama')->get();
+        $prodisQuery = Prodi::orderBy('nama');
+        if (! empty($adminProdiIds)) {
+            $prodisQuery->whereIn('id', $adminProdiIds);
+        }
+        $prodis = $prodisQuery->get();
         $fakultasTtd = $prodis->pluck('fakultas')->filter()->unique()->values()->map(function ($fak) {
             $key = md5((string) $fak);
             $path = Setting::getValue('dekan_ttd_'.$key);
@@ -180,11 +185,11 @@ class SuratPengantarController extends Controller
         });
 
         return view('admin.surat-index', [
-            'list' => $q->paginate(20)->withQueryString(),
+            'list' => $q->paginate(10)->withQueryString(),
             'status' => $status,
             'prodiId' => $prodiId,
-            'terkunciProdi' => (bool) $adminProdiId,
-            'prodiAdmin' => $adminProdiId ? $request->user()->prodi : null,
+            'terkunciProdi' => count($adminProdiIds) === 1,
+            'prodiAdminLabel' => ! empty($adminProdiIds) ? $request->user()->labelProdiAdmin() : null,
             'jenis' => $jenis,
             'prodis' => $prodis,
             'fakultasTtd' => $fakultasTtd,

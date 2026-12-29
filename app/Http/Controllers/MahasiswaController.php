@@ -137,8 +137,8 @@ class MahasiswaController extends Controller
 
         try {
             $admins = User::where('role', 'admin')
-                ->where(fn ($q) => $q->where('prodi_id', $p->prodi_id)->orWhereNull('prodi_id'))
-                ->get();
+                ->get()
+                ->filter(fn (User $admin) => $admin->bisaAksesProdi($p->prodi_id));
             Notification::send($admins, new NotifikasiPetugas($p->fresh(['prodi']), 'daftar_baru'));
         } catch (\Throwable $e) {
             report($e);
@@ -159,7 +159,7 @@ class MahasiswaController extends Controller
         ]), true);
 
         $isAdminAkses = $user->isRole('superadmin')
-            || ($user->isRole('admin') && (! $user->prodi_id || (int) $user->prodi_id === (int) $pendaftaran->prodi_id));
+            || ($user->isRole('admin') && $user->bisaAksesProdi($pendaftaran->prodi_id));
         $isKaprodiAkses = $user->isRole('kaprodi') && (! $user->prodi_id || (int) $user->prodi_id === (int) $pendaftaran->prodi_id);
 
         abort_unless($isAdminAkses || $isKaprodiAkses || $pendaftaran->user_id === $user->id || $isDosenTerkait, 403);

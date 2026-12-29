@@ -188,12 +188,16 @@ class ChatController extends Controller
         );
 
         if ($user->isRole('mahasiswa')) {
-            $ids = $ids->merge(User::where('role', 'admin')->pluck('id'));
-
             $prodiIds = collect([$user->prodi_id])
                 ->merge($user->pendaftarans()->pluck('prodi_id'))
                 ->filter()
                 ->unique();
+
+            $adminIds = User::where('role', 'admin')
+                ->get()
+                ->filter(fn (User $admin) => $prodiIds->isEmpty() || $prodiIds->contains(fn ($pid) => $admin->bisaAksesProdi((int) $pid)))
+                ->pluck('id');
+            $ids = $ids->merge($adminIds);
 
             $kaprodiQuery = User::where('role', 'kaprodi');
             if ($prodiIds->isNotEmpty()) {
@@ -234,21 +238,49 @@ class ChatController extends Controller
                     ->pluck('user_id');
                 $ids = $ids->merge($mhsIds);
             }
-            $ids = $ids->merge(User::where('role', 'admin')->pluck('id'));
+            $ids = $ids->merge(
+                User::where('role', 'admin')
+                    ->get()
+                    ->filter(fn (User $admin) => ! $user->prodi_id || $admin->bisaAksesProdi((int) $user->prodi_id))
+                    ->pluck('id')
+            );
             $ids = $ids->merge(
                 User::where('role', 'kaprodi')
                     ->when($user->prodi_id, fn ($q) => $q->where('prodi_id', $user->prodi_id))
                     ->pluck('id')
             );
         } elseif ($user->isRole('kaprodi')) {
-            $ids = $ids->merge(User::where('role', 'admin')->pluck('id'));
+            $ids = $ids->merge(
+                User::where('role', 'admin')
+                    ->get()
+                    ->filter(fn (User $admin) => ! $user->prodi_id || $admin->bisaAksesProdi((int) $user->prodi_id))
+                    ->pluck('id')
+            );
             $ids = $ids->merge(
                 User::whereIn('role', ['dosen', 'mahasiswa'])
                     ->when($user->prodi_id, fn ($q) => $q->where('prodi_id', $user->prodi_id))
                     ->pluck('id')
             );
+        } elseif ($user->isRole('admin')) {
+            $adminProdiIds = $user->adminProdiIds();
+            $ids = $ids->merge(
+                User::whereNotNull('email_verified_at')
+                    ->when(! empty($adminProdiIds), function ($q) use ($adminProdiIds) {
+                        $q->where(function ($sub) use ($adminProdiIds) {
+                            $sub->whereIn('prodi_id', $adminProdiIds)
+                                ->orWhere('role', 'superadmin')
+                                ->orWhere(function ($adm) use ($adminProdiIds) {
+                                    $adm->where('role', 'admin')->whereNull('prodi_id')->whereNull('prodi_ids');
+                                    foreach ($adminProdiIds as $pid) {
+                                        $adm->orWhere(fn ($x) => $x->where('role', 'admin')->whereJsonContains('prodi_ids', (int) $pid));
+                                    }
+                                });
+                        });
+                    })
+                    ->pluck('id')
+            );
         } else {
-            // Admin bisa chat dengan semua akun terverifikasi
+            // Superadmin bisa chat dengan semua akun terverifikasi
             $ids = $ids->merge(User::whereNotNull('email_verified_at')->pluck('id'));
         }
 

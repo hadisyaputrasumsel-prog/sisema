@@ -400,8 +400,8 @@ class KaprodiController extends Controller
 
         try {
             $admins = User::where('role', 'admin')
-                ->where(fn ($q) => $q->where('prodi_id', $fresh->prodi_id)->orWhereNull('prodi_id'))
-                ->get();
+                ->get()
+                ->filter(fn (User $admin) => $admin->bisaAksesProdi($fresh->prodi_id));
             Notification::send($admins, new NotifikasiPetugas($fresh, 'terjadwal'));
 
             $dosenIds = array_values(array_unique(array_filter([
@@ -493,7 +493,7 @@ class KaprodiController extends Controller
         $periode = $request->query('periode', '');
         $dosenId = $request->query('dosen_id', '');
 
-        $base = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'beritaAcaraOleh'])
+        $base = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'penguji2', 'beritaAcaraOleh'])
             ->when($prodiId, fn ($q) => $q->where('prodi_id', $prodiId))
             ->when($periode !== '', fn ($q) => $q->where('periode', $periode));
 
