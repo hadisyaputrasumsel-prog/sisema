@@ -151,7 +151,7 @@
             <div><label>No. HP / WhatsApp</label><input name="no_hp" value="{{ old('no_hp', $v->no_hp) }}" required></div>
         </div>
         <label id="label-pembimbing-1">Dosen pembimbing</label>
-        <select name="dosen_pembimbing_id" required>
+        <select name="dosen_pembimbing_id" id="dosen_pembimbing_id" onchange="sinkronPembimbing2()" required>
             <option value="">-- pilih --</option>
             @foreach ($dosens->groupBy(fn ($d) => $d->prodi?->nama ?? 'Lainnya') as $prodiNama => $items)
                 <optgroup label="{{ $prodiNama }}">
@@ -244,6 +244,46 @@
             }
         }
     }
+    const selPembimbing1 = document.getElementById('dosen_pembimbing_id');
+    const selPembimbing2 = document.getElementById('dosen_pembimbing_2_id');
+    const templatePembimbing2 = selPembimbing2
+        ? Array.from(selPembimbing2.children).map((node) => {
+            const clone = node.cloneNode(true);
+            if (clone.tagName === 'OPTION') {
+                clone.removeAttribute('selected');
+            } else {
+                clone.querySelectorAll('option').forEach((opt) => opt.removeAttribute('selected'));
+            }
+            return clone;
+        })
+        : [];
+
+    function sinkronPembimbing2() {
+        if (!selPembimbing1 || !selPembimbing2) return;
+        const p1 = selPembimbing1.value;
+        const p2Sebelumnya = selPembimbing2.value;
+        const targetP2 = (p1 !== '' && p2Sebelumnya === p1) ? '' : p2Sebelumnya;
+
+        selPembimbing2.innerHTML = '';
+        for (const node of templatePembimbing2) {
+            if (node.tagName === 'OPTGROUP') {
+                const group = node.cloneNode(false);
+                for (const opt of node.children) {
+                    if (p1 !== '' && opt.value === p1) continue;
+                    group.appendChild(opt.cloneNode(true));
+                }
+                if (group.children.length > 0) {
+                    selPembimbing2.appendChild(group);
+                }
+            } else if (node.tagName === 'OPTION') {
+                if (p1 !== '' && node.value === p1) continue;
+                selPembimbing2.appendChild(node.cloneNode(true));
+            }
+        }
+        selPembimbing2.value = targetP2;
+    }
+
     toggleJenisSeminar();
+    sinkronPembimbing2();
 </script>
 @endsection
