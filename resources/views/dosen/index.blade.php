@@ -67,6 +67,10 @@
                     <td>
                         @if ($p->ketua_penguji_id === $dosenId || ($p->ketua_penguji_id === null && $p->dosen_pembimbing_id === $dosenId))
                             <span class="badge b-biru">Ketua Penguji</span>
+                        @elseif ($p->dosen_penguji_2_id === $dosenId)
+                            <span class="badge b-hijau">Dosen Penguji 2</span>
+                        @elseif ($p->dosen_penguji_2_id)
+                            <span class="badge b-hijau">Dosen Penguji 1</span>
                         @else
                             <span class="badge b-hijau">Penguji</span>
                         @endif
@@ -141,7 +145,7 @@
                         @php $statusDosen = ($p->status === 'terjadwal' && ! $p->dokumen_jadwal) ? 'terverifikasi' : $p->status; @endphp
                         @include('partials.status', ['statusOverride' => $statusDosen])
                         @if ($p->status === 'terjadwal' && $p->dokumen_jadwal)
-                            <div class="muted" style="margin-top:4px">{{ $p->tanggal_ujian->translatedFormat('j M Y') }} · {{ $p->waktuUjian() }}<br>{{ $p->ruang }} · Penguji: {{ $p->penguji?->nama }}</div>
+                            <div class="muted" style="margin-top:4px">{{ $p->tanggal_ujian->translatedFormat('j M Y') }} · {{ $p->waktuUjian() }}<br>{{ $p->ruang }} · @if($p->penguji2)Penguji 1: {{ $p->penguji?->nama }} · Penguji 2: {{ $p->penguji2->nama }}@else Penguji: {{ $p->penguji?->nama }}@endif</div>
                         @endif
                     </td>
                     <td>

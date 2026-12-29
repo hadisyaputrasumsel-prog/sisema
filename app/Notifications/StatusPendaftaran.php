@@ -50,7 +50,8 @@ class StatusPendaftaran extends Notification
                 ->line('Waktu: '.$p->waktuUjian().' WIB')
                 ->line('Ruang: '.$p->ruang)
                 ->line('Ketua penguji: '.$p->namaKetuaPenguji())
-                ->line('Dosen penguji: '.$p->penguji?->nama),
+                ->line(($p->penguji2 ? 'Dosen penguji 1: ' : 'Dosen penguji: ').($p->penguji?->nama ?? '-'))
+                ->when($p->penguji2, fn ($m) => $m->line('Dosen penguji 2: '.$p->penguji2->nama)),
             default => $mail->line('Status pendaftaran Anda: '.$p->statusLabel()),
         };
 

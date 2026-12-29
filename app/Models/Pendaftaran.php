@@ -40,6 +40,11 @@ class Pendaftaran extends Model
         return $cfg ? (bool) $cfg['dua_pembimbing'] : in_array($jenis, ['Proposal Skripsi', 'Skripsi'], true);
     }
 
+    public static function butuhDuaPenguji(?string $jenis): bool
+    {
+        return static::butuhDuaPembimbing($jenis);
+    }
+
     public static function berkasUntuk(?string $jenis): array
     {
         $cfg = static::konfigJenis()[$jenis ?? ''] ?? null;
@@ -104,7 +109,7 @@ class Pendaftaran extends Model
     protected $fillable = [
         'user_id', 'nama', 'nim', 'prodi_id', 'semester', 'jenis', 'periode', 'no_hp', 'dosen_pembimbing_id', 'dosen_pembimbing_2_id', 'judul', 'berkas',
         'status', 'ceklist', 'catatan', 'verifikator_id', 'diverifikasi_pada',
-        'dosen_penguji_id', 'ketua_penguji_id', 'tanggal_ujian', 'jam_ujian', 'jam_selesai', 'ruang', 'dijadwalkan_oleh', 'dokumen_jadwal',
+        'dosen_penguji_id', 'dosen_penguji_2_id', 'ketua_penguji_id', 'tanggal_ujian', 'jam_ujian', 'jam_selesai', 'ruang', 'dijadwalkan_oleh', 'dokumen_jadwal',
         'tanggal_berita_acara', 'hasil_status', 'hasil_nilai', 'nilai_angka', 'berita_acara_file', 'berita_acara_files', 'berita_acara_oleh', 'berita_acara_pada',
     ];
 
@@ -144,6 +149,11 @@ class Pendaftaran extends Model
     public function penguji(): BelongsTo
     {
         return $this->belongsTo(Dosen::class, 'dosen_penguji_id');
+    }
+
+    public function penguji2(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'dosen_penguji_2_id');
     }
 
     public function ketuaPenguji(): BelongsTo

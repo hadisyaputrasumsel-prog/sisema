@@ -33,7 +33,7 @@ class MahasiswaController extends Controller
         }
 
         $riwayat = $user->pendaftarans()
-            ->with(['pembimbing.prodi', 'pembimbing2.prodi', 'ketuaPenguji', 'penguji', 'prodi', 'dokumenPascaSeminars'])
+            ->with(['pembimbing.prodi', 'pembimbing2.prodi', 'ketuaPenguji', 'penguji', 'penguji2', 'prodi', 'dokumenPascaSeminars'])
             ->get();
 
         $aktif = $riwayat->first(fn ($item) => $item->bisaDiubahMahasiswa());
@@ -152,6 +152,7 @@ class MahasiswaController extends Controller
             $pendaftaran->dosen_pembimbing_id,
             $pendaftaran->dosen_pembimbing_2_id,
             $pendaftaran->dosen_penguji_id,
+            $pendaftaran->dosen_penguji_2_id,
             $pendaftaran->ketua_penguji_id,
         ]), true);
 
@@ -234,7 +235,7 @@ class MahasiswaController extends Controller
         $user = $request->user()->load('prodi');
         $periode = $request->query('periode', '');
 
-        $q = Pendaftaran::with(['pembimbing', 'ketuaPenguji', 'penguji'])
+        $q = Pendaftaran::with(['pembimbing', 'pembimbing2', 'ketuaPenguji', 'penguji', 'penguji2'])
             ->where('status', 'terjadwal');
 
         if ($user->prodi_id) {

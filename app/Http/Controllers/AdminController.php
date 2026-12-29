@@ -670,6 +670,7 @@ class AdminController extends Controller
         $dipakai = Pendaftaran::where('dosen_pembimbing_id', $dosen->id)
             ->orWhere('dosen_pembimbing_2_id', $dosen->id)
             ->orWhere('dosen_penguji_id', $dosen->id)
+            ->orWhere('dosen_penguji_2_id', $dosen->id)
             ->orWhere('ketua_penguji_id', $dosen->id)
             ->exists();
 

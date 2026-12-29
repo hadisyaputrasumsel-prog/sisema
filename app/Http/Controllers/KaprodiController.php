@@ -18,7 +18,7 @@ class KaprodiController extends Controller
     /** Kaprodi hanya melihat prodinya sendiri; kaprodi tanpa prodi melihat semua. */
     private function query(Request $request)
     {
-        $q = Pendaftaran::with(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji', 'beritaAcaraOleh', 'dokumenPascaSeminars']);
+        $q = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'ketuaPenguji', 'penguji', 'penguji2', 'beritaAcaraOleh', 'dokumenPascaSeminars']);
         if ($prodi = $request->user()->prodi_id) {
             $q->where('pendaftarans.prodi_id', $prodi);
         }
@@ -157,7 +157,7 @@ class KaprodiController extends Controller
     {
         $this->cekAkses($request, $pendaftaran);
 
-        $pendaftaran->load(['prodi', 'pembimbing.prodi', 'pembimbing2.prodi', 'ketuaPenguji', 'penguji']);
+        $pendaftaran->load(['prodi', 'pembimbing.prodi', 'pembimbing2.prodi', 'ketuaPenguji', 'penguji', 'penguji2']);
 
         $excludeIds = array_filter([$pendaftaran->dosen_pembimbing_id, $pendaftaran->dosen_pembimbing_2_id]);
 
@@ -187,23 +187,41 @@ class KaprodiController extends Controller
         $this->cekAkses($request, $pendaftaran);
         abort_if($pendaftaran->dokumen_jadwal !== null, 403, 'Jadwal sudah difinalkan permanen dan tidak dapat diubah.');
 
+        $butuhDuaPenguji = Pendaftaran::butuhDuaPenguji($pendaftaran->jenis);
+
         $data = $request->validate([
             'dosen_penguji_id' => ['required', 'exists:dosens,id'],
+            'dosen_penguji_2_id' => [
+                'nullable',
+                ...($butuhDuaPenguji ? ['required', 'different:dosen_penguji_id'] : []),
+                'exists:dosens,id',
+            ],
             'tanggal_ujian' => ['required', 'date'],
             'jam_ujian' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['nullable', 'date_format:H:i', 'after:jam_ujian'],
             'ruang' => ['required', 'string', 'max:100'],
         ], [
+            'dosen_penguji_2_id.required' => 'Dosen penguji 2 wajib dipilih untuk '.$pendaftaran->jenis.'.',
+            'dosen_penguji_2_id.different' => 'Dosen penguji 2 tidak boleh sama dengan dosen penguji 1.',
             'jam_selesai.after' => 'Jam selesai harus lebih akhir dari jam mulai.',
         ], [
-            'dosen_penguji_id' => 'dosen penguji',
+            'dosen_penguji_id' => $butuhDuaPenguji ? 'dosen penguji 1' : 'dosen penguji',
+            'dosen_penguji_2_id' => 'dosen penguji 2',
             'tanggal_ujian' => 'tanggal ujian',
             'jam_ujian' => 'jam ujian',
             'jam_selesai' => 'jam selesai',
         ]);
 
-        if ($data['dosen_penguji_id'] == $pendaftaran->dosen_pembimbing_id || ($pendaftaran->dosen_pembimbing_2_id && $data['dosen_penguji_id'] == $pendaftaran->dosen_pembimbing_2_id)) {
+        if (! $butuhDuaPenguji) {
+            $data['dosen_penguji_2_id'] = null;
+        }
+
+        $pembimbingIds = array_filter([$pendaftaran->dosen_pembimbing_id, $pendaftaran->dosen_pembimbing_2_id]);
+        if (in_array((int) $data['dosen_penguji_id'], array_map('intval', $pembimbingIds), true)) {
             return back()->withInput()->with('edit_id', $pendaftaran->id)->withErrors(['dosen_penguji_id' => 'Penguji tidak boleh sama dengan dosen pembimbing.']);
+        }
+        if ($data['dosen_penguji_2_id'] && in_array((int) $data['dosen_penguji_2_id'], array_map('intval', $pembimbingIds), true)) {
+            return back()->withInput()->with('edit_id', $pendaftaran->id)->withErrors(['dosen_penguji_2_id' => 'Dosen penguji 2 tidak boleh sama dengan dosen pembimbing.']);
         }
 
         $data['ketua_penguji_id'] = $pendaftaran->dosen_pembimbing_id;
@@ -214,16 +232,22 @@ class KaprodiController extends Controller
         $data['jam_ujian'] .= ':00';
 
         // Cegah bentrok (termasuk dengan draf jadwal lain): ruang, ketua penguji, atau penguji sama pada tanggal & jam yang sama.
+        $dosenTerlibat = array_values(array_unique(array_filter([
+            $pendaftaran->dosen_pembimbing_id,
+            $data['dosen_penguji_id'],
+            $data['dosen_penguji_2_id'] ?? null,
+        ])));
+
         $bentrok = Pendaftaran::where('id', '!=', $pendaftaran->id)
             ->whereIn('status', ['terverifikasi', 'terjadwal'])
             ->whereNotNull('tanggal_ujian')
             ->whereDate('tanggal_ujian', $data['tanggal_ujian'])
             ->where('jam_ujian', $data['jam_ujian'])
             ->where(fn ($w) => $w->where('ruang', $data['ruang'])
-                ->orWhere('dosen_penguji_id', $data['dosen_penguji_id'])
-                ->orWhere('dosen_pembimbing_id', $pendaftaran->dosen_pembimbing_id)
-                ->orWhere('dosen_penguji_id', $pendaftaran->dosen_pembimbing_id)
-                ->orWhere('dosen_pembimbing_id', $data['dosen_penguji_id']))
+                ->orWhereIn('dosen_penguji_id', $dosenTerlibat)
+                ->orWhereIn('dosen_penguji_2_id', $dosenTerlibat)
+                ->orWhereIn('ketua_penguji_id', $dosenTerlibat)
+                ->orWhereIn('dosen_pembimbing_id', $dosenTerlibat))
             ->first();
 
         if ($bentrok) {
@@ -277,6 +301,7 @@ class KaprodiController extends Controller
         $pendaftaran->update([
             'status' => 'terverifikasi',
             'dosen_penguji_id' => null,
+            'dosen_penguji_2_id' => null,
             'ketua_penguji_id' => null,
             'tanggal_ujian' => null,
             'jam_ujian' => null,
@@ -370,7 +395,7 @@ class KaprodiController extends Controller
 
     private function kirimNotifikasiTerjadwal(Pendaftaran $pendaftaran): void
     {
-        $fresh = $pendaftaran->fresh(['prodi', 'pembimbing', 'ketuaPenguji', 'penguji']);
+        $fresh = $pendaftaran->fresh(['prodi', 'pembimbing', 'pembimbing2', 'ketuaPenguji', 'penguji', 'penguji2']);
         $pendaftaran->user->notify(new StatusPendaftaran($fresh));
 
         try {
@@ -382,6 +407,7 @@ class KaprodiController extends Controller
                 $fresh->dosen_pembimbing_2_id,
                 $fresh->ketua_penguji_id,
                 $fresh->dosen_penguji_id,
+                $fresh->dosen_penguji_2_id,
             ])));
             if ($dosenIds) {
                 $dosenUsers = User::whereIn('dosen_id', $dosenIds)->get();
@@ -398,6 +424,7 @@ class KaprodiController extends Controller
     {
         $periode = $request->query('periode', '');
         $dokumen = $request->query('dokumen', '');
+        $jenis = $request->query('jenis', '');
         $isDraf = $dokumen === 'draf';
 
         $q = $isDraf
@@ -406,6 +433,10 @@ class KaprodiController extends Controller
 
         if ($periode !== '') {
             $q->where('periode', $periode);
+        }
+
+        if ($jenis !== '' && in_array($jenis, Pendaftaran::daftarJenis(), true)) {
+            $q->where('jenis', $jenis);
         }
 
         if (! $isDraf) {
@@ -424,6 +455,7 @@ class KaprodiController extends Controller
             'list' => $q->orderBy('tanggal_ujian')->orderBy('ruang')->orderBy('jam_ujian')->get(),
             'prodi' => $request->user()->prodi,
             'periode' => $periode ?: Setting::periodeAktif(),
+            'jenis' => $jenis,
             'kaprodi' => $request->user(),
             'tanggalTtd' => $request->query('tanggal_ttd') ?: Setting::tanggalCetakUntuk($request->user()->prodi_id),
             'isDraf' => $isDraf,

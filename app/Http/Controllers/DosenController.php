@@ -19,14 +19,15 @@ class DosenController extends Controller
         $tab = $request->query('tab', 'bimbingan');
         $periode = $request->query('periode', '');
 
-        $bimbinganQuery = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'ketuaPenguji', 'dokumenPascaSeminars'])
+        $bimbinganQuery = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'penguji2', 'ketuaPenguji', 'dokumenPascaSeminars'])
             ->where(fn ($q) => $q->where('dosen_pembimbing_id', $dosenId)->orWhere('dosen_pembimbing_2_id', $dosenId))
             ->latest('updated_at');
 
-        $mengujiQuery = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'ketuaPenguji', 'dokumenPascaSeminars'])
+        $mengujiQuery = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'penguji2', 'ketuaPenguji', 'dokumenPascaSeminars'])
             ->where('status', 'terjadwal')
             ->whereNotNull('dokumen_jadwal')
             ->where(fn ($q) => $q->where('dosen_penguji_id', $dosenId)
+                ->orWhere('dosen_penguji_2_id', $dosenId)
                 ->orWhere('ketua_penguji_id', $dosenId)
                 ->orWhere('dosen_pembimbing_id', $dosenId))
             ->orderBy('tanggal_ujian')
@@ -67,7 +68,7 @@ class DosenController extends Controller
         $this->cekAksesBeritaAcara($request, $pendaftaran);
 
         return view('dosen.berita-acara', [
-            'p' => $pendaftaran->load(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'ketuaPenguji']),
+            'p' => $pendaftaran->load(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'penguji2', 'ketuaPenguji']),
         ]);
     }
 
@@ -161,6 +162,7 @@ class DosenController extends Controller
             $pendaftaran->dosen_pembimbing_id,
             $pendaftaran->dosen_pembimbing_2_id,
             $pendaftaran->dosen_penguji_id,
+            $pendaftaran->dosen_penguji_2_id,
             $pendaftaran->ketua_penguji_id,
         ]), true);
 

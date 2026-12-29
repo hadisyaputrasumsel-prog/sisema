@@ -145,6 +145,7 @@ class DokumenPascaSeminarController extends Controller
         ]), true);
         $isPenguji = $dosenId && in_array($dosenId, array_filter([
             $p->dosen_penguji_id,
+            $p->dosen_penguji_2_id,
             $p->ketua_penguji_id,
         ]), true);
         $isKaprodi = $user->isRole('kaprodi') && (! $user->prodi_id || $user->prodi_id === $p->prodi_id);

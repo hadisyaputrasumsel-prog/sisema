@@ -80,8 +80,30 @@
         <div class="alert info">Berkas sudah lengkap. Tunggu Ketua Program Studi menetapkan jadwal ujian final. Anda juga akan diberi tahu lewat email.</div>
     @elseif ($jadwalFinal)
         <table>
-            <tr><th>Hari/Tanggal</th><th>Waktu</th><th>Ruang</th><th>Ketua Penguji</th><th>Dosen Penguji</th></tr>
-            <tr><td>{{ $item->tanggal_ujian->translatedFormat('l, j F Y') }}</td><td>{{ $item->waktuUjian() }} WIB</td><td>{{ $item->ruang }}</td><td>{{ $item->namaKetuaPenguji() }}</td><td>{{ $item->penguji?->nama }}</td></tr>
+            <tr>
+                <th>Hari/Tanggal</th>
+                <th>Waktu</th>
+                <th>Ruang</th>
+                <th>Ketua Penguji</th>
+                @if ($item->penguji2 || \App\Models\Pendaftaran::butuhDuaPenguji($item->jenis))
+                    <th>Dosen Penguji 1</th>
+                    <th>Dosen Penguji 2</th>
+                @else
+                    <th>Dosen Penguji</th>
+                @endif
+            </tr>
+            <tr>
+                <td>{{ $item->tanggal_ujian->translatedFormat('l, j F Y') }}</td>
+                <td>{{ $item->waktuUjian() }} WIB</td>
+                <td>{{ $item->ruang }}</td>
+                <td>{{ $item->namaKetuaPenguji() }}</td>
+                @if ($item->penguji2 || \App\Models\Pendaftaran::butuhDuaPenguji($item->jenis))
+                    <td>{{ $item->penguji?->nama ?? '-' }}</td>
+                    <td>{{ $item->penguji2?->nama ?? '-' }}</td>
+                @else
+                    <td>{{ $item->penguji?->nama }}</td>
+                @endif
+            </tr>
         </table>
         @if ($item->hasil_status)
             <div class="alert ok" style="margin-top:12px;margin-bottom:0">

@@ -45,7 +45,7 @@
                     @endforeach
                 </select>
             @endif
-            <a id="btn-cetak-jadwal" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode, 'tanggal_ttd' => $tanggalCetak]) }}">Cetak rekap jadwal</a>
+            <a id="btn-cetak-jadwal" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', array_filter(['periode' => $periode ?: null, 'jenis' => $jenis ?: null, 'tanggal_ttd' => $tanggalCetak])) }}">Cetak rekap jadwal</a>
             <script>
                 function updateLinkCetakJadwal() {
                     const tgl = document.getElementById('tgl-cetak-jadwal')?.value;
@@ -111,7 +111,7 @@
         </div>
         @if ($tab !== 'terjadwal' && $nDraf > 0)
             <div class="baris">
-                <a id="btn-cetak-draf" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', ['periode' => $periode, 'dokumen' => 'draf', 'tanggal_ttd' => $tanggalCetak]) }}">Cetak draf</a>
+                <a id="btn-cetak-draf" class="btn sek kecil" target="_blank" href="{{ route('kaprodi.cetak.jadwal', array_filter(['periode' => $periode ?: null, 'jenis' => $jenis ?: null, 'dokumen' => 'draf', 'tanggal_ttd' => $tanggalCetak])) }}">Cetak draf</a>
                 <button type="button" class="kecil" onclick="bukaModalFinalkan()">Publish (<span id="jml-terpilih">{{ $nDraf }}</span>)</button>
             </div>
         @endif
@@ -238,7 +238,12 @@
                 </td>
                 <td>
                     <div><span class="muted">Ketua:</span> {{ $p->namaKetuaPenguji() }}</div>
-                    <div style="margin-top:2px"><span class="muted">Penguji:</span> {{ $p->penguji?->nama ?? '-' }}</div>
+                    @if (\App\Models\Pendaftaran::butuhDuaPenguji($p->jenis) || $p->penguji2)
+                        <div style="margin-top:2px"><span class="muted">Penguji 1:</span> {{ $p->penguji?->nama ?? '-' }}</div>
+                        <div style="margin-top:2px"><span class="muted">Penguji 2:</span> {{ $p->penguji2?->nama ?? '-' }}</div>
+                    @else
+                        <div style="margin-top:2px"><span class="muted">Penguji:</span> {{ $p->penguji?->nama ?? '-' }}</div>
+                    @endif
                 </td>
                 <td>
                     @if ($p->hasil_status)
@@ -334,7 +339,13 @@
                 <td>
                     @if ($p->tanggal_ujian)
                         <span class="badge b-kuning">Draf (belum dipublish)</span>
-                        <div class="muted" style="margin-top:4px">{{ $p->tanggal_ujian->translatedFormat('j M Y') }} · {{ $p->waktuUjian() }} · {{ $p->ruang }}<br>Penguji: {{ $p->penguji?->nama }}</div>
+                        <div class="muted" style="margin-top:4px">{{ $p->tanggal_ujian->translatedFormat('j M Y') }} · {{ $p->waktuUjian() }} · {{ $p->ruang }}
+                            @if (\App\Models\Pendaftaran::butuhDuaPenguji($p->jenis) || $p->penguji2)
+                                <br>Penguji 1: {{ $p->penguji?->nama ?? '-' }}<br>Penguji 2: {{ $p->penguji2?->nama ?? '-' }}
+                            @else
+                                <br>Penguji: {{ $p->penguji?->nama ?? '-' }}
+                            @endif
+                        </div>
                     @else
                         <span class="muted">Belum diatur</span>
                     @endif
@@ -359,6 +370,50 @@
     @endif
 </div>
 <script>
+    const templatePenguji2Inline = {};
+
+    function sinkronPenguji2Inline(id) {
+        const sel1 = document.getElementById('penguji1-sel-' + id);
+        const sel2 = document.getElementById('penguji2-sel-' + id);
+        if (!sel1 || !sel2) return;
+        if (!templatePenguji2Inline[id]) {
+            templatePenguji2Inline[id] = Array.from(sel2.children).map((node) => {
+                const clone = node.cloneNode(true);
+                if (clone.tagName === 'OPTION') {
+                    clone.removeAttribute('selected');
+                } else {
+                    clone.querySelectorAll('option').forEach((opt) => opt.removeAttribute('selected'));
+                }
+                return clone;
+            });
+        }
+        const p1 = sel1.value;
+        const p2Sebelumnya = sel2.value;
+        const targetP2 = (p1 !== '' && p2Sebelumnya === p1) ? '' : p2Sebelumnya;
+
+        sel2.innerHTML = '';
+        for (const node of templatePenguji2Inline[id]) {
+            if (node.tagName === 'OPTGROUP') {
+                const group = node.cloneNode(false);
+                for (const opt of node.children) {
+                    if (p1 !== '' && opt.value === p1) continue;
+                    group.appendChild(opt.cloneNode(true));
+                }
+                if (group.children.length > 0) {
+                    sel2.appendChild(group);
+                }
+            } else if (node.tagName === 'OPTION') {
+                if (p1 !== '' && node.value === p1) continue;
+                sel2.appendChild(node.cloneNode(true));
+            }
+        }
+        sel2.value = targetP2;
+    }
+
+    document.querySelectorAll('[data-penguji2-inline]').forEach((el) => {
+        sinkronPenguji2Inline(el.dataset.penguji2Inline);
+    });
+
     function toggleJadwal(id) {
         const row = document.getElementById('jadwal-edit-' + id);
         if (row) row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
