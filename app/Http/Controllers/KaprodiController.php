@@ -399,7 +399,9 @@ class KaprodiController extends Controller
         $pendaftaran->user->notify(new StatusPendaftaran($fresh));
 
         try {
-            $admins = User::where('role', 'admin')->get();
+            $admins = User::where('role', 'admin')
+                ->where(fn ($q) => $q->where('prodi_id', $fresh->prodi_id)->orWhereNull('prodi_id'))
+                ->get();
             Notification::send($admins, new NotifikasiPetugas($fresh, 'terjadwal'));
 
             $dosenIds = array_values(array_unique(array_filter([

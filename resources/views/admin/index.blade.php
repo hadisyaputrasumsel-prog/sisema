@@ -36,15 +36,17 @@
 <div class="card">
     <div class="baris antara">
         <div class="baris" style="gap:10px">
-            <h1 style="margin:0">Verifikasi berkas pendaftaran Seminar</h1>
+            <h1 style="margin:0">Verifikasi berkas pendaftaran Seminar @if(!empty($prodiAdmin))<span class="muted">· {{ $prodiAdmin->nama }}</span>@endif</h1>
             <button type="button" class="sek kecil" onclick="document.getElementById('modal-jenis-seminar').style.display='flex'">Kelola Jenis Seminar</button>
         </div>
         <form method="GET" class="baris">
             <input type="hidden" name="status" value="{{ $status }}">
+            @if (empty($terkunciProdi))
             <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua prodi</option>
                 @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected((string) $prodiId === (string) $pr->id)>{{ $pr->nama }}</option>@endforeach
             </select>
+            @endif
             <select name="jenis" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua jenis</option>
                 @foreach ($jenisList as $jn)<option value="{{ $jn }}" @selected($jenis === $jn)>{{ $jn }}</option>@endforeach

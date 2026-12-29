@@ -136,7 +136,9 @@ class MahasiswaController extends Controller
         }
 
         try {
-            $admins = User::where('role', 'admin')->get();
+            $admins = User::where('role', 'admin')
+                ->where(fn ($q) => $q->where('prodi_id', $p->prodi_id)->orWhereNull('prodi_id'))
+                ->get();
             Notification::send($admins, new NotifikasiPetugas($p->fresh(['prodi']), 'daftar_baru'));
         } catch (\Throwable $e) {
             report($e);
@@ -156,7 +158,11 @@ class MahasiswaController extends Controller
             $pendaftaran->ketua_penguji_id,
         ]), true);
 
-        abort_unless($user->isRole('admin', 'superadmin', 'kaprodi') || $pendaftaran->user_id === $user->id || $isDosenTerkait, 403);
+        $isAdminAkses = $user->isRole('superadmin')
+            || ($user->isRole('admin') && (! $user->prodi_id || (int) $user->prodi_id === (int) $pendaftaran->prodi_id));
+        $isKaprodiAkses = $user->isRole('kaprodi') && (! $user->prodi_id || (int) $user->prodi_id === (int) $pendaftaran->prodi_id);
+
+        abort_unless($isAdminAkses || $isKaprodiAkses || $pendaftaran->user_id === $user->id || $isDosenTerkait, 403);
         abort_unless(array_key_exists($index, Pendaftaran::berkasUnggahUntuk($pendaftaran->jenis)), 404, 'Berkas tidak ditemukan.');
 
         $path = $pendaftaran->berkas[$index] ?? null;

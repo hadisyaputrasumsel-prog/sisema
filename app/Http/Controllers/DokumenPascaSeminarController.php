@@ -149,7 +149,8 @@ class DokumenPascaSeminarController extends Controller
             $p->ketua_penguji_id,
         ]), true);
         $isKaprodi = $user->isRole('kaprodi') && (! $user->prodi_id || $user->prodi_id === $p->prodi_id);
-        $isAdmin = $user->isRole('admin');
+        $isAdmin = $user->isRole('superadmin')
+            || ($user->isRole('admin') && (! $user->prodi_id || (int) $user->prodi_id === (int) $p->prodi_id));
         $isMahasiswaOwner = $user->isRole('mahasiswa') && $p->user_id === $user->id;
 
         abort_unless(

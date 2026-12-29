@@ -3,16 +3,18 @@
 @section('content')
 <div class="card">
     <div class="baris antara">
-        <h1 style="margin:0">Pengajuan Surat Pengantar</h1>
+        <h1 style="margin:0">Pengajuan Surat Pengantar @if(!empty($prodiAdmin))<span class="muted">· {{ $prodiAdmin->nama }}</span>@endif</h1>
         <div class="baris">
             <button type="button" class="sek kecil" onclick="document.getElementById('modal-jenis-surat').style.display='flex'">Kelola Jenis Surat</button>
             <button type="button" class="sek kecil" onclick="document.getElementById('modal-ttd-dekan').style.display='flex'">Scan TTD Dekan</button>
             <form method="GET" class="baris">
                 <input type="hidden" name="status" value="{{ $status }}">
+                @if (empty($terkunciProdi))
                 <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
                     <option value="">Semua prodi</option>
                     @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected((string) $prodiId === (string) $pr->id)>{{ $pr->nama }}</option>@endforeach
                 </select>
+                @endif
                 <select name="jenis" onchange="this.form.submit()" style="width:auto">
                     <option value="">Semua jenis</option>
                     @foreach (array_keys(\App\Models\SuratPengantar::daftarJenis()) as $jn)

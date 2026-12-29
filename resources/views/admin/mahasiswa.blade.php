@@ -3,12 +3,14 @@
 @section('content')
 <div class="card">
     <div class="baris antara">
-        <h1 style="margin:0">Daftar mahasiswa</h1>
+        <h1 style="margin:0">Daftar mahasiswa @if(!empty($prodiAdmin))<span class="muted">· {{ $prodiAdmin->nama }}</span>@endif</h1>
         <form method="GET" class="baris">
+            @if (empty($terkunciProdi))
             <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua prodi</option>
                 @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected(request('prodi_id') == $pr->id)>{{ $pr->nama }}</option>@endforeach
             </select>
+            @endif
             <select name="jenis" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua jenis</option>
                 @foreach ($jenisList as $jn)<option value="{{ $jn }}" @selected($jenis === $jn)>{{ $jn }}</option>@endforeach

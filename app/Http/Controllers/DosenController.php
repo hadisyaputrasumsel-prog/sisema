@@ -166,7 +166,11 @@ class DosenController extends Controller
             $pendaftaran->ketua_penguji_id,
         ]), true);
 
-        abort_unless($user->isRole('admin', 'kaprodi') || $pendaftaran->user_id === $user->id || $isDosenTerkait, 403);
+        $isAdminAkses = $user->isRole('superadmin')
+            || ($user->isRole('admin') && (! $user->prodi_id || (int) $user->prodi_id === (int) $pendaftaran->prodi_id));
+        $isKaprodiAkses = $user->isRole('kaprodi') && (! $user->prodi_id || (int) $user->prodi_id === (int) $pendaftaran->prodi_id);
+
+        abort_unless($isAdminAkses || $isKaprodiAkses || $pendaftaran->user_id === $user->id || $isDosenTerkait, 403);
 
         $daftar = $pendaftaran->daftarScanBeritaAcara();
         $path = $daftar[$index ?? 0]['path'] ?? null;

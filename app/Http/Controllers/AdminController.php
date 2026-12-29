@@ -20,11 +20,24 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class AdminController extends Controller
 {
+    /** Prodi milik admin verifikator jika dibatasi 1 prodi; null berarti akses semua prodi. */
+    private function adminProdiId(Request $request): ?int
+    {
+        return $request->user()->isRole('admin') ? $request->user()->prodi_id : null;
+    }
+
+    private function cekAksesProdi(Request $request, ?int $targetProdiId): void
+    {
+        $prodi = $this->adminProdiId($request);
+        abort_if($prodi && (int) $targetProdiId !== (int) $prodi, 403, 'Anda hanya memiliki akses untuk program studi Anda.');
+    }
+
     public function index(Request $request)
     {
+        $adminProdiId = $this->adminProdiId($request);
         $status = $request->query('status', 'menunggu');
         $periode = $request->query('periode', '');
-        $prodiId = $request->query('prodi_id', '');
+        $prodiId = $adminProdiId ? (string) $adminProdiId : $request->query('prodi_id', '');
         $jenis = (string) ($request->query('jenis') ?? '');
         $ba = $request->query('ba', '');
         $q = Pendaftaran::with(['prodi', 'pembimbing', 'beritaAcaraOleh'])->latest('updated_at');
@@ -80,6 +93,8 @@ class AdminController extends Controller
             'status' => $status,
             'periode' => $periode,
             'prodiId' => $prodiId,
+            'terkunciProdi' => (bool) $adminProdiId,
+            'prodiAdmin' => $adminProdiId ? $request->user()->prodi : null,
             'jenis' => $jenis,
             'jenisList' => Pendaftaran::daftarJenis(),
             'prodis' => Prodi::orderBy('nama')->get(),
@@ -186,13 +201,16 @@ class AdminController extends Controller
         return back()->with('ok', 'Jenis pendaftaran seminar "'.$nama.'" berhasil dihapus.');
     }
 
-    public function show(Pendaftaran $pendaftaran)
+    public function show(Request $request, Pendaftaran $pendaftaran)
     {
-        return view('admin.show', ['p' => $pendaftaran->load(['prodi', 'pembimbing.prodi', 'pembimbing2.prodi', 'penguji', 'verifikator'])]);
+        $this->cekAksesProdi($request, $pendaftaran->prodi_id);
+
+        return view('admin.show', ['p' => $pendaftaran->load(['prodi', 'pembimbing.prodi', 'pembimbing2.prodi', 'penguji', 'penguji2', 'verifikator'])]);
     }
 
     public function verifikasi(Request $request, Pendaftaran $pendaftaran)
     {
+        $this->cekAksesProdi($request, $pendaftaran->prodi_id);
         abort_unless(in_array($pendaftaran->status, ['menunggu', 'dikembalikan']), 422);
 
         $n = count(Pendaftaran::berkasUntuk($pendaftaran->jenis));
@@ -230,6 +248,7 @@ class AdminController extends Controller
 
     public function kembalikan(Request $request, Pendaftaran $pendaftaran)
     {
+        $this->cekAksesProdi($request, $pendaftaran->prodi_id);
         abort_unless(in_array($pendaftaran->status, ['menunggu', 'dikembalikan']), 422);
 
         $request->validate(['catatan' => ['required', 'string', 'max:1000']], ['catatan.required' => 'Tulis catatan berkas apa yang kurang.']);
@@ -262,15 +281,18 @@ class AdminController extends Controller
             abort_unless(in_array($pendaftaran->status, ['terverifikasi', 'terjadwal']), 404);
             $prodi = $request->user()->prodi_id;
             abort_if($prodi && $pendaftaran->prodi_id !== $prodi, 403);
+        } else {
+            $this->cekAksesProdi($request, $pendaftaran->prodi_id);
         }
 
-        return view('cetak.checklist', ['p' => $pendaftaran->load(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'verifikator'])]);
+        return view('cetak.checklist', ['p' => $pendaftaran->load(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'penguji2', 'verifikator'])]);
     }
 
     // ---------- Kelola akun admin, kaprodi & dosen ----------
     public function pengguna(Request $request)
     {
-        $prodiId = $request->query('prodi_id', '');
+        $adminProdiId = $this->adminProdiId($request);
+        $prodiId = $adminProdiId ? (string) $adminProdiId : $request->query('prodi_id', '');
         $role = $request->query('role', '');
 
         $roles = $request->user()->isRole('superadmin')
@@ -297,9 +319,10 @@ class AdminController extends Controller
         return view('admin.pengguna', [
             'users' => $q->get(),
             'prodiId' => $prodiId,
+            'terkunciProdi' => (bool) $adminProdiId,
             'role' => $role,
             'prodis' => Prodi::orderBy('nama')->get(),
-            'dosens' => Dosen::with('prodi')->aktif()->get(),
+            'dosens' => Dosen::with('prodi')->aktif()->when($adminProdiId, fn ($w) => $w->where('dosens.prodi_id', $adminProdiId))->get(),
             'semuaDosen' => $semuaDosen,
             'kaprodiUsers' => $kaprodiUsers,
         ]);
@@ -373,14 +396,16 @@ class AdminController extends Controller
     // ---------- Daftar mahasiswa ----------
     public function mahasiswa(Request $request)
     {
+        $adminProdiId = $this->adminProdiId($request);
         $jenis = (string) ($request->query('jenis') ?? '');
         $periode = (string) ($request->query('periode') ?? '');
+        $prodi = $adminProdiId ? (string) $adminProdiId : $request->query('prodi_id');
 
         $q = User::where('role', 'mahasiswa')
             ->with(['prodi', 'pendaftaran', 'pendaftarans', 'suratPengantars'])
             ->latest();
 
-        if ($prodi = $request->query('prodi_id')) {
+        if ($prodi) {
             $q->where('prodi_id', $prodi);
         }
         if ($jenis !== '' || $periode !== '') {
@@ -408,6 +433,8 @@ class AdminController extends Controller
         return view('admin.mahasiswa', [
             'list' => $q->paginate(20)->withQueryString(),
             'prodis' => Prodi::orderBy('nama')->get(),
+            'terkunciProdi' => (bool) $adminProdiId,
+            'prodiAdmin' => $adminProdiId ? $request->user()->prodi : null,
             'jenis' => $jenis,
             'periode' => $periode,
             'jenisList' => Pendaftaran::daftarJenis(),
@@ -415,9 +442,10 @@ class AdminController extends Controller
         ]);
     }
 
-    public function verifikasiEmailMahasiswa(User $user)
+    public function verifikasiEmailMahasiswa(Request $request, User $user)
     {
         abort_unless($user->role === 'mahasiswa', 403);
+        $this->cekAksesProdi($request, $user->prodi_id);
         if (! $user->hasVerifiedEmail()) {
             $user->forceFill(['email_verified_at' => now()])->save();
         }
@@ -425,9 +453,10 @@ class AdminController extends Controller
         return back()->with('ok', 'Email '.$user->name.' berhasil diverifikasi.');
     }
 
-    public function hapusMahasiswa(User $user)
+    public function hapusMahasiswa(Request $request, User $user)
     {
         abort_unless($user->role === 'mahasiswa', 403);
+        $this->cekAksesProdi($request, $user->prodi_id);
 
         foreach ($user->pendaftarans as $p) {
             foreach ((array) ($p->berkas ?? []) as $path) {

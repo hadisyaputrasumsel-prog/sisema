@@ -103,7 +103,9 @@ class SuratPengantarController extends Controller
         }
 
         try {
-            $admins = User::where('role', 'admin')->get();
+            $admins = User::where('role', 'admin')
+                ->where(fn ($q) => $q->where('prodi_id', $surat->prodi_id)->orWhereNull('prodi_id'))
+                ->get();
             Notification::send($admins, new NotifikasiSuratPengantar($surat->fresh(['prodi']), 'pengajuan_baru'));
         } catch (\Throwable $e) {
             report($e);
@@ -112,10 +114,23 @@ class SuratPengantarController extends Controller
         return redirect()->route('mahasiswa.surat.index')->with('ok', $pesan);
     }
 
+    private function adminProdiId(Request $request): ?int
+    {
+        return $request->user()->isRole('admin') ? $request->user()->prodi_id : null;
+    }
+
+    private function cekAksesProdiAdmin(Request $request, ?int $targetProdiId): void
+    {
+        $prodi = $this->adminProdiId($request);
+        abort_if($prodi && (int) $targetProdiId !== (int) $prodi, 403, 'Anda hanya memiliki akses untuk program studi Anda.');
+    }
+
     public function unduh(Request $request, SuratPengantar $surat)
     {
         $user = $request->user();
-        abort_unless($user->isRole('admin', 'superadmin') || $surat->user_id === $user->id, 403);
+        $isAdminAkses = $user->isRole('superadmin')
+            || ($user->isRole('admin') && (! $user->prodi_id || (int) $user->prodi_id === (int) $surat->prodi_id));
+        abort_unless($isAdminAkses || $surat->user_id === $user->id, 403);
         abort_unless($surat->file_surat && Storage::disk('local')->exists($surat->file_surat), 404, 'File surat pengantar belum tersedia.');
 
         return Storage::disk('local')->download($surat->file_surat, $surat->nama_file_surat ?: 'surat-pengantar.pdf');
@@ -123,8 +138,9 @@ class SuratPengantarController extends Controller
 
     public function adminIndex(Request $request)
     {
+        $adminProdiId = $this->adminProdiId($request);
         $status = $request->query('status', 'menunggu');
-        $prodiId = $request->query('prodi_id', '');
+        $prodiId = $adminProdiId ? (string) $adminProdiId : $request->query('prodi_id', '');
         $jenis = $request->query('jenis', '');
 
         $q = SuratPengantar::with(['prodi', 'pemroses'])->latest('updated_at');
@@ -167,6 +183,8 @@ class SuratPengantarController extends Controller
             'list' => $q->paginate(20)->withQueryString(),
             'status' => $status,
             'prodiId' => $prodiId,
+            'terkunciProdi' => (bool) $adminProdiId,
+            'prodiAdmin' => $adminProdiId ? $request->user()->prodi : null,
             'jenis' => $jenis,
             'prodis' => $prodis,
             'fakultasTtd' => $fakultasTtd,
@@ -174,8 +192,9 @@ class SuratPengantarController extends Controller
         ]);
     }
 
-    public function adminShow(SuratPengantar $surat)
+    public function adminShow(Request $request, SuratPengantar $surat)
     {
+        $this->cekAksesProdiAdmin($request, $surat->prodi_id);
         $surat->load(['prodi', 'pemroses']);
         $fakultas = (string) ($surat->prodi?->fakultas ?? config('sipsem.fakultas'));
         $fakultasKey = md5($fakultas);
@@ -194,6 +213,7 @@ class SuratPengantarController extends Controller
 
     public function adminUbahData(Request $request, SuratPengantar $surat)
     {
+        $this->cekAksesProdiAdmin($request, $surat->prodi_id);
         $konfig = SuratPengantar::konfigJenis();
         $data = $request->validate([
             'jenis' => ['required', Rule::in(array_keys($konfig))],
@@ -327,6 +347,7 @@ class SuratPengantarController extends Controller
 
     public function adminSimpanDraft(Request $request, SuratPengantar $surat)
     {
+        $this->cekAksesProdiAdmin($request, $surat->prodi_id);
         $data = $request->validate([
             'nomor_surat' => ['nullable', 'string', 'max:100'],
             'lampiran' => ['nullable', 'string', 'max:150'],
@@ -415,8 +436,9 @@ class SuratPengantarController extends Controller
         return back()->with('ok', 'Scan tanda tangan Dekan dihapus.');
     }
 
-    public function adminCetak(SuratPengantar $surat)
+    public function adminCetak(Request $request, SuratPengantar $surat)
     {
+        $this->cekAksesProdiAdmin($request, $surat->prodi_id);
         $surat->load('prodi');
         $fakultasKey = md5((string) ($surat->prodi?->fakultas ?? config('sipsem.fakultas')));
         if (! $surat->nama_dekan) {
@@ -432,6 +454,7 @@ class SuratPengantarController extends Controller
 
     public function adminKirim(Request $request, SuratPengantar $surat)
     {
+        $this->cekAksesProdiAdmin($request, $surat->prodi_id);
         $data = $request->validate([
             'nomor_surat' => ['nullable', 'string', 'max:100'],
             'lampiran' => ['nullable', 'string', 'max:150'],
@@ -478,6 +501,7 @@ class SuratPengantarController extends Controller
 
     public function adminKembalikan(Request $request, SuratPengantar $surat)
     {
+        $this->cekAksesProdiAdmin($request, $surat->prodi_id);
         $data = $request->validate([
             'catatan_admin' => ['required', 'string', 'max:1000'],
         ], [

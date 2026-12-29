@@ -17,10 +17,12 @@
                 <option value="kaprodi" @selected($role === 'kaprodi')>Kaprodi</option>
                 <option value="dosen" @selected($role === 'dosen')>Dosen</option>
             </select>
+            @if (empty($terkunciProdi))
             <select name="prodi_id" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua prodi</option>
                 @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected((string) $prodiId === (string) $pr->id)>{{ $pr->nama }}</option>@endforeach
             </select>
+            @endif
         </form>
     </div>
     <div class="table-wrap" style="margin-top:14px">
@@ -70,11 +72,11 @@
                             <label>NUPTK (opsional)</label>
                             <input name="nidn" value="{{ $u->nidn }}" placeholder="16 digit NUPTK">
                         </div>
-                        @if ($u->role === 'kaprodi')
+                        @if (in_array($u->role, ['admin', 'kaprodi'], true))
                             <div>
-                                <label>Program studi</label>
+                                <label>Program studi {{ $u->role === 'admin' ? '(kosongkan untuk semua prodi)' : '' }}</label>
                                 <select name="prodi_id">
-                                    <option value="">Semua</option>
+                                    <option value="">Semua prodi</option>
                                     @foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected($u->prodi_id == $pr->id)>{{ $pr->nama }}</option>@endforeach
                                 </select>
                             </div>
@@ -172,7 +174,7 @@
         @csrf
         <div class="grid2">
             <div><label>Peran</label><select name="role" id="role-select" onchange="toggleRoleFields()"><option value="admin" @selected(old('role') === 'admin')>Admin (Verifikator)</option><option value="kaprodi" @selected(old('role') === 'kaprodi')>Ketua Program Studi</option><option value="dosen" @selected(old('role') === 'dosen')>Dosen (Pembimbing / Penguji)</option></select></div>
-            <div id="wrap-prodi"><label>Program studi (untuk Kaprodi)</label><select name="prodi_id"><option value="">-</option>@foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected(old('prodi_id') == $pr->id)>{{ $pr->nama }}</option>@endforeach</select></div>
+            <div id="wrap-prodi"><label id="label-prodi">Program studi (kosongkan untuk semua prodi)</label><select name="prodi_id" id="prodi-select"><option value="">Semua prodi</option>@foreach ($prodis as $pr)<option value="{{ $pr->id }}" @selected(old('prodi_id') == $pr->id)>{{ $pr->nama }}</option>@endforeach</select></div>
             <div id="wrap-dosen" style="display:none"><label>Data dosen ({{ $dosens->count() }} dosen)</label><select name="dosen_id" id="dosen-select" onchange="isiDariDosen()"><option value="">-- pilih dosen --</option>@foreach ($dosens as $d)<option value="{{ $d->id }}" data-nama="{{ $d->nama }}" data-nidn="{{ $d->nidn }}" @selected(old('dosen_id') == $d->id)>{{ $d->nama }}@if($d->prodi) — {{ $d->prodi->nama }}@endif</option>@endforeach</select></div>
             <div><label>Nama</label><input id="tambah-nama" name="name" value="{{ old('name') }}" required></div>
             <div><label>Email</label><input id="tambah-email" name="email" type="email" value="{{ old('email') }}" required></div>
@@ -185,7 +187,22 @@
 <script>
     function toggleRoleFields() {
         const role = document.getElementById('role-select')?.value;
-        document.getElementById('wrap-prodi').style.display = role === 'kaprodi' ? 'block' : 'none';
+        const wrapProdi = document.getElementById('wrap-prodi');
+        const lblProdi = document.getElementById('label-prodi');
+        const selProdi = document.getElementById('prodi-select');
+        const tampilProdi = role === 'kaprodi' || role === 'admin';
+        if (wrapProdi) wrapProdi.style.display = tampilProdi ? 'block' : 'none';
+        if (lblProdi) {
+            lblProdi.textContent = role === 'admin'
+                ? 'Program studi (kosongkan untuk semua prodi)'
+                : 'Program studi (wajib untuk Kaprodi)';
+        }
+        if (selProdi) {
+            selProdi.required = role === 'kaprodi';
+            if (selProdi.options[0]) {
+                selProdi.options[0].textContent = role === 'admin' ? 'Semua prodi' : '-- pilih prodi --';
+            }
+        }
         document.getElementById('wrap-dosen').style.display = role === 'dosen' ? 'block' : 'none';
     }
     function isiDariDosen() {
