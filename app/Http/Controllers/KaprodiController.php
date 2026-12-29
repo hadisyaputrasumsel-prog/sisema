@@ -190,6 +190,7 @@ class KaprodiController extends Controller
         $butuhDuaPenguji = Pendaftaran::butuhDuaPenguji($pendaftaran->jenis);
 
         $data = $request->validate([
+            'judul' => ['required', 'string', 'max:500'],
             'dosen_penguji_id' => ['required', 'exists:dosens,id'],
             'dosen_penguji_2_id' => [
                 'nullable',
@@ -205,6 +206,7 @@ class KaprodiController extends Controller
             'dosen_penguji_2_id.different' => 'Dosen penguji 2 tidak boleh sama dengan dosen penguji 1.',
             'jam_selesai.after' => 'Jam selesai harus lebih akhir dari jam mulai.',
         ], [
+            'judul' => 'judul seminar / skripsi',
             'dosen_penguji_id' => $butuhDuaPenguji ? 'dosen penguji 1' : 'dosen penguji',
             'dosen_penguji_2_id' => 'dosen penguji 2',
             'tanggal_ujian' => 'tanggal ujian',

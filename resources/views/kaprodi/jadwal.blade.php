@@ -11,11 +11,12 @@
         @if ($p->pembimbing2)
             <dt>Pembimbing 2</dt><dd>{{ $p->pembimbing2->nama }}@if($p->pembimbing2->prodi) <span class="muted">({{ $p->pembimbing2->prodi->nama }})</span>@endif</dd>
         @endif
-        <dt>Judul</dt><dd>{{ $p->judul }}</dd>
     </dl>
     @php $butuhDuaPenguji = \App\Models\Pendaftaran::butuhDuaPenguji($p->jenis); @endphp
     <form method="POST" action="{{ route('kaprodi.jadwal.simpan', $p) }}">
         @csrf
+        <label>Judul seminar / skripsi</label>
+        <textarea name="judul" required>{{ old('judul', $p->judul) }}</textarea>
         <label>{{ $butuhDuaPenguji ? 'Dosen penguji 1' : 'Dosen penguji' }}</label>
         <select name="dosen_penguji_id" id="dosen_penguji_id" @if($butuhDuaPenguji) onchange="sinkronPenguji2()" @endif required>
             <option value="">-- pilih --</option>

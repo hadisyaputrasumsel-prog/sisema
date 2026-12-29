@@ -12,6 +12,10 @@
     <td colspan="{{ $colspan }}">
         <form method="POST" action="{{ route('kaprodi.jadwal.simpan', $p) }}">
             @csrf
+            <div style="margin-bottom:10px">
+                <label style="margin-top:0">Judul seminar / skripsi mahasiswa</label>
+                <textarea name="judul" rows="2" required>{{ $isOpen ? old('judul', $p->judul) : $p->judul }}</textarea>
+            </div>
             <div class="grid2">
                 <div>
                     <label>{{ $butuhDuaPenguji ? 'Dosen penguji 1' : 'Dosen penguji' }}</label>
