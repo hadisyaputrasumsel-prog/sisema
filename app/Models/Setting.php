@@ -146,6 +146,37 @@ class Setting extends Model
         ];
     }
 
+    public static function waSettings(): array
+    {
+        try {
+            if (! Schema::hasTable('settings')) {
+                return ['wa_mode' => 'off', 'wa_url' => 'http://127.0.0.1:3000', 'wa_session' => 'default', 'has_token' => false, 'wa_token' => null];
+            }
+
+            $rows = static::whereIn('key', ['wa_mode', 'wa_url', 'wa_session', 'wa_token'])
+                ->pluck('value', 'key');
+
+            $token = null;
+            if (! empty($rows['wa_token'])) {
+                try {
+                    $token = Crypt::decryptString($rows['wa_token']);
+                } catch (\Throwable) {
+                    $token = null;
+                }
+            }
+
+            return [
+                'wa_mode' => $rows['wa_mode'] ?? 'off',
+                'wa_url' => $rows['wa_url'] ?? 'http://127.0.0.1:3000',
+                'wa_session' => $rows['wa_session'] ?? 'default',
+                'has_token' => ! empty($rows['wa_token']),
+                'wa_token' => $token,
+            ];
+        } catch (\Throwable) {
+            return ['wa_mode' => 'off', 'wa_url' => 'http://127.0.0.1:3000', 'wa_session' => 'default', 'has_token' => false, 'wa_token' => null];
+        }
+    }
+
     public static function applyMailConfig(): void
     {
         try {

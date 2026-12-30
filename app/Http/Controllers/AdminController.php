@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\NotifikasiPetugas;
 use App\Notifications\StatusPendaftaran;
+use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -378,6 +379,7 @@ class AdminController extends Controller
             'prodi_ids.*' => ['integer', 'exists:prodis,id'],
             'dosen_id' => ['nullable', 'required_if:role,dosen', 'exists:dosens,id'],
             'nidn' => ['nullable', 'string', 'max:20'],
+            'no_hp' => ['nullable', 'string', 'max:20'],
             'password' => ['required', PasswordRule::min(8)],
         ], [
             'prodi_id.required_if' => 'Kaprodi harus memiliki program studi.',
@@ -412,6 +414,7 @@ class AdminController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'nidn' => ['nullable', 'string', 'max:20'],
+            'no_hp' => ['nullable', 'string', 'max:20'],
             'prodi_id' => ['nullable', 'exists:prodis,id'],
             'prodi_ids' => ['nullable', 'array'],
             'prodi_ids.*' => ['integer', 'exists:prodis,id'],
@@ -549,10 +552,68 @@ class AdminController extends Controller
         return back()->with('ok', 'Akun mahasiswa '.$nama.' berhasil dihapus.');
     }
 
-    // ---------- Pengaturan Email / SMTP ----------
+    // ---------- Pengaturan Email / SMTP & WhatsApp ----------
     public function pengaturan()
     {
-        return view('admin.pengaturan', ['mail' => Setting::mailSettings()]);
+        return view('admin.pengaturan', [
+            'mail' => Setting::mailSettings(),
+            'wa' => Setting::waSettings(),
+        ]);
+    }
+
+    public function simpanWa(Request $request)
+    {
+        $data = $request->validate([
+            'wa_mode' => ['required', Rule::in(['off', 'log', 'waha', 'http'])],
+            'wa_url' => ['nullable', 'required_if:wa_mode,waha,http', 'url', 'max:255'],
+            'wa_session' => ['nullable', 'string', 'max:60'],
+            'wa_token' => ['nullable', 'string', 'max:255'],
+        ], [], [
+            'wa_mode' => 'mode WhatsApp gateway',
+            'wa_url' => 'URL API WhatsApp gateway',
+            'wa_session' => 'nama session',
+            'wa_token' => 'API Key / Token',
+        ]);
+
+        Setting::setValue('wa_mode', $data['wa_mode']);
+        Setting::setValue('wa_url', trim((string) ($data['wa_url'] ?? '')));
+        Setting::setValue('wa_session', trim((string) ($data['wa_session'] ?? 'default')) ?: 'default');
+
+        if (! empty($data['wa_token'])) {
+            Setting::setValue('wa_token', Crypt::encryptString($data['wa_token']));
+        }
+
+        return back()->with('ok', 'Pengaturan WhatsApp Gateway berhasil disimpan.');
+    }
+
+    public function tesWa(Request $request)
+    {
+        $data = $request->validate(['tujuan_wa' => ['required', 'string', 'max:30']], [], ['tujuan_wa' => 'nomor WhatsApp tujuan']);
+        $nomor = WhatsAppService::normalisasiNomor($data['tujuan_wa']);
+        if (! $nomor) {
+            return back()->withErrors(['tujuan_wa' => 'Format nomor WhatsApp tidak valid. Gunakan format 08... atau 628...']);
+        }
+
+        $cfg = Setting::waSettings();
+        if (($cfg['wa_mode'] ?? 'off') === 'off') {
+            return back()->withErrors(['tujuan_wa' => 'Mode WhatsApp Gateway masih Nonaktif. Pilih Log lokal, WAHA, atau Baileys lalu simpan terlebih dahulu.']);
+        }
+
+        try {
+            WhatsAppService::kirim(
+                $nomor,
+                'Halo! Ini adalah pesan uji coba dari *'.config('app.name').'* ('.config('app.url').'). Jika Anda menerima pesan ini, integrasi WhatsApp Gateway sudah berhasil.',
+                true
+            );
+        } catch (\Throwable $e) {
+            return back()->withErrors(['tujuan_wa' => 'Gagal mengirim pesan WA: '.$e->getMessage()]);
+        }
+
+        $info = $cfg['wa_mode'] === 'log'
+            ? 'Mode masih "Log lokal" — isi pesan WA tes ditulis ke storage/logs/laravel.log.'
+            : 'Pesan WhatsApp tes berhasil dikirim ke '.$nomor.'.';
+
+        return back()->with('ok', $info);
     }
 
     public function simpanPengaturan(Request $request)

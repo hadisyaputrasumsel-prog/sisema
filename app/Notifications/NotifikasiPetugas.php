@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Pendaftaran;
+use App\Notifications\Channels\WhatsAppChannel;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -12,7 +13,26 @@ class NotifikasiPetugas extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return ['mail', 'database', WhatsAppChannel::class];
+    }
+
+    public function toWhatsApp(object $notifiable): array
+    {
+        $p = $this->p;
+        $pesan = match ($this->event) {
+            'daftar_baru' => "*[SISEMA]* Pendaftaran *{$p->jenis}* baru dari {$p->nama} ({$p->nim}) · {$p->prodi?->nama}. Silakan periksa berkas di menu Admin.",
+            'siap_jadwal' => "*[SISEMA]* Berkas *{$p->jenis}* milik {$p->nama} ({$p->nim}) sudah diverifikasi admin dan siap dijadwalkan.",
+            'terjadwal' => "*[SISEMA]* Jadwal *{$p->jenis}* {$p->nama} ({$p->nim}) ditetapkan pada ".$p->tanggal_ujian?->translatedFormat('j M Y')." pukul ".$p->waktuUjian()." WIB di {$p->ruang}.",
+            'jadwal_dosen' => "*[SISEMA]* Halo {$notifiable->name}, Anda terjadwal menguji/membimbing *{$p->jenis}*:\n• Mahasiswa: {$p->nama} ({$p->nim})\n• Tanggal: ".$p->tanggal_ujian?->translatedFormat('l, j F Y')."\n• Waktu: ".$p->waktuUjian()." WIB\n• Ruang: {$p->ruang}",
+            'pasca_petugas' => "*[SISEMA]* Dokumen pasca-seminar baru untuk *{$p->jenis}*: ".($this->detail ?? 'Silakan cek aplikasi.'),
+            'pasca_mahasiswa' => "*[SISEMA]* {$p->nama} mengunggah kelengkapan pasca-seminar ({$p->jenis}).",
+            default => null,
+        };
+
+        return [
+            'no_hp' => $notifiable->no_hp,
+            'pesan' => $pesan,
+        ];
     }
 
     public function toArray(object $notifiable): array

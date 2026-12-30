@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Pendaftaran;
 use App\Models\Pesan;
 use App\Models\User;
+use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -132,6 +133,24 @@ class ChatController extends Controller
             'lampiran_nama' => $lampiranNama,
             'lampiran_tipe' => $lampiranTipe,
         ]);
+
+        // Kirim notifikasi WA ke penerima jika tidak sedang aktif dalam 2 menit terakhir
+        $sedangAktif = $lawan->last_seen_at && $lawan->last_seen_at->gt(now()->subMinutes(2));
+        if (! $sedangAktif) {
+            $nomorTujuan = $lawan->no_hp ?: ($lawan->isRole('mahasiswa') ? $lawan->pendaftaran?->no_hp : null);
+            if ($nomorTujuan) {
+                $ringkasan = $isi !== ''
+                    ? mb_strimwidth($isi, 0, 180, '...')
+                    : ('Mengirim lampiran: '.($lampiranNama ?: $lampiranTipe));
+                $peranPengirim = User::ROLES[$user->role] ?? ucfirst((string) $user->role);
+                $teksWa = "*[SISEMA - Pesan Chat Baru]*\n"
+                    ."Dari: {$user->name} ({$peranPengirim})\n"
+                    ."Pesan: {$ringkasan}\n"
+                    .'Balas di: '.route('chat.index', ['dengan' => $user->id]);
+
+                WhatsAppService::kirim($nomorTujuan, $teksWa);
+            }
+        }
 
         if ($request->expectsJson()) {
             return response()->json([

@@ -93,6 +93,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/pengaturan', [AdminController::class, 'pengaturan'])->name('pengaturan');
         Route::post('/pengaturan', [AdminController::class, 'simpanPengaturan'])->name('pengaturan.simpan');
         Route::post('/pengaturan/tes-email', [AdminController::class, 'tesEmail'])->name('pengaturan.tes');
+        Route::post('/pengaturan/wa', [AdminController::class, 'simpanWa'])->name('pengaturan.wa.simpan');
+        Route::post('/pengaturan/tes-wa', [AdminController::class, 'tesWa'])->name('pengaturan.wa.tes');
         Route::post('/akses-akun/{user}', [AdminController::class, 'aksesAkun'])->name('akses_akun');
     });
 

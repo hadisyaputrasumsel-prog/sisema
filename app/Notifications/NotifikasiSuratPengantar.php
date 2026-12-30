@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\SuratPengantar;
+use App\Notifications\Channels\WhatsAppChannel;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -12,7 +13,23 @@ class NotifikasiSuratPengantar extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return ['mail', 'database', WhatsAppChannel::class];
+    }
+
+    public function toWhatsApp(object $notifiable): array
+    {
+        $s = $this->surat;
+        $pesan = match ($this->event) {
+            'pengajuan_baru' => "*[SISEMA]* Pengajuan *Surat {$s->jenis}* baru dari {$s->nama} ({$s->nim}) tujuan {$s->instansi}.",
+            'dikembalikan' => "*[SISEMA]* Halo {$s->nama},\nPengajuan *Surat {$s->jenis}* Anda dikembalikan oleh admin.\nCatatan: ".($s->catatan_admin ?: '-'),
+            'selesai' => "*[SISEMA]* Halo {$s->nama},\n*Surat {$s->jenis}* ke {$s->instansi} sudah selesai ditandatangani Dekan dan siap diunduh di aplikasi SISEMA.",
+            default => null,
+        };
+
+        return [
+            'no_hp' => $this->event === 'pengajuan_baru' ? $notifiable->no_hp : ($s->no_hp ?: $notifiable->no_hp),
+            'pesan' => $pesan,
+        ];
     }
 
     public function toArray(object $notifiable): array

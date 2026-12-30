@@ -82,6 +82,10 @@
                                 <label>NUPTK (opsional)</label>
                                 <input name="nidn" value="{{ $u->nidn }}" placeholder="16 digit NUPTK">
                             </div>
+                            <div>
+                                <label>No. HP / WhatsApp (opsional)</label>
+                                <input name="no_hp" value="{{ $u->no_hp }}" placeholder="08...">
+                            </div>
                             @if ($u->role === 'admin')
                                 @php $adminProdiTerpilih = $u->adminProdiIds(); @endphp
                                 <div style="grid-column:1 / -1">
@@ -207,6 +211,7 @@
                 <div><label>Nama</label><input id="tambah-nama" name="name" value="{{ old('name') }}" required></div>
                 <div><label>Email</label><input id="tambah-email" name="email" type="email" value="{{ old('email') }}" required></div>
                 <div><label>NUPTK (opsional)</label><input id="tambah-nidn" name="nidn" value="{{ old('nidn') }}"></div>
+                <div><label>No. HP / WhatsApp (opsional)</label><input name="no_hp" value="{{ old('no_hp') }}" placeholder="08..."></div>
                 <div><label>Kata sandi awal (min. 8)</label><input name="password" type="text" required></div>
             </div>
             <div class="baris" style="justify-content:flex-end;gap:8px;margin-top:16px">

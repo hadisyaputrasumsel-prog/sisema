@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Pendaftaran;
+use App\Notifications\Channels\WhatsAppChannel;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -12,7 +13,22 @@ class PengingatJadwalUjian extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return ['mail', 'database', WhatsAppChannel::class];
+    }
+
+    public function toWhatsApp(object $notifiable): array
+    {
+        $p = $this->p;
+        $pembuka = $this->untukDosen
+            ? "Halo {$notifiable->name}, mengingatkan jadwal ujian *{$p->jenis}* besok untuk mahasiswa *{$p->nama}* ({$p->nim}):"
+            : "Halo {$p->nama}, mengingatkan jadwal ujian *{$p->jenis}* Anda besok:";
+
+        $pesan = "*[SISEMA - Pengingat H-1]*\n{$pembuka}\n• Tanggal: ".$p->tanggal_ujian?->translatedFormat('l, j F Y')."\n• Waktu: ".$p->waktuUjian()." WIB\n• Ruang: {$p->ruang}\n• Ketua Penguji: ".$p->namaKetuaPenguji();
+
+        return [
+            'no_hp' => $this->untukDosen ? $notifiable->no_hp : ($p->no_hp ?: $notifiable->no_hp),
+            'pesan' => $pesan,
+        ];
     }
 
     public function toArray(object $notifiable): array

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Pendaftaran;
+use App\Notifications\Channels\WhatsAppChannel;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -12,7 +13,23 @@ class StatusPendaftaran extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return ['mail', 'database', WhatsAppChannel::class];
+    }
+
+    public function toWhatsApp(object $notifiable): array
+    {
+        $p = $this->p;
+        $pesan = match ($p->status) {
+            'dikembalikan' => "*[SISEMA]* Halo {$p->nama},\nBerkas pendaftaran *{$p->jenis}* Anda dikembalikan oleh admin.\nCatatan: ".($p->catatan ?: '-')."\nSilakan lengkapi dan kirim ulang di aplikasi.",
+            'terverifikasi' => "*[SISEMA]* Halo {$p->nama},\nBerkas pendaftaran *{$p->jenis}* Anda sudah diverifikasi admin dan diteruskan ke Kaprodi untuk penjadwalan ujian.",
+            'terjadwal' => "*[SISEMA]* Halo {$p->nama},\nJadwal ujian *{$p->jenis}* Anda telah ditetapkan:\n• Tanggal: ".$p->tanggal_ujian?->translatedFormat('l, j F Y')."\n• Waktu: ".$p->waktuUjian()." WIB\n• Ruang: {$p->ruang}\n• Ketua Penguji: ".$p->namaKetuaPenguji()."\n• ".($p->penguji2 ? 'Dosen Penguji 1: ' : 'Dosen Penguji: ').($p->penguji?->nama ?? '-').($p->penguji2 ? "\n• Dosen Penguji 2: ".$p->penguji2->nama : ''),
+            default => "*[SISEMA]* Halo {$p->nama},\nStatus pendaftaran {$p->jenis} Anda: ".$p->statusLabel(),
+        };
+
+        return [
+            'no_hp' => $p->no_hp ?: $notifiable->no_hp,
+            'pesan' => $pesan,
+        ];
     }
 
     public function toArray(object $notifiable): array

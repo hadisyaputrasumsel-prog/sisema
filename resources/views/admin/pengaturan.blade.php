@@ -116,4 +116,59 @@
         </div>
     </details>
 </div>
+
+<div class="card" style="border-left:4px solid #16a34a">
+    <h2 style="margin:0 0 6px">Pengaturan WhatsApp Gateway (Self-Hosted WAHA / Baileys)</h2>
+    <p class="muted" style="margin:0 0 14px">Kirim notifikasi verifikasi berkas, jadwal ujian, surat pengantar, dan pengingat H-1 langsung ke nomor WhatsApp mahasiswa &amp; dosen.</p>
+
+    <form method="POST" action="{{ route('admin.pengaturan.wa.simpan') }}">
+        @csrf
+        <div class="grid2">
+            <div>
+                <label for="wa_mode">Mode WhatsApp Gateway</label>
+                <select id="wa_mode" name="wa_mode">
+                    <option value="off" @selected(old('wa_mode', $wa['wa_mode']) === 'off')>Nonaktif (hanya Email &amp; Aplikasi)</option>
+                    <option value="log" @selected(old('wa_mode', $wa['wa_mode']) === 'log')>Log lokal (uji coba, ditulis ke laravel.log)</option>
+                    <option value="waha" @selected(old('wa_mode', $wa['wa_mode']) === 'waha')>WAHA Self-Hosted (POST /api/sendText)</option>
+                    <option value="http" @selected(old('wa_mode', $wa['wa_mode']) === 'http')>Baileys / Custom HTTP REST API</option>
+                </select>
+            </div>
+            <div>
+                <label for="wa_url">URL Server / Endpoint API</label>
+                <input id="wa_url" name="wa_url" value="{{ old('wa_url', $wa['wa_url']) }}" placeholder="mis. http://127.0.0.1:3000">
+            </div>
+            <div>
+                <label for="wa_session">Nama Session (untuk WAHA)</label>
+                <input id="wa_session" name="wa_session" value="{{ old('wa_session', $wa['wa_session']) }}" placeholder="default">
+            </div>
+            <div>
+                <label for="wa_token">API Key / Bearer Token (opsional)</label>
+                <input id="wa_token" name="wa_token" type="password" placeholder="{{ $wa['has_token'] ? 'Sudah tersimpan (kosongkan jika tidak diubah)' : 'Masukkan API Key jika diaktifkan' }}">
+            </div>
+        </div>
+        <div style="margin-top:14px">
+            <button>Simpan pengaturan WA</button>
+        </div>
+    </form>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--garis)">
+        <b>Uji Kirim WhatsApp</b>
+        <form method="POST" action="{{ route('admin.pengaturan.wa.tes') }}" class="baris" style="margin-top:8px">
+            @csrf
+            <input name="tujuan_wa" value="{{ old('tujuan_wa', auth()->user()->no_hp) }}" placeholder="Nomor WA tujuan (mis. 08123456789)" style="max-width:320px" required>
+            <button class="sek">Kirim WA tes</button>
+        </form>
+    </div>
+
+    <details style="margin-top:14px">
+        <summary style="cursor:pointer;font-weight:600;color:var(--biru);font-size:13.5px">Panduan Menjalankan WAHA / Baileys di Server</summary>
+        <div style="margin-top:8px;padding:12px 14px;background:#f8fafc;border:1px solid var(--garis);border-radius:9px;font-size:13.5px;line-height:1.6">
+            <b>Opsi A — WAHA (Docker, paling cepat):</b><br>
+            <code>docker run -d --name waha -p 3000:3000 --restart unless-stopped devlikeapro/waha</code><br>
+            Buka <code>http://IP-SERVER:3000/dashboard</code>, buat/start session <code>default</code>, lalu scan QR menggunakan WhatsApp resmi prodi/fakultas. Isi URL di atas dengan <code>http://127.0.0.1:3000</code>.<br><br>
+            <b>Opsi B — Baileys REST API (Node.js):</b><br>
+            Jalankan service Baileys (mis. port <code>3001</code>) yang menerima <code>POST</code> JSON (<code>number</code>/<code>to</code> dan <code>message</code>/<code>text</code>), lalu pilih mode <b>Baileys / Custom HTTP REST API</b> dan isi URL endpoint lengkapnya (mis. <code>http://127.0.0.1:3001/send-message</code>).
+        </div>
+    </details>
+</div>
 @endsection
