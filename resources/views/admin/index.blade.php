@@ -36,7 +36,10 @@
 <div class="card">
     <div class="baris antara">
         <h1 style="margin:0">Verifikasi berkas pendaftaran Seminar @if(!empty($prodiAdminLabel))<span class="muted">· {{ $prodiAdminLabel }}</span>@endif</h1>
-        <button type="button" class="sek kecil" onclick="document.getElementById('modal-jenis-seminar').style.display='flex'">Kelola Jenis Seminar</button>
+        <div class="baris" style="gap:8px">
+            <a class="btn sek kecil" href="{{ route('admin.export_seminar', ['status' => $status, 'periode' => $periode, 'prodi_id' => $prodiId, 'jenis' => $jenis, 'cari' => request('cari')]) }}">Export Excel (CSV)</a>
+            <button type="button" class="sek kecil" onclick="document.getElementById('modal-jenis-seminar').style.display='flex'">Kelola Jenis Seminar</button>
+        </div>
     </div>
     <form method="GET" class="baris" style="margin-top:12px;padding:10px 12px;background:#f8fafc;border:1px solid var(--garis);border-radius:10px;gap:8px">
         <input type="hidden" name="status" value="{{ $status }}">

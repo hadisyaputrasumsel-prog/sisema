@@ -98,6 +98,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:admin,superadmin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
+        Route::get('/export-seminar', [AdminController::class, 'exportSeminar'])->name('export_seminar');
+        Route::get('/audit-log', [AdminController::class, 'auditLog'])->name('audit_log');
         Route::post('/periode', [AdminController::class, 'simpanPeriode'])->name('periode.simpan');
         Route::post('/jenis-seminar', [AdminController::class, 'tambahJenisSeminar'])->name('jenis_seminar.tambah');
         Route::patch('/jenis-seminar', [AdminController::class, 'ubahJenisSeminar'])->name('jenis_seminar.ubah');
@@ -133,6 +135,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Dokumen checklist hanya bisa dicetak oleh admin / superadmin
     Route::get('/cetak/checklist/{pendaftaran}', [AdminController::class, 'cetak'])->middleware('role:admin,superadmin')->name('cetak.checklist');
+    // Cetak draf Berita Acara & Lembar Penilaian oleh admin, kaprodi, atau dosen terkait
+    Route::get('/cetak/berita-acara/{pendaftaran}', [DosenController::class, 'cetakBeritaAcara'])->name('cetak.berita_acara');
     // Berkas unggahan mahasiswa bisa dilihat oleh pemilik, admin, dan kaprodi
     Route::get('/berkas/{pendaftaran}/{index}', [MahasiswaController::class, 'berkas'])->whereNumber('index')->name('berkas.lihat');
     // Scan berita acara bisa dilihat oleh pemilik, admin, kaprodi, dan dosen terkait
@@ -156,11 +160,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/kunci-jadwal', [KaprodiController::class, 'kunciJadwal'])->name('jadwal.kunci');
         Route::post('/tarik-jadwal', [KaprodiController::class, 'tarikSemua'])->name('jadwal.tarik_semua');
         Route::get('/cetak-jadwal', [KaprodiController::class, 'cetakJadwal'])->name('cetak.jadwal');
+        Route::get('/export-seminar', [KaprodiController::class, 'exportSeminar'])->name('export_seminar');
         Route::post('/tanggal-cetak', [KaprodiController::class, 'simpanTanggalCetak'])->name('tanggal_cetak');
         Route::get('/ttd', [KaprodiController::class, 'lihatTtd'])->name('ttd.lihat');
         Route::post('/ttd', [KaprodiController::class, 'simpanTtd'])->name('ttd.simpan');
         Route::delete('/ttd', [KaprodiController::class, 'hapusTtd'])->name('ttd.hapus');
         Route::get('/bimbingan', [KaprodiController::class, 'bimbingan'])->name('bimbingan');
+        Route::get('/bimbingan/export', [KaprodiController::class, 'exportBimbingan'])->name('bimbingan.export');
         Route::get('/pedoman', [KaprodiController::class, 'pedoman'])->name('pedoman');
         Route::post('/pedoman', [KaprodiController::class, 'tambahPedoman'])->name('pedoman.tambah');
         Route::delete('/pedoman/{pedoman}', [KaprodiController::class, 'hapusPedoman'])->name('pedoman.hapus');

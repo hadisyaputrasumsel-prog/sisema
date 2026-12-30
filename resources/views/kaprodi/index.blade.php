@@ -25,10 +25,12 @@
             <input type="hidden" name="jenis" value="{{ $jenis }}">
             <input type="hidden" name="group" value="{{ $group }}">
             <input type="hidden" name="sort" value="{{ $sort }}">
+            <input name="cari" value="{{ $cari ?? '' }}" placeholder="Cari nama / NIM..." style="width:180px">
             <select name="periode" onchange="this.form.submit()" style="width:auto">
                 <option value="">Semua periode</option>
                 @foreach ($periodes as $pr)<option value="{{ $pr }}" @selected($periode === $pr)>{{ $pr }}</option>@endforeach
             </select>
+            <button class="sek kecil">Cari</button>
         </form>
     </div>
     <div class="baris" style="margin-top:10px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
@@ -76,6 +78,7 @@
                 }
             </script>
         @endif
+        <a class="btn sek kecil" href="{{ route('kaprodi.export_seminar', array_filter(['tab' => $tab, 'periode' => $periode ?: null, 'jenis' => $jenis ?: null, 'cari' => $cari ?: null])) }}">Export Excel (CSV)</a>
         <div id="modal-ttd-kaprodi" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
             <div style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(15,23,42,.25);border-top:4px solid var(--aksen);text-align:left">
                 <h3 style="margin:0 0 8px;font-size:17px">Scan Tanda Tangan Kaprodi</h3>
@@ -261,7 +264,8 @@
                             <a class="btn kecil" style="white-space:nowrap" href="{{ route('dosen.berita_acara', [$p, 'asal' => 'kaprodi']) }}">Isi Berita Acara</a>
                         </div>
                     @endif
-                    <div style="margin-top:6px">
+                    <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">
+                        <a class="btn sek kecil" target="_blank" style="white-space:nowrap" href="{{ route('cetak.berita_acara', $p) }}">Cetak BA</a>
                         <a class="btn sek kecil" style="white-space:nowrap" href="{{ route('pasca_seminar.index', [$p, 'asal' => 'kaprodi']) }}">Dokumen / Perbaikan ({{ $p->dokumenPascaSeminars->count() }})</a>
                     </div>
                 </td>

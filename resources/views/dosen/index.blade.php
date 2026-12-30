@@ -102,7 +102,8 @@
                         @else
                             <span class="badge b-kuning">Belum diisi</span>
                         @endif
-                        <div style="margin-top:6px">
+                        <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+                            <a class="btn sek kecil" target="_blank" href="{{ route('cetak.berita_acara', $p) }}">Cetak BA</a>
                             <a class="btn sek kecil" href="{{ route('pasca_seminar.index', $p) }}">Dokumen / Perbaikan ({{ $p->dokumenPascaSeminars->count() }})</a>
                         </div>
                     </td>
@@ -171,6 +172,7 @@
                                 @if ($p->berita_acara_file)
                                     <a class="btn sek kecil" target="_blank" href="{{ route('berita_acara.scan', $p) }}">Scan</a>
                                 @endif
+                                <a class="btn sek kecil" target="_blank" href="{{ route('cetak.berita_acara', $p) }}">Cetak BA</a>
                                 <a class="btn sek kecil" href="{{ route('pasca_seminar.index', $p) }}">Dokumen / Perbaikan ({{ $p->dokumenPascaSeminars->count() }})</a>
                             </div>
                         @else

@@ -94,64 +94,79 @@
 @endphp
 <div @class(['app-shell' => $showSidebar])>
     @if ($showSidebar)
-        <aside class="sidebar">
+        @php
+            $navIcons = [
+                'doc' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+                'mail' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>',
+                'users' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+                'cal' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+                'room' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>',
+                'user' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+                'chat' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+                'book' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+                'log' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>',
+            ];
+        @endphp
+        <aside class="sidebar role-{{ auth()->user()->role }}">
             @if (auth()->user()->isRole('superadmin'))
                 <div class="sidebar-title">Menu Superadmin</div>
                 <nav class="sidebar-nav">
-                    <a href="{{ route('admin.mahasiswa') }}" @class(['aktif' => request()->routeIs('admin.mahasiswa', 'admin.show')])>Daftar Mahasiswa</a>
-                    <a href="{{ route('admin.ruangan') }}" @class(['aktif' => request()->routeIs('admin.ruangan')])>Daftar Ruangan</a>
-                    <a href="{{ route('admin.pengguna') }}" @class(['aktif' => request()->routeIs('admin.pengguna')])>Akun Petugas &amp; Dosen</a>
-                    <a href="{{ route('admin.pengaturan') }}" @class(['aktif' => request()->routeIs('admin.pengaturan')])>Pengaturan Email</a>
-                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
-                    <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
+                    <a href="{{ route('admin.mahasiswa') }}" @class(['aktif' => request()->routeIs('admin.mahasiswa', 'admin.show')])><span class="nav-ico c-teal">{!! $navIcons['users'] !!}</span>Daftar Mahasiswa</a>
+                    <a href="{{ route('admin.ruangan') }}" @class(['aktif' => request()->routeIs('admin.ruangan')])><span class="nav-ico c-amber">{!! $navIcons['room'] !!}</span>Daftar Ruangan</a>
+                    <a href="{{ route('admin.pengguna') }}" @class(['aktif' => request()->routeIs('admin.pengguna')])><span class="nav-ico c-biru">{!! $navIcons['users'] !!}</span>Akun Petugas &amp; Dosen</a>
+                    <a href="{{ route('admin.pengaturan') }}" @class(['aktif' => request()->routeIs('admin.pengaturan')])><span class="nav-ico c-slate">{!! $navIcons['mail'] !!}</span>Pengaturan Email</a>
+                    <a href="{{ route('admin.audit_log') }}" @class(['aktif' => request()->routeIs('admin.audit_log')])><span class="nav-ico c-indigo">{!! $navIcons['log'] !!}</span>Audit Log</a>
+                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])><span class="nav-ico c-slate">{!! $navIcons['user'] !!}</span>Profil &amp; Password</a>
+                    <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])><span class="nav-ico c-indigo">{!! $navIcons['chat'] !!}</span>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:auto">{{ $chatUnread }}</span>@endif</a>
                 </nav>
             @elseif (auth()->user()->isRole('admin'))
                 <div class="sidebar-title">Menu Admin</div>
                 <nav class="sidebar-nav">
-                    <a href="{{ route('admin.index') }}" @class(['aktif' => request()->routeIs('admin.index', 'admin.show')])>Verifikasi Berkas Seminar</a>
-                    <a href="{{ route('admin.surat.index') }}" @class(['aktif' => request()->routeIs('admin.surat.*')])>Surat Pengantar</a>
-                    <a href="{{ route('admin.mahasiswa') }}" @class(['aktif' => request()->routeIs('admin.mahasiswa')])>Daftar Mahasiswa</a>
-                    <a href="{{ route('admin.informasi') }}" @class(['aktif' => request()->routeIs('admin.informasi')])>Tanggal Penting</a>
-                    <a href="{{ route('admin.pengguna') }}" @class(['aktif' => request()->routeIs('admin.pengguna')])>Akun Petugas &amp; Dosen</a>
-                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
-                    <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
+                    <a href="{{ route('admin.index') }}" @class(['aktif' => request()->routeIs('admin.index', 'admin.show')])><span class="nav-ico c-biru">{!! $navIcons['doc'] !!}</span>Verifikasi Berkas</a>
+                    <a href="{{ route('admin.surat.index') }}" @class(['aktif' => request()->routeIs('admin.surat.*')])><span class="nav-ico c-amber">{!! $navIcons['mail'] !!}</span>Surat Pengantar</a>
+                    <a href="{{ route('admin.mahasiswa') }}" @class(['aktif' => request()->routeIs('admin.mahasiswa')])><span class="nav-ico c-teal">{!! $navIcons['users'] !!}</span>Daftar Mahasiswa</a>
+                    <a href="{{ route('admin.informasi') }}" @class(['aktif' => request()->routeIs('admin.informasi')])><span class="nav-ico c-amber">{!! $navIcons['cal'] !!}</span>Tanggal Penting</a>
+                    <a href="{{ route('admin.pengguna') }}" @class(['aktif' => request()->routeIs('admin.pengguna')])><span class="nav-ico c-teal">{!! $navIcons['users'] !!}</span>Akun Petugas &amp; Dosen</a>
+                    <a href="{{ route('admin.audit_log') }}" @class(['aktif' => request()->routeIs('admin.audit_log')])><span class="nav-ico c-indigo">{!! $navIcons['log'] !!}</span>Audit Log</a>
+                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])><span class="nav-ico c-slate">{!! $navIcons['user'] !!}</span>Profil &amp; Password</a>
+                    <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])><span class="nav-ico c-indigo">{!! $navIcons['chat'] !!}</span>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:auto">{{ $chatUnread }}</span>@endif</a>
                 </nav>
             @elseif (auth()->user()->isRole('kaprodi'))
                 <div class="sidebar-title">Menu Kaprodi</div>
                 <nav class="sidebar-nav">
-                    <a href="{{ route('kaprodi.index') }}" @class(['aktif' => request()->routeIs('kaprodi.index', 'kaprodi.jadwal')])>Jadwal Ujian</a>
-                    <a href="{{ route('kaprodi.bimbingan') }}" @class(['aktif' => request()->routeIs('kaprodi.bimbingan')])>Bimbingan Dosen</a>
-                    <a href="{{ route('kaprodi.pedoman') }}" @class(['aktif' => request()->routeIs('kaprodi.pedoman')])>Pedoman Seminar</a>
-                    <a href="{{ route('kaprodi.dosen') }}" @class(['aktif' => request()->routeIs('kaprodi.dosen')])>Data Dosen</a>
-                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
-                    <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
+                    <a href="{{ route('kaprodi.index') }}" @class(['aktif' => request()->routeIs('kaprodi.index', 'kaprodi.jadwal')])><span class="nav-ico c-biru">{!! $navIcons['cal'] !!}</span>Jadwal Ujian</a>
+                    <a href="{{ route('kaprodi.bimbingan') }}" @class(['aktif' => request()->routeIs('kaprodi.bimbingan')])><span class="nav-ico c-teal">{!! $navIcons['users'] !!}</span>Bimbingan Dosen</a>
+                    <a href="{{ route('kaprodi.pedoman') }}" @class(['aktif' => request()->routeIs('kaprodi.pedoman')])><span class="nav-ico c-amber">{!! $navIcons['book'] !!}</span>Pedoman Seminar</a>
+                    <a href="{{ route('kaprodi.dosen') }}" @class(['aktif' => request()->routeIs('kaprodi.dosen')])><span class="nav-ico c-hijau">{!! $navIcons['users'] !!}</span>Data Dosen</a>
+                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])><span class="nav-ico c-slate">{!! $navIcons['user'] !!}</span>Profil &amp; Password</a>
+                    <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])><span class="nav-ico c-indigo">{!! $navIcons['chat'] !!}</span>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:auto">{{ $chatUnread }}</span>@endif</a>
                 </nav>
                 @if (auth()->user()->effectiveDosenId())
                     <div class="sidebar-title" style="margin-top:14px">Menu Pembimbing</div>
                     <nav class="sidebar-nav">
-                        <a href="{{ route('dosen.index', ['tab' => 'bimbingan']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab', 'bimbingan') !== 'menguji'])>Mahasiswa Bimbingan</a>
-                        <a href="{{ route('dosen.index', ['tab' => 'menguji']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab') === 'menguji'])>Jadwal Menguji</a>
+                        <a href="{{ route('dosen.index', ['tab' => 'bimbingan']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab', 'bimbingan') !== 'menguji'])><span class="nav-ico c-hijau">{!! $navIcons['users'] !!}</span>Mahasiswa Bimbingan</a>
+                        <a href="{{ route('dosen.index', ['tab' => 'menguji']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab') === 'menguji'])><span class="nav-ico c-biru">{!! $navIcons['cal'] !!}</span>Jadwal Menguji</a>
                     </nav>
                 @endif
             @elseif (auth()->user()->isRole('dosen'))
                 <div class="sidebar-title">Menu Pembimbing</div>
                 <nav class="sidebar-nav">
-                    <a href="{{ route('dosen.index', ['tab' => 'bimbingan']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab', 'bimbingan') !== 'menguji'])>Mahasiswa Bimbingan</a>
-                    <a href="{{ route('dosen.index', ['tab' => 'menguji']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab') === 'menguji'])>Jadwal Menguji</a>
-                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])>Profil &amp; Password</a>
-                    <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
+                    <a href="{{ route('dosen.index', ['tab' => 'bimbingan']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab', 'bimbingan') !== 'menguji'])><span class="nav-ico c-hijau">{!! $navIcons['users'] !!}</span>Mahasiswa Bimbingan</a>
+                    <a href="{{ route('dosen.index', ['tab' => 'menguji']) }}" @class(['aktif' => request()->routeIs('dosen.index') && request()->query('tab') === 'menguji'])><span class="nav-ico c-biru">{!! $navIcons['cal'] !!}</span>Jadwal Menguji</a>
+                    <a href="{{ route('akun.password') }}" @class(['aktif' => request()->routeIs('akun.password')])><span class="nav-ico c-slate">{!! $navIcons['user'] !!}</span>Profil &amp; Password</a>
+                    <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])><span class="nav-ico c-indigo">{!! $navIcons['chat'] !!}</span>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:auto">{{ $chatUnread }}</span>@endif</a>
                 </nav>
             @else
                 <div class="sidebar-title">Menu Mahasiswa</div>
                 <nav class="sidebar-nav">
-                    <a href="{{ route('mahasiswa.index') }}" @class(['aktif' => request()->routeIs('mahasiswa.index')])>Pendaftaran Seminar</a>
-                    <a href="{{ route('mahasiswa.surat.index') }}" @class(['aktif' => request()->routeIs('mahasiswa.surat.*')])>Surat Pengantar</a>
+                    <a href="{{ route('mahasiswa.index') }}" @class(['aktif' => request()->routeIs('mahasiswa.index')])><span class="nav-ico c-biru">{!! $navIcons['doc'] !!}</span>Pendaftaran Seminar</a>
+                    <a href="{{ route('mahasiswa.surat.index') }}" @class(['aktif' => request()->routeIs('mahasiswa.surat.*')])><span class="nav-ico c-amber">{!! $navIcons['mail'] !!}</span>Surat Pengantar</a>
                     @if (auth()->user()->pendaftarans()->where('status', 'terjadwal')->whereNotNull('dokumen_jadwal')->exists())
-                        <a href="{{ route('mahasiswa.cetak.jadwal') }}" target="_blank">Cetak Jadwal</a>
+                        <a href="{{ route('mahasiswa.cetak.jadwal') }}" target="_blank"><span class="nav-ico c-teal">{!! $navIcons['cal'] !!}</span>Cetak Jadwal</a>
                     @endif
-                    <a href="{{ route('mahasiswa.email') }}" @class(['aktif' => request()->routeIs('mahasiswa.email')])>Ubah Email</a>
-                    <a href="{{ route('mahasiswa.password') }}" @class(['aktif' => request()->routeIs('mahasiswa.password')])>Profil &amp; Password</a>
-                    <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:4px">{{ $chatUnread }}</span>@endif</a>
+                    <a href="{{ route('mahasiswa.email') }}" @class(['aktif' => request()->routeIs('mahasiswa.email')])><span class="nav-ico c-slate">{!! $navIcons['mail'] !!}</span>Ubah Email</a>
+                    <a href="{{ route('mahasiswa.password') }}" @class(['aktif' => request()->routeIs('mahasiswa.password')])><span class="nav-ico c-slate">{!! $navIcons['user'] !!}</span>Profil &amp; Password</a>
+                    <a href="{{ route('chat.index') }}" @class(['aktif' => request()->routeIs('chat.*')])><span class="nav-ico c-indigo">{!! $navIcons['chat'] !!}</span>Chat @if($chatUnread > 0)<span class="badge b-merah" style="margin-left:auto">{{ $chatUnread }}</span>@endif</a>
                 </nav>
             @endif
         </aside>

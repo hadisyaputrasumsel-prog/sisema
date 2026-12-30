@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Dosen;
 use App\Models\Pedoman;
 use App\Models\Pendaftaran;
@@ -34,6 +35,7 @@ class KaprodiController extends Controller
         $jenis = $request->query('jenis', '');
         $group = $request->query('group', 'jenis');
         $sort = $request->query('sort', '');
+        $cari = trim((string) $request->query('cari', ''));
 
         $base = $this->query($request);
         if ($periode !== '') {
@@ -59,6 +61,11 @@ class KaprodiController extends Controller
 
         if ($jenis !== '' && in_array($jenis, Pendaftaran::daftarJenis(), true)) {
             $qList->where('pendaftarans.jenis', $jenis);
+        }
+        if ($cari !== '') {
+            $qList->where(fn ($w) => $w->where('pendaftarans.nama', 'like', "%$cari%")
+                ->orWhere('pendaftarans.nim', 'like', "%$cari%")
+                ->orWhere('pendaftarans.judul', 'like', "%$cari%"));
         }
 
         match ($sort) {
@@ -123,6 +130,7 @@ class KaprodiController extends Controller
             'jenis' => $jenis,
             'group' => $group,
             'sort' => $sort,
+            'cari' => $cari,
             'jenisCounts' => $jenisCounts,
             'periodes' => $periodes,
             'list' => $list,
@@ -233,34 +241,61 @@ class KaprodiController extends Controller
             : date('H:i:s', strtotime($data['jam_ujian']) + 1800);
         $data['jam_ujian'] .= ':00';
 
-        // Cegah bentrok (termasuk dengan draf jadwal lain): ruang, ketua penguji, atau penguji sama pada tanggal & jam yang sama.
+        // Cegah bentrok rentang waktu (overlap) dengan jadwal/draf lain pada tanggal yang sama.
         $dosenTerlibat = array_values(array_unique(array_filter([
-            $pendaftaran->dosen_pembimbing_id,
-            $data['dosen_penguji_id'],
-            $data['dosen_penguji_2_id'] ?? null,
+            (int) $pendaftaran->dosen_pembimbing_id,
+            (int) $data['dosen_penguji_id'],
+            ! empty($data['dosen_penguji_2_id']) ? (int) $data['dosen_penguji_2_id'] : null,
         ])));
 
-        $bentrok = Pendaftaran::where('id', '!=', $pendaftaran->id)
+        $kandidatTanggal = Pendaftaran::where('id', '!=', $pendaftaran->id)
             ->whereIn('status', ['terverifikasi', 'terjadwal'])
             ->whereNotNull('tanggal_ujian')
+            ->whereNotNull('jam_ujian')
             ->whereDate('tanggal_ujian', $data['tanggal_ujian'])
-            ->where('jam_ujian', $data['jam_ujian'])
-            ->where(fn ($w) => $w->where('ruang', $data['ruang'])
-                ->orWhereIn('dosen_penguji_id', $dosenTerlibat)
-                ->orWhereIn('dosen_penguji_2_id', $dosenTerlibat)
-                ->orWhereIn('ketua_penguji_id', $dosenTerlibat)
-                ->orWhereIn('dosen_pembimbing_id', $dosenTerlibat))
-            ->first();
+            ->get();
+
+        $bentrok = $kandidatTanggal->first(function (Pendaftaran $lain) use ($data, $dosenTerlibat) {
+            $mulaiLain = substr((string) $lain->jam_ujian, 0, 5).':00';
+            $selesaiLain = ($lain->jamSelesaiSingkat() ?? date('H:i', strtotime($mulaiLain) + 1800)).':00';
+
+            $overlapWaktu = $mulaiLain < $data['jam_selesai'] && $selesaiLain > $data['jam_ujian'];
+            if (! $overlapWaktu) {
+                return false;
+            }
+
+            if (mb_strtolower(trim((string) $lain->ruang)) === mb_strtolower(trim((string) $data['ruang']))) {
+                return true;
+            }
+
+            $dosenLain = array_filter([
+                (int) $lain->dosen_pembimbing_id,
+                (int) $lain->ketua_penguji_id,
+                (int) $lain->dosen_penguji_id,
+                (int) $lain->dosen_penguji_2_id,
+            ]);
+
+            return ! empty(array_intersect($dosenTerlibat, $dosenLain));
+        });
 
         if ($bentrok) {
-            return back()->withInput()->with('edit_id', $pendaftaran->id)->withErrors(['jam_ujian' => "Bentrok dengan jadwal {$bentrok->nama} ({$bentrok->nim}): ruang atau penguji sama pada jam yang sama."]);
+            return back()->withInput()->with('edit_id', $pendaftaran->id)->withErrors(['jam_ujian' => "Bentrok dengan jadwal {$bentrok->nama} ({$bentrok->nim}) pukul {$bentrok->waktuUjian()} di {$bentrok->ruang}: waktu, ruang, atau penguji bertabrakan."]);
         }
 
+        $judulLama = $pendaftaran->judul;
         $sudahFinal = $pendaftaran->status === 'terjadwal';
         $pendaftaran->update($data + ['dijadwalkan_oleh' => $request->user()->id]);
 
+        $catatanJudul = $judulLama !== $data['judul'] ? ' (judul diperbarui)' : '';
+        AuditLog::catat(
+            'simpan_jadwal',
+            "Menyimpan jadwal {$pendaftaran->jenis} {$pendaftaran->nama} ({$pendaftaran->nim}) pada {$data['tanggal_ujian']} ruang {$data['ruang']}{$catatanJudul}.",
+            $pendaftaran
+        );
+
         if ($sudahFinal) {
             $this->kirimNotifikasiTerjadwal($pendaftaran);
+        AuditLog::catat('publish_jadwal', "Mempublish jadwal {$pendaftaran->jenis} {$pendaftaran->nama} ({$pendaftaran->nim}) sebagai Dokumen #{$nextDok}.", $pendaftaran);
 
             return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Perubahan jadwal '.$pendaftaran->nama.' tersimpan dan notifikasi dikirim ulang.');
         }
@@ -280,6 +315,7 @@ class KaprodiController extends Controller
             'dokumen_jadwal' => $nextDok,
         ]);
         $this->kirimNotifikasiTerjadwal($pendaftaran);
+        AuditLog::catat('publish_jadwal', "Mempublish jadwal {$pendaftaran->jenis} {$pendaftaran->nama} ({$pendaftaran->nim}) sebagai Dokumen #{$nextDok}.", $pendaftaran);
 
         return redirect()->route('kaprodi.index', ['tab' => 'terjadwal'])->with('ok', 'Jadwal '.$pendaftaran->nama.' berhasil dipublish sebagai Dokumen #'.$nextDok.' (final permanen) dan notifikasi dikirim.');
     }
@@ -291,6 +327,7 @@ class KaprodiController extends Controller
         abort_unless($pendaftaran->status === 'terjadwal', 422);
 
         $pendaftaran->update(['status' => 'terverifikasi']);
+        AuditLog::catat('tarik_jadwal', "Menarik jadwal {$pendaftaran->nama} ({$pendaftaran->nim}) kembali ke draf.", $pendaftaran);
 
         return redirect()->route('kaprodi.index')->with('ok', 'Jadwal '.$pendaftaran->nama.' ditarik kembali ke draf.');
     }
@@ -311,6 +348,7 @@ class KaprodiController extends Controller
             'ruang' => null,
             'dijadwalkan_oleh' => null,
         ]);
+        AuditLog::catat('hapus_jadwal', "Menghapus jadwal {$pendaftaran->nama} ({$pendaftaran->nim}).", $pendaftaran);
 
         return redirect()->route('kaprodi.index')->with('ok', 'Jadwal '.$pendaftaran->nama.' berhasil dihapus.');
     }
@@ -341,6 +379,10 @@ class KaprodiController extends Controller
             if ($kirimEmail) {
                 $this->kirimNotifikasiTerjadwal($p);
             }
+        }
+
+        if ($draf->isNotEmpty()) {
+            AuditLog::catat('publish_jadwal', "Mempublish {$draf->count()} jadwal sebagai Dokumen #{$nextDok}.", null, $request->user()->prodi_id);
         }
 
         $infoDok = $nextDok ? ' sebagai Dokumen #'.$nextDok.' (final permanen)' : '';
@@ -531,6 +573,92 @@ class KaprodiController extends Controller
             'periodes' => $periodes,
             'dosenId' => $dosenId,
         ]);
+    }
+
+    public function exportSeminar(Request $request)
+    {
+        $periode = $request->query('periode', '');
+        $jenis = $request->query('jenis', '');
+        $tab = $request->query('tab', 'terjadwal');
+        $cari = trim((string) $request->query('cari', ''));
+
+        $q = $this->query($request);
+        if ($tab === 'terjadwal') {
+            $q->where('status', 'terjadwal');
+        } else {
+            $q->where('status', 'terverifikasi');
+        }
+        if ($periode !== '') {
+            $q->where('periode', $periode);
+        }
+        if ($jenis !== '') {
+            $q->where('jenis', $jenis);
+        }
+        if ($cari !== '') {
+            $q->where(fn ($w) => $w->where('nama', 'like', "%$cari%")
+                ->orWhere('nim', 'like', "%$cari%")
+                ->orWhere('judul', 'like', "%$cari%"));
+        }
+
+        $rows = $q->orderBy('tanggal_ujian')->orderBy('jam_ujian')->get();
+        $filename = 'rekap-jadwal-prodi-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'No', 'NIM', 'Nama Mahasiswa', 'Program Studi', 'Jenis Seminar', 'Periode', 'Judul',
+                'Pembimbing 1', 'Pembimbing 2', 'Ketua Penguji', 'Dosen Penguji 1', 'Dosen Penguji 2',
+                'Tanggal Ujian', 'Waktu', 'Ruang', 'Hasil Ujian', 'Nilai Huruf', 'Nilai Angka',
+            ]);
+            foreach ($rows as $i => $p) {
+                fputcsv($out, [
+                    $i + 1, $p->nim, $p->nama, $p->prodi?->nama, $p->jenis, $p->periode, $p->judul,
+                    $p->pembimbing?->nama, $p->pembimbing2?->nama, $p->namaKetuaPenguji(),
+                    $p->penguji?->nama, $p->penguji2?->nama,
+                    $p->tanggal_ujian?->format('Y-m-d'), $p->waktuUjian(), $p->ruang,
+                    $p->hasil_status, $p->hasil_nilai, $p->nilai_angka,
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function exportBimbingan(Request $request)
+    {
+        $prodiId = $request->user()->prodi_id;
+        $periode = $request->query('periode', '');
+
+        $semua = Pendaftaran::with(['prodi'])
+            ->when($prodiId, fn ($q) => $q->where('prodi_id', $prodiId))
+            ->when($periode !== '', fn ($q) => $q->where('periode', $periode))
+            ->get();
+
+        $dosensQuery = Dosen::with('prodi')->aktif();
+        if ($prodiId) {
+            $dosensQuery->where('dosens.prodi_id', $prodiId);
+        }
+        $dosens = $dosensQuery->get();
+
+        $filename = 'rekap-beban-dosen-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($dosens, $semua) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['No', 'Nama Dosen', 'NUPTK', 'Program Studi', 'Membimbing 1', 'Membimbing 2', 'Total Bimbingan', 'Menguji (Ketua/Penguji)']);
+            foreach ($dosens as $i => $d) {
+                $b1 = $semua->where('dosen_pembimbing_id', $d->id)->count();
+                $b2 = $semua->where('dosen_pembimbing_2_id', $d->id)->count();
+                $uji = $semua->filter(fn ($p) => $p->status === 'terjadwal' && in_array($d->id, array_filter([
+                    $p->ketua_penguji_id,
+                    $p->dosen_penguji_id,
+                    $p->dosen_penguji_2_id,
+                ]), true))->count();
+
+                fputcsv($out, [$i + 1, $d->nama, $d->nidn, $d->prodi?->nama, $b1, $b2, $b1 + $b2, $uji]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     // ---------- Data dosen ----------

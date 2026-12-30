@@ -180,12 +180,18 @@ header.top nav form {
 aside.sidebar {
     background: #fff;
     border: 1px solid rgba(226, 232, 240, 0.95);
+    border-top: 3px solid var(--biru);
     border-radius: var(--radius);
     padding: 16px;
     box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
     position: sticky;
     top: 86px;
 }
+
+aside.sidebar.role-admin { border-top-color: #d97706; }
+aside.sidebar.role-kaprodi { border-top-color: #0d9488; }
+aside.sidebar.role-dosen { border-top-color: #15803d; }
+aside.sidebar.role-superadmin { border-top-color: #4f46e5; }
 
 .sidebar-title {
     font-size: 11.5px;
@@ -201,12 +207,14 @@ aside.sidebar {
 .sidebar-nav {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
 }
 
 .sidebar-nav a {
-    display: block;
-    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
     border-radius: 9px;
     font-size: 14px;
     font-weight: 600;
@@ -214,6 +222,25 @@ aside.sidebar {
     text-decoration: none;
     transition: background 0.15s ease, color 0.15s ease;
 }
+
+.nav-ico {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #eff6ff;
+    color: var(--biru);
+}
+.nav-ico svg { width: 14px; height: 14px; }
+.nav-ico.c-biru { background: #e0f2fe; color: #0369a1; }
+.nav-ico.c-amber { background: #fef3c7; color: #b45309; }
+.nav-ico.c-teal { background: #ccfbf1; color: #0f766e; }
+.nav-ico.c-indigo { background: #e0e7ff; color: #4338ca; }
+.nav-ico.c-slate { background: #f1f5f9; color: #475569; }
+.nav-ico.c-hijau { background: #dcfce7; color: #15803d; }
 
 .sidebar-nav a:hover {
     background: #f0f7fc;
@@ -225,6 +252,11 @@ aside.sidebar {
     background: linear-gradient(135deg, var(--biru), #0e7490);
     color: #fff;
     box-shadow: 0 2px 8px rgba(11, 90, 138, 0.22);
+}
+
+.sidebar-nav a.aktif .nav-ico {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
 }
 
 main {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Dosen;
 use App\Models\Pendaftaran;
 use App\Models\Prodi;
@@ -242,6 +243,7 @@ class AdminController extends Controller
             'diverifikasi_pada' => now(),
         ]);
         $pendaftaran->user->notify(new StatusPendaftaran($pendaftaran));
+        AuditLog::catat('verifikasi_berkas', "Memverifikasi berkas {$pendaftaran->jenis} milik {$pendaftaran->nama} ({$pendaftaran->nim}).", $pendaftaran);
 
         try {
             $kaprodis = User::where('role', 'kaprodi')
@@ -271,6 +273,7 @@ class AdminController extends Controller
 
         $pendaftaran->update(['ceklist' => $ceklist, 'status' => 'dikembalikan', 'catatan' => $request->catatan]);
         $pendaftaran->user->notify(new StatusPendaftaran($pendaftaran));
+        AuditLog::catat('kembalikan_berkas', "Mengembalikan berkas {$pendaftaran->jenis} milik {$pendaftaran->nama} ({$pendaftaran->nim}): {$request->catatan}", $pendaftaran);
 
         try {
             $kaprodis = User::where('role', 'kaprodi')
@@ -792,5 +795,110 @@ class AdminController extends Controller
 
         return redirect()->route($user->homeRoute())
             ->with('ok', 'Berhasil masuk sebagai '.$user->name.' ('.(User::ROLES[$user->role] ?? $user->role).').');
+    }
+
+    public function exportSeminar(Request $request)
+    {
+        $adminProdiIds = $this->adminProdiIds($request);
+        $status = $request->query('status', 'semua');
+        $periode = $request->query('periode', '');
+        $prodiId = count($adminProdiIds) === 1 ? (string) $adminProdiIds[0] : (string) $request->query('prodi_id', '');
+        if ($prodiId !== '' && ! empty($adminProdiIds) && ! in_array((int) $prodiId, $adminProdiIds, true)) {
+            $prodiId = '';
+        }
+        $jenis = (string) ($request->query('jenis') ?? '');
+        $cari = trim((string) ($request->query('cari') ?? ''));
+
+        $q = Pendaftaran::with(['prodi', 'pembimbing', 'pembimbing2', 'ketuaPenguji', 'penguji', 'penguji2'])
+            ->latest('updated_at');
+
+        if ($status === 'terjadwal') {
+            $q->where('status', 'terjadwal')->whereNotNull('dokumen_jadwal');
+        } elseif ($status === 'terverifikasi') {
+            $q->where(fn ($w) => $w->where('status', 'terverifikasi')
+                ->orWhere(fn ($s) => $s->where('status', 'terjadwal')->whereNull('dokumen_jadwal')));
+        } elseif ($status !== 'semua') {
+            $q->where('status', $status);
+        }
+        if ($periode !== '') {
+            $q->where('periode', $periode);
+        }
+        if ($prodiId !== '') {
+            $q->where('prodi_id', $prodiId);
+        } elseif (! empty($adminProdiIds)) {
+            $q->whereIn('prodi_id', $adminProdiIds);
+        }
+        if ($jenis !== '') {
+            $q->where('jenis', $jenis);
+        }
+        if ($cari !== '') {
+            $q->where(fn ($w) => $w->where('nama', 'like', "%$cari%")->orWhere('nim', 'like', "%$cari%"));
+        }
+
+        $rows = $q->get();
+        $filename = 'rekap-seminar-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'No', 'NIM', 'Nama Mahasiswa', 'Program Studi', 'Semester', 'No. HP', 'Jenis Seminar', 'Periode',
+                'Judul', 'Pembimbing 1', 'Pembimbing 2', 'Status', 'Tanggal Ujian', 'Waktu', 'Ruang',
+                'Ketua Penguji', 'Dosen Penguji 1', 'Dosen Penguji 2', 'Hasil Ujian', 'Nilai Huruf', 'Nilai Angka',
+            ]);
+            foreach ($rows as $i => $p) {
+                fputcsv($out, [
+                    $i + 1,
+                    $p->nim,
+                    $p->nama,
+                    $p->prodi?->nama,
+                    $p->semester,
+                    $p->no_hp,
+                    $p->jenis,
+                    $p->periode,
+                    $p->judul,
+                    $p->pembimbing?->nama,
+                    $p->pembimbing2?->nama,
+                    $p->statusLabel(),
+                    $p->tanggal_ujian?->format('Y-m-d'),
+                    $p->waktuUjian(),
+                    $p->ruang,
+                    $p->namaKetuaPenguji(),
+                    $p->penguji?->nama,
+                    $p->penguji2?->nama,
+                    $p->hasil_status,
+                    $p->hasil_nilai,
+                    $p->nilai_angka,
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function auditLog(Request $request)
+    {
+        $adminProdiIds = $this->adminProdiIds($request);
+        $aksi = trim((string) $request->query('aksi', ''));
+        $cari = trim((string) $request->query('cari', ''));
+
+        $q = AuditLog::with('prodi')->latest('id');
+        if (! empty($adminProdiIds)) {
+            $q->whereIn('prodi_id', $adminProdiIds);
+        }
+        if ($aksi !== '') {
+            $q->where('aksi', $aksi);
+        }
+        if ($cari !== '') {
+            $q->where(fn ($w) => $w->where('keterangan', 'like', "%$cari%")
+                ->orWhere('user_name', 'like', "%$cari%"));
+        }
+
+        return view('admin.audit-log', [
+            'list' => $q->paginate(15)->withQueryString(),
+            'aksi' => $aksi,
+            'cari' => $cari,
+            'daftarAksi' => AuditLog::distinct()->orderBy('aksi')->pluck('aksi'),
+            'prodiAdminLabel' => ! empty($adminProdiIds) ? $request->user()->labelProdiAdmin() : null,
+        ]);
     }
 }

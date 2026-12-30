@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Dosen;
 use App\Models\Pendaftaran;
 use App\Models\Setting;
@@ -60,6 +61,29 @@ class DosenController extends Controller
             'tanggalPenting' => $user->prodi_id
                 ? Setting::tanggalPentingUntuk($user->prodi_id)
                 : Setting::tanggalPenting(),
+        ]);
+    }
+
+    public function cetakBeritaAcara(Request $request, Pendaftaran $pendaftaran)
+    {
+        abort_unless($pendaftaran->status === 'terjadwal', 404, 'Berita acara hanya tersedia setelah ujian terjadwal.');
+        $user = $request->user();
+        $dosenId = $user->effectiveDosenId();
+        $isDosenTerkait = $dosenId && in_array($dosenId, array_filter([
+            $pendaftaran->dosen_pembimbing_id,
+            $pendaftaran->dosen_pembimbing_2_id,
+            $pendaftaran->dosen_penguji_id,
+            $pendaftaran->dosen_penguji_2_id,
+            $pendaftaran->ketua_penguji_id,
+        ]), true);
+        $isAdminAkses = $user->isRole('superadmin')
+            || ($user->isRole('admin') && $user->bisaAksesProdi($pendaftaran->prodi_id));
+        $isKaprodiAkses = $user->isRole('kaprodi') && (! $user->prodi_id || (int) $user->prodi_id === (int) $pendaftaran->prodi_id);
+
+        abort_unless($isAdminAkses || $isKaprodiAkses || $isDosenTerkait, 403);
+
+        return view('cetak.berita-acara', [
+            'p' => $pendaftaran->load(['prodi', 'pembimbing', 'pembimbing2', 'penguji', 'penguji2', 'ketuaPenguji']),
         ]);
     }
 
@@ -146,6 +170,8 @@ class DosenController extends Controller
             'berita_acara_oleh' => $request->user()->id,
             'berita_acara_pada' => now(),
         ]);
+
+        AuditLog::catat('simpan_berita_acara', "Menyimpan berita acara {$pendaftaran->jenis} {$pendaftaran->nama} ({$pendaftaran->nim}): {$data['hasil_status']} (Nilai {$data['hasil_nilai']}).", $pendaftaran);
 
         $redirect = $request->input('asal') === 'kaprodi'
             ? route('kaprodi.index', ['tab' => 'terjadwal'])

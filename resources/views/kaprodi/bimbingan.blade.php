@@ -16,6 +16,7 @@
                 <option value="">Semua dosen pembimbing</option>
                 @foreach ($dosens as $d)<option value="{{ $d->id }}" @selected((string) $dosenId === (string) $d->id)>{{ $d->nama }}</option>@endforeach
             </select>
+            <a class="btn sek kecil" href="{{ route('kaprodi.bimbingan.export', array_filter(['periode' => $periode ?: null])) }}">Export Beban Dosen</a>
         </form>
     </div>
 

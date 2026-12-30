@@ -4,13 +4,21 @@
 @php $dariKaprodi = request('asal') === 'kaprodi'; @endphp
 <p><a href="{{ $dariKaprodi ? route('kaprodi.index', ['tab' => 'terjadwal']) : route('dosen.index') }}">&larr; {{ $dariKaprodi ? 'Kembali ke Jadwal Ujian' : 'Kembali ke Dashboard Pembimbing' }}</a></p>
 <div class="card" style="max-width:760px">
-    <h1>Berita Acara Hasil Ujian Seminar</h1>
+    <div class="baris antara" style="margin-bottom:8px">
+        <h1 style="margin:0">Berita Acara Hasil Ujian Seminar</h1>
+        <a class="btn sek kecil" target="_blank" href="{{ route('cetak.berita_acara', $p) }}">Cetak Draf BA &amp; Penilaian</a>
+    </div>
     <dl class="data" style="margin-bottom:16px">
         <dt>Mahasiswa</dt><dd>{{ $p->nama }} ({{ $p->nim }})</dd>
         <dt>Program studi</dt><dd>{{ $p->prodi->nama }} · {{ $p->jenis }}</dd>
         <dt>Jadwal ujian</dt><dd>{{ $p->tanggal_ujian?->translatedFormat('l, j F Y') }} · {{ $p->waktuUjian() }} WIB · {{ $p->ruang }}</dd>
         <dt>Ketua Penguji</dt><dd>{{ $p->namaKetuaPenguji() }}</dd>
-        <dt>Penguji</dt><dd>{{ $p->penguji?->nama ?? '-' }}</dd>
+        @if ($p->penguji2 || \App\Models\Pendaftaran::butuhDuaPenguji($p->jenis))
+            <dt>Dosen Penguji 1</dt><dd>{{ $p->penguji?->nama ?? '-' }}</dd>
+            <dt>Dosen Penguji 2</dt><dd>{{ $p->penguji2?->nama ?? '-' }}</dd>
+        @else
+            <dt>Penguji</dt><dd>{{ $p->penguji?->nama ?? '-' }}</dd>
+        @endif
     </dl>
 
     <form method="POST" action="{{ route('dosen.berita_acara.simpan', $p) }}" enctype="multipart/form-data">
