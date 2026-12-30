@@ -90,22 +90,69 @@ async function startWA() {
     reconnecting = false;
 }
 
-function checkDashboardAuth(req, res) {
-    if (!DASH_USER && !DASH_PASS) return true;
-    const auth = req.headers.authorization || '';
-    if (auth.startsWith('Basic ')) {
-        const decoded = Buffer.from(auth.slice(6), 'base64').toString('utf8');
-        const idx = decoded.indexOf(':');
-        const u = idx >= 0 ? decoded.slice(0, idx) : '';
-        const p = idx >= 0 ? decoded.slice(idx + 1) : '';
-        if (u === DASH_USER && p === DASH_PASS) return true;
-    }
-    res.writeHead(401, {
-        'WWW-Authenticate': 'Basic realm="SISEMA WAHA Dashboard"',
-        'Content-Type': 'text/plain',
+function parseCookies(req) {
+    const out = {};
+    const raw = req.headers.cookie || '';
+    raw.split(';').forEach((part) => {
+        const idx = part.indexOf('=');
+        if (idx > 0) {
+            out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+        }
     });
-    res.end('Unauthorized');
+    return out;
+}
+
+function expectedDashToken() {
+    return Buffer.from(`${DASH_USER}:${DASH_PASS}`).toString('base64');
+}
+
+function isDashboardAuthed(req) {
+    if (!DASH_USER && !DASH_PASS) return true;
+    const cookies = parseCookies(req);
+    if (cookies.waha_dash === expectedDashToken()) return true;
+    const auth = req.headers.authorization || '';
+    if (auth.startsWith('Basic ') && auth.slice(6).trim() === expectedDashToken()) return true;
     return false;
+}
+
+function checkDashboardAuth(req, res) {
+    if (isDashboardAuthed(req)) return true;
+    res.writeHead(401, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Unauthorized' }));
+    return false;
+}
+
+function loginHtml(errMsg = '') {
+    return `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login WAHA Dashboard · SISEMA</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:24px}
+  .card{max-width:380px;margin:48px auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 10px 25px rgba(15,23,42,.08)}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+  input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+  button{width:100%;margin-top:16px;background:#0b5a8a;color:#fff;border:0;border-radius:8px;padding:10px;font-weight:700;cursor:pointer}
+  .err{background:#fee2e2;color:#991b1b;padding:8px 10px;border-radius:8px;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2 style="margin:0 0 4px">WAHA Dashboard · SISEMA</h2>
+  <div style="color:#64748b;font-size:13px">Masuk untuk scan QR WhatsApp</div>
+  ${errMsg ? `<div class="err">${errMsg}</div>` : ''}
+  <form method="POST" action="/dashboard/login">
+    <label>Username</label>
+    <input name="username" required autofocus>
+    <label>Password</label>
+    <input name="password" type="password" required>
+    <button type="submit">Masuk</button>
+  </form>
+</div>
+</body>
+</html>`;
 }
 
 function checkApiAuth(req, res) {
@@ -185,10 +232,35 @@ setInterval(muat, 3000);
 }
 
 const server = http.createServer(async (req, res) => {
-    const urlPath = (req.url || '/').split('?')[0];
+    const urlPath = ((req.url || '/').split('?')[0].replace(/\/+$/, '')) || '/';
+
+    if (req.method === 'POST' && urlPath === '/dashboard/login') {
+        let raw = '';
+        req.on('data', (c) => { raw += c; });
+        req.on('end', () => {
+            const params = new URLSearchParams(raw);
+            const u = params.get('username') || '';
+            const p = params.get('password') || '';
+            if (u === DASH_USER && p === DASH_PASS) {
+                res.writeHead(302, {
+                    'Set-Cookie': `waha_dash=${encodeURIComponent(expectedDashToken())}; Path=/; HttpOnly; SameSite=Lax`,
+                    'Location': '/dashboard',
+                });
+                res.end();
+            } else {
+                res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+                res.end(loginHtml('Username atau password salah.'));
+            }
+        });
+        return;
+    }
 
     if (req.method === 'GET' && (urlPath === '/' || urlPath === '/dashboard')) {
-        if (!checkDashboardAuth(req, res)) return;
+        if (!isDashboardAuthed(req)) {
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(loginHtml());
+            return;
+        }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(dashboardHtml());
         return;
