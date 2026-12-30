@@ -33,7 +33,9 @@ services:
       - db
 
   waha:
-    image: devlikeapro/waha:latest
+    build:
+      context: ./docker/waha-lite
+      dockerfile: Dockerfile
     restart: unless-stopped
     ports:
       - "${WAHA_PORT:-88}:3000"
