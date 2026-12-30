@@ -36,7 +36,7 @@ services:
     image: devlikeapro/waha:latest
     restart: unless-stopped
     ports:
-      - "${WAHA_PORT:-3000}:3000"
+      - "${WAHA_PORT:-88}:3000"
     environment:
       WAHA_API_KEY: "${WAHA_API_KEY:-}"
       WAHA_DASHBOARD_ENABLED: "true"
