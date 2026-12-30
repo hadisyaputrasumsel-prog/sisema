@@ -135,7 +135,7 @@
             </div>
             <div>
                 <label for="wa_url">URL Server / Endpoint API</label>
-                <input id="wa_url" name="wa_url" value="{{ old('wa_url', $wa['wa_url']) }}" placeholder="mis. http://127.0.0.1:3000">
+                <input id="wa_url" name="wa_url" value="{{ old('wa_url', $wa['wa_url']) }}" placeholder="mis. http://waha:3000">
             </div>
             <div>
                 <label for="wa_session">Nama Session (untuk WAHA)</label>
@@ -163,9 +163,8 @@
     <details style="margin-top:14px">
         <summary style="cursor:pointer;font-weight:600;color:var(--biru);font-size:13.5px">Panduan Menjalankan WAHA / Baileys di Server</summary>
         <div style="margin-top:8px;padding:12px 14px;background:#f8fafc;border:1px solid var(--garis);border-radius:9px;font-size:13.5px;line-height:1.6">
-            <b>Opsi A — WAHA (Docker, paling cepat):</b><br>
-            <code>docker run -d --name waha -p 3000:3000 --restart unless-stopped devlikeapro/waha</code><br>
-            Buka <code>http://IP-SERVER:3000/dashboard</code>, buat/start session <code>default</code>, lalu scan QR menggunakan WhatsApp resmi prodi/fakultas. Isi URL di atas dengan <code>http://127.0.0.1:3000</code>.<br><br>
+            <b>Opsi A — WAHA (Sudah termasuk di <code>docker-compose.yml</code>):</b><br>
+            Setelah redeploy stack di Portainer, buka <code>http://202.146.181.85:3000/dashboard</code> (login default: <code>admin</code> / <code>waha_secret</code>), start session <code>default</code>, lalu scan QR dengan WhatsApp resmi prodi/fakultas. Pada pengaturan di atas, pilih mode <b>WAHA Self-Hosted</b> dan isi URL dengan <code>http://waha:3000</code>.<br><br>
             <b>Opsi B — Baileys REST API (Node.js):</b><br>
             Jalankan service Baileys (mis. port <code>3001</code>) yang menerima <code>POST</code> JSON (<code>number</code>/<code>to</code> dan <code>message</code>/<code>text</code>), lalu pilih mode <b>Baileys / Custom HTTP REST API</b> dan isi URL endpoint lengkapnya (mis. <code>http://127.0.0.1:3001/send-message</code>).
         </div>

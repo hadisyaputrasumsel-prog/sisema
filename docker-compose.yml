@@ -32,6 +32,20 @@ services:
     depends_on:
       - db
 
+  waha:
+    image: devlikeapro/waha:latest
+    restart: unless-stopped
+    ports:
+      - "${WAHA_PORT:-3000}:3000"
+    environment:
+      WAHA_API_KEY: "${WAHA_API_KEY:-}"
+      WAHA_DASHBOARD_ENABLED: "true"
+      WAHA_DASHBOARD_USERNAME: "${WAHA_DASHBOARD_USERNAME:-admin}"
+      WAHA_DASHBOARD_PASSWORD: "${WAHA_DASHBOARD_PASSWORD:-waha_secret}"
+      WHATSAPP_DEFAULT_ENGINE: "NOWEB"
+    volumes:
+      - waha_sessions:/app/.sessions
+
   db:
     image: mariadb:10.11
     restart: unless-stopped
@@ -46,3 +60,4 @@ services:
 volumes:
   sisema_storage:
   sisema_db:
+  waha_sessions:
